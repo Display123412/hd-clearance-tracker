@@ -90,17 +90,24 @@ async function main() {
   for (const [state, stateStores] of storesByState) {
     const monitorName = TEST_MODE ? 'hd-clearance-test' : `hd-clearance-${state}`;
     console.log(`\n== ${STATE_SEEDS[state]?.label || state}: ${stateStores.length} store(s), monitor "${monitorName}" ==`);
-    const rows = await runActor({
-      mode: 'search',
-      categoryUrls: categories.map((c) => c.url),
-      storeIds: stateStores.map((s) => String(s.storeId)),
-      maxProductsPerSearch,
-      onlyClearance: true,
-      minDiscountPercent: MIN_DISCOUNT_PERCENT,
-      onlyChanges: true,
-      monitorName,
-      maxConcurrency: 5,
-    });
+    let rows;
+    try {
+      rows = await runActor({
+        mode: 'search',
+        categoryUrls: categories.map((c) => c.url),
+        storeIds: stateStores.map((s) => String(s.storeId)),
+        maxProductsPerSearch,
+        onlyClearance: true,
+        minDiscountPercent: MIN_DISCOUNT_PERCENT,
+        onlyChanges: true,
+        monitorName,
+        maxConcurrency: 5,
+      });
+    } catch (err) {
+      runs += 1;
+      console.error(`  FAILED for ${state}: ${err.message.slice(0, 300)} — skipping this state`);
+      continue;
+    }
     runs += 1;
     const got = Array.isArray(rows) ? rows : [];
     productRows += got.length;

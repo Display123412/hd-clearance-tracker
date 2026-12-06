@@ -40,7 +40,14 @@ async function main() {
     console.log(`\n== ${label} (${state}) — searching from ${seedZips.length} seed ZIPs ==`);
     for (const zip of seedZips) {
       process.stdout.write(`  stores near ${zip}... `);
-      const rows = await findStoresNear(zip);
+      let rows;
+      try {
+        rows = await findStoresNear(zip);
+      } catch (err) {
+        runs += 1;
+        console.log(`FAILED (${err.message.slice(0, 150)}) — skipping this seed ZIP`);
+        continue;
+      }
       runs += 1;
       storeRowsSeen += rows.length;
       console.log(`${rows.length} found`);
@@ -55,6 +62,12 @@ async function main() {
   }
 
   const stores = [...byStoreId.values()];
+  if (!stores.length) {
+    throw new Error(
+      'No stores found across any seed ZIP (every lookup failed or returned nothing) — ' +
+      'refusing to overwrite data/stores.json with an empty list. Check APIFY_TOKEN and try again.'
+    );
+  }
   console.log(`\nDeduped to ${stores.length} unique store(s) across ${states.join(', ')}.`);
 
   console.log(`Tagging distance from Greenfield, IN ${GREENFIELD_ZIP}...`);

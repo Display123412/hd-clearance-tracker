@@ -5,7 +5,14 @@
 const ACTOR_PATH = 'acts/s_actors~home-depot-scraper/run-sync-get-dataset-items';
 const BASE_URL = `https://api.apify.com/v2/${ACTOR_PATH}`;
 
-export async function runActor(input, { token = process.env.APIFY_TOKEN } = {}) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// The underlying actor scrapes a live site and occasionally fails a single
+// run transiently (seen in testing: 3 of 4 identical calls succeeded, 1
+// failed with "run-failed"). Retry a few times with backoff before giving up.
+export async function runActor(input, { token = process.env.APIFY_TOKEN, retries = 3 } = {}) {
   if (!token) {
     throw new Error(
       'Missing Apify token. Set APIFY_TOKEN as an environment variable (locally) ' +
@@ -14,16 +21,26 @@ export async function runActor(input, { token = process.env.APIFY_TOKEN } = {}) 
   }
 
   const url = `${BASE_URL}?token=${encodeURIComponent(token)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
+  let lastErr;
 
-  if (!res.ok) {
+  for (let attempt = 1; attempt <= retries; attempt += 1) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+
+    if (res.ok) return res.json();
+
     const body = await res.text().catch(() => '');
-    throw new Error(`Apify actor call failed: ${res.status} ${res.statusText} — ${body.slice(0, 500)}`);
+    lastErr = new Error(`Apify actor call failed: ${res.status} ${res.statusText} — ${body.slice(0, 500)}`);
+
+    if (attempt < retries) {
+      const waitMs = 5000 * attempt;
+      console.warn(`  Attempt ${attempt}/${retries} failed, retrying in ${waitMs / 1000}s: ${lastErr.message.slice(0, 200)}`);
+      await sleep(waitMs);
+    }
   }
 
-  return res.json();
+  throw lastErr;
 }
