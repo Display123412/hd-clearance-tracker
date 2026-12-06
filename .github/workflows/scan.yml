@@ -1,6 +1,6 @@
 name: Clearance Scan
 
-on:
+"on":
   schedule:
     # Sunday 5am Eastern. GitHub Actions cron is always UTC and doesn't
     # shift for daylight saving, so this runs 5am EST / 6am EDT.
