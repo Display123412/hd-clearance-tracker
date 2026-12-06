@@ -88,7 +88,11 @@ async function main() {
   const allRows = [];
 
   for (const [state, stateStores] of storesByState) {
-    const monitorName = TEST_MODE ? 'hd-clearance-test' : `hd-clearance-${state}`;
+    // Test mode is for looking at real current data, not week-over-week
+    // deltas, so it must not reuse a monitor's onlyChanges memory -- a
+    // second test run under the same monitor name would otherwise report
+    // "0 changes" even when plenty of clearance items are actually there.
+    const monitorName = TEST_MODE ? `hd-clearance-test-${Date.now()}` : `hd-clearance-${state}`;
     console.log(`\n== ${STATE_SEEDS[state]?.label || state}: ${stateStores.length} store(s), monitor "${monitorName}" ==`);
     let rows;
     try {
@@ -99,7 +103,7 @@ async function main() {
         maxProductsPerSearch,
         onlyClearance: true,
         minDiscountPercent: MIN_DISCOUNT_PERCENT,
-        onlyChanges: true,
+        onlyChanges: !TEST_MODE,
         monitorName,
         maxConcurrency: 5,
       });
