@@ -1,17 +1,63 @@
-// Thin wrapper around the "s_actors/home-depot-scraper" Apify actor's
-// run-sync-get-dataset-items endpoint. Confirmed against the actor's own
-// OpenAPI schema: mode enum is exactly "search" | "stock_check" | "stores"
-// (the UI calls the last one "Find stores", but the API value is "stores").
-const ACTOR_PATH = 'acts/s_actors~home-depot-scraper/run-sync-get-dataset-items';
-const BASE_URL = `https://api.apify.com/v2/${ACTOR_PATH}`;
+// Wrapper around the "s_actors/home-depot-scraper" Apify actor. Mode enum
+// confirmed against the actor's own OpenAPI schema: "search" | "stock_check"
+// | "stores" (the UI calls the last one "Find stores", the API value is
+// "stores").
+//
+// Uses the async run -> poll -> fetch-dataset pattern rather than
+// run-sync-get-dataset-items: that sync endpoint has a hard 300-second
+// server-side cap, and this actor (it scrapes the live site) routinely takes
+// 60-230+ seconds for even a single-store lookup, so a multi-store search
+// blows past it (confirmed in testing: a 5-store/1-category scan hit
+// "run-timeout-exceeded" at the 300s mark).
+const ACTOR = 's_actors~home-depot-scraper';
+const API = 'https://api.apify.com/v2';
+
+const POLL_INTERVAL_MS = 5000;
+const POLL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes per run
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// The underlying actor scrapes a live site and occasionally fails a single
-// run transiently (seen in testing: 3 of 4 identical calls succeeded, 1
-// failed with "run-failed"). Retry a few times with backoff before giving up.
+async function apiCall(path, { token, method = 'GET', body } = {}) {
+  const url = `${API}${path}${path.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+  const res = await fetch(url, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Apify API ${method} ${path} failed: ${res.status} ${res.statusText} — ${text.slice(0, 500)}`);
+  }
+  return res.json();
+}
+
+async function runOnce(input, token) {
+  const started = await apiCall(`/acts/${ACTOR}/runs`, { token, method: 'POST', body: input });
+  const runId = started.data.id;
+
+  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  let run = started.data;
+  while (!['SUCCEEDED', 'FAILED', 'ABORTED', 'TIMED-OUT'].includes(run.status)) {
+    if (Date.now() > deadline) {
+      throw new Error(`Apify run ${runId} did not finish within ${POLL_TIMEOUT_MS / 1000}s (last status: ${run.status})`);
+    }
+    await sleep(POLL_INTERVAL_MS);
+    const polled = await apiCall(`/actor-runs/${runId}`, { token });
+    run = polled.data;
+  }
+
+  if (run.status !== 'SUCCEEDED') {
+    throw new Error(`Apify run ${runId} ended with status ${run.status}`);
+  }
+
+  const items = await apiCall(`/datasets/${run.defaultDatasetId}/items?clean=true`, { token });
+  return items;
+}
+
+// The underlying actor occasionally fails or times out a single run
+// transiently (seen in testing). Retry a few times with backoff.
 export async function runActor(input, { token = process.env.APIFY_TOKEN, retries = 3 } = {}) {
   if (!token) {
     throw new Error(
@@ -20,27 +66,18 @@ export async function runActor(input, { token = process.env.APIFY_TOKEN, retries
     );
   }
 
-  const url = `${BASE_URL}?token=${encodeURIComponent(token)}`;
   let lastErr;
-
   for (let attempt = 1; attempt <= retries; attempt += 1) {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-    });
-
-    if (res.ok) return res.json();
-
-    const body = await res.text().catch(() => '');
-    lastErr = new Error(`Apify actor call failed: ${res.status} ${res.statusText} — ${body.slice(0, 500)}`);
-
-    if (attempt < retries) {
-      const waitMs = 5000 * attempt;
-      console.warn(`  Attempt ${attempt}/${retries} failed, retrying in ${waitMs / 1000}s: ${lastErr.message.slice(0, 200)}`);
-      await sleep(waitMs);
+    try {
+      return await runOnce(input, token);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        const waitMs = 5000 * attempt;
+        console.warn(`  Attempt ${attempt}/${retries} failed, retrying in ${waitMs / 1000}s: ${err.message.slice(0, 200)}`);
+        await sleep(waitMs);
+      }
     }
   }
-
   throw lastErr;
 }
