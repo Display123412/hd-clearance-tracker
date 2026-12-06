@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HD Clearance Tracker</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><span class="logo-icon">🧰</span>HD Clearance Tracker</div>
+      <div class="updated" id="lastUpdated">Loading…</div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <section class="card filters" id="filters">
+      <div class="filter-row">
+        <div class="field">
+          <label for="fSearch">Search</label>
+          <input type="search" id="fSearch" placeholder="Title, brand, model…" />
+        </div>
+        <div class="field">
+          <label for="fDepartment">Department</label>
+          <select id="fDepartment"><option value="">All</option></select>
+        </div>
+        <div class="field">
+          <label for="fState">State</label>
+          <select id="fState"><option value="">All</option></select>
+        </div>
+        <div class="field">
+          <label for="fStore">Store</label>
+          <select id="fStore"><option value="">All</option></select>
+        </div>
+      </div>
+      <div class="filter-row">
+        <div class="field">
+          <label for="fDistance">Max distance from Greenfield (mi)</label>
+          <input type="number" id="fDistance" min="0" placeholder="Any" />
+        </div>
+        <div class="field">
+          <label for="fMinDiscount">Min % off</label>
+          <input type="number" id="fMinDiscount" min="0" max="99" value="60" />
+        </div>
+        <div class="field checkbox-field">
+          <label><input type="checkbox" id="fFinalOnly" /> .03 only</label>
+        </div>
+        <div class="field checkbox-field">
+          <label><input type="checkbox" id="fPennyOnly" /> Penny only</label>
+        </div>
+        <div class="field checkbox-field">
+          <label><input type="checkbox" id="fInStock" /> In stock only</label>
+        </div>
+      </div>
+    </section>
+
+    <div class="results-bar">
+      <span id="resultCount" class="result-count"></span>
+      <label class="sort-field">
+        Sort by
+        <select id="sortBy">
+          <option value="discount">% off (highest)</option>
+          <option value="price">Clearance price (lowest)</option>
+          <option value="distance">Distance (closest)</option>
+          <option value="quantity">Quantity (highest)</option>
+        </select>
+      </label>
+    </div>
+
+    <section class="grid" id="grid"></section>
+    <p class="empty" id="emptyMsg" hidden>No items match your filters.</p>
+    <p class="empty" id="loadError" hidden></p>
+
+  </main>
+
+  <footer class="footer">
+    Data pulled from Home Depot via Apify. Prices and stock change — check the product page before you drive out.
+  </footer>
+
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

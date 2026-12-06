@@ -1,0 +1,14 @@
+{
+  "name": "hd-clearance-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Weekly Home Depot clearance scanner and dashboard, driven by the Apify home-depot-scraper actor.",
+  "scripts": {
+    "build-stores": "node scripts/build-stores.mjs",
+    "scan": "node scripts/scan-clearance.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
