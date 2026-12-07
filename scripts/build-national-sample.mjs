@@ -12,11 +12,19 @@
 // (unlike build-stores.mjs's distanceFromGreenfieldMiles, which the
 // national sample doesn't need at all: watchlist-check.mjs only prices
 // SKUs at the LOCAL stores from data/stores.json, never at sample stores).
-import { writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { NATIONAL_CITY_SEEDS } from './national-cities.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
+
+async function loadJson(file, fallback) {
+  try {
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const OUT_FILE = path.join(DATA_DIR, 'national-sample.json');
@@ -40,14 +48,34 @@ async function findStoresNear(zipCode) {
 }
 
 async function main() {
-  const byStoreId = new Map();
+  // Optional filter for a cheap test run against just a few states instead
+  // of all 50 seed cities -- same TEST_STATES knob discover-skus.mjs's
+  // national scope supports, kept consistent so a test dispatch limits
+  // BOTH steps instead of only the discovery one.
+  let seeds = NATIONAL_CITY_SEEDS;
+  if (process.env.TEST_STATES) {
+    const testStates = process.env.TEST_STATES.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+    seeds = NATIONAL_CITY_SEEDS.filter((s) => testStates.includes(s.state));
+    console.log(`TEST_STATES=${testStates.join(',')} — building sample for ${seeds.length} of ${NATIONAL_CITY_SEEDS.length} seed cities only.\n`);
+  }
+
+  // Merge into whatever's already cached rather than overwriting the whole
+  // file: a TEST_STATES-filtered run (or any partial rebuild) must not
+  // wipe out stores sampled for seed cities outside this run's scope.
+  const existing = await loadJson(OUT_FILE, { stores: [] });
+  const byStoreId = new Map((existing.stores || []).map((s) => [s.storeId, s]));
+  const seedLabels = new Set(seeds.map((s) => `${s.city}, ${s.state}`));
+  for (const [id, s] of byStoreId) {
+    if (seedLabels.has(s.sampledFor)) byStoreId.delete(id);
+  }
+
   let runs = 0;
   let storeRowsSeen = 0;
   let actualCostUsd = 0;
   let actualCostKnown = true;
   let emptySeeds = [];
 
-  for (const seed of NATIONAL_CITY_SEEDS) {
+  for (const seed of seeds) {
     process.stdout.write(`${seed.state} (${seed.city}, ${seed.zip})... `);
     let rows, usageTotalUsd;
     try {
@@ -95,7 +123,10 @@ async function main() {
   };
   await writeFile(OUT_FILE, JSON.stringify(payload, null, 2));
 
-  console.log(`\nWrote ${stores.length} store(s) to data/national-sample.json (from ${NATIONAL_CITY_SEEDS.length} seed cities, ${emptySeeds.length} empty).`);
+  console.log(
+    `\nWrote ${stores.length} store(s) to data/national-sample.json (this run covered ${seeds.length} of ` +
+      `${NATIONAL_CITY_SEEDS.length} seed cities, ${emptySeeds.length} empty).`
+  );
   if (actualCostKnown) {
     console.log(
       `Actual Apify cost for this sample build: ${formatUsd(actualCostUsd)} ` +
