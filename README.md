@@ -56,16 +56,19 @@ It will prompt for the value; paste your Apify token there. (Or add it via
 
 ## Running a scan
 
-- **Scheduled**: every other day at 6am Eastern automatically (always the
-  default scope: stores within 40mi of Greenfield). GitHub Actions cron
-  doesn't shift for daylight saving (6am EST / 7am EDT), and `*/2` on
-  day-of-month means odd calendar days -- true every-other-day except for
-  one shorter 1-day gap at the end of any month with an odd day count.
+- **Scheduled**: two schedules, both 6am Eastern (GitHub Actions cron
+  doesn't shift for daylight saving, so that's 6am EST / 7am EDT):
+  - **Monday-Saturday**: the default local scope (8 stores within 40mi of
+    Greenfield) -- ~$0.09, under 3 minutes.
+  - **Sunday**: all 24 Indiana stores (`radius_miles: all`), once a week.
+  The workflow picks the scope automatically based on which cron string
+  triggered the run -- no separate workflow file needed.
 - **Manual**: Actions tab → *Clearance Scan* → *Run workflow*. Inputs:
   - `states` — comma-separated, e.g. `IN` (only IN is configured so far)
   - `radius_miles` — only include stores within this many miles of
     Greenfield (**default 40**). Type `all` to scan every store in the
-    selected state(s) instead — a deliberate manual choice, not the default.
+    selected state(s) instead (the Sunday schedule already does this
+    automatically; this input is for a manual run).
   - `store_batch_size` — max stores per actor call within one batch
     (default 10, run one batch at a time, never in parallel)
   - `actor_timeout_secs` — explicit per-batch Apify run timeout in seconds
