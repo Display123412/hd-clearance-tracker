@@ -137,6 +137,7 @@ body {
   background: var(--danger);
 }
 .badge-penny { left: .5rem; bottom: .5rem; top: auto; background: var(--navy); }
+.badge-pricedrop { right: .5rem; bottom: .5rem; top: auto; background: var(--accent); }
 
 .item-body { padding: .75rem .85rem .9rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
 .item-title { font-size: .88rem; font-weight: 600; color: var(--text); line-height: 1.3; }

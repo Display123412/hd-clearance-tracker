@@ -2,9 +2,11 @@ name: Clearance Scan
 
 "on":
   schedule:
-    # Sunday 5am Eastern. GitHub Actions cron is always UTC and doesn't
-    # shift for daylight saving, so this runs 5am EST / 6am EDT.
-    - cron: '0 10 * * 0'
+    # Daily, 6am Eastern. GitHub Actions cron is always UTC and doesn't
+    # shift for daylight saving, so this runs 6am EST / 7am EDT. Always
+    # uses the default scope (stores within 40mi of Greenfield) -- a
+    # full-state scan is manual only (radius_miles: "all").
+    - cron: '0 11 * * *'
   workflow_dispatch:
     inputs:
       states:

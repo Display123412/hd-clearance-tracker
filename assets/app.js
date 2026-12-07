@@ -77,6 +77,10 @@
     const badges = [];
     if (it.discountPercent != null) badges.push(`<span class="badge badge-discount">${Math.round(it.discountPercent)}% off</span>`);
     if (it.isNewThisWeek) badges.push(`<span class="badge badge-new">New this week</span>`);
+    if (it.priceDropped) {
+      const was = it.previousClearancePrice != null ? ` (was ${fmtMoney(it.previousClearancePrice)})` : '';
+      badges.push(`<span class="badge badge-pricedrop">Price drop${was}</span>`);
+    }
     if (it.markdownFlag === 'PENNY') badges.push(`<span class="badge badge-penny">PENNY</span>`);
     else if (it.markdownFlag) badges.push(`<span class="badge badge-markdown">${it.markdownFlag}</span>`);
 

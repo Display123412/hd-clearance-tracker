@@ -204,13 +204,40 @@ async function main() {
   const existing = await loadJson(CLEARANCE_FILE, { items: [] });
   const byKey = new Map(existing.items.map((row) => [rowKey(row), row]));
   let dropped = 0;
+  let priceDroppedCount = 0;
+  const touchedKeys = new Set();
   for (const row of enriched) {
     const key = rowKey(row);
+    touchedKeys.add(key);
     if (row.change === 'clearance_ended' || row.change === 'out_of_stock') {
       if (byKey.delete(key)) dropped += 1;
       continue;
     }
+    const previous = byKey.get(key);
+    const prevPrice = previous ? previous.clearancePrice ?? previous.price : null;
+    const curPrice = row.clearancePrice ?? row.price;
+    row.priceDropped = prevPrice != null && curPrice != null && curPrice < prevPrice;
+    row.previousClearancePrice = prevPrice;
+    if (row.priceDropped) priceDroppedCount += 1;
     byKey.set(key, row);
+  }
+
+  // Staleness: a full (non-test) run covers every category for every
+  // scanned store, so a previously-tracked item at one of those stores
+  // that didn't come back this run is no longer on clearance, even if
+  // nothing ever explicitly flagged it clearance_ended (e.g. it rotated
+  // out under a different change-tracking monitor). Test runs only cover
+  // 1 category, so this must not apply there -- it would wipe out every
+  // other category's data for those same stores.
+  let staleDropped = 0;
+  if (!TEST_MODE) {
+    const coveredStoreIds = new Set(testStores.map((s) => String(s.storeId)));
+    for (const [key, row] of byKey) {
+      if (!touchedKeys.has(key) && coveredStoreIds.has(String(row.storeId))) {
+        byKey.delete(key);
+        staleDropped += 1;
+      }
+    }
   }
 
   const items = [...byKey.values()];
@@ -247,11 +274,15 @@ async function main() {
     if (row.markdownFlag === 'PENNY') pennyCount += 1;
   }
 
-  console.log(`\nMerged clearance list: ${items.length} active item(s) (${dropped} removed as ended/out of stock).`);
+  console.log(
+    `\nMerged clearance list: ${items.length} active item(s) (${dropped} removed as ended/out of stock, ` +
+      `${staleDropped} removed as stale -- tracked but didn't reappear at a covered store).`
+  );
   console.log(`Snapshot saved to data/history/${path.basename(historyFile)}`);
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
   console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);
   console.log(`SUMMARY: ${pennyCount} item(s) flagged PENNY ($0.01).`);
+  console.log(`SUMMARY: ${priceDroppedCount} item(s) had a price drop since the last scan.`);
   console.log('SUMMARY: by store:');
   for (const [store, count] of [...byStore.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`SUMMARY:   ${store}: ${count}`);
