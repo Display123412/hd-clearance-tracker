@@ -1,0 +1,39 @@
+name: Stock Check (diagnostic)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      product_ids:
+        description: 'Comma-separated Home Depot item IDs or product URLs'
+        required: true
+        default: '323015158,336708817,336708813'
+      zip_code:
+        description: 'ZIP code to check stores near'
+        required: false
+        default: '46140'
+      max_stores:
+        description: 'How many nearest stores to check (1-25)'
+        required: false
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Stock check
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          PRODUCT_IDS: ${{ github.event.inputs.product_ids }}
+          ZIP_CODE: ${{ github.event.inputs.zip_code }}
+          MAX_STORES: ${{ github.event.inputs.max_stores }}
+        run: node scripts/stock-check.mjs

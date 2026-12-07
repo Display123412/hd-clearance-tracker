@@ -18,11 +18,20 @@ GitHub Pages.
    selected stores, with `onlyClearance: true` and a minimum discount filter.
    Merges results into `data/clearance.json` and saves a dated snapshot in
    `data/history/`.
-3. **`.github/workflows/scan.yml`** — runs both scripts on a weekly schedule
-   (Sunday 5am Eastern) or on demand (Actions tab → *Run workflow*, picking
-   states / radius / test mode), then commits the updated JSON back to the
-   repo so the dashboard picks it up.
-4. **`index.html`** — static dashboard that fetches `data/clearance.json`
+3. **`.github/workflows/scan.yml`** — runs the clearance scan on a weekly
+   schedule (Sunday 5am Eastern) or on demand (Actions tab → *Run workflow*),
+   then commits the updated JSON back to the repo so the dashboard picks it
+   up. Store discovery (`build-stores.mjs`) does **not** run automatically —
+   it reuses the committed `data/stores.json` every time, since a full
+   discovery pass takes ~15-20 min. Rebuild it manually: check `rebuild_stores`
+   when triggering the workflow (do this occasionally, e.g. monthly, to catch
+   store openings/closings).
+4. **`scripts/stock-check.mjs`** / **`.github/workflows/stock-check.yml`** —
+   ground-truth diagnostic: checks specific item IDs at a specific store with
+   `stock_check` mode, so you can confirm the actor actually sees in-store
+   clearance pricing (vs. only the online list price) before trusting a full
+   scan.
+5. **`index.html`** — static dashboard that fetches `data/clearance.json`
    client-side. No build step; GitHub Pages serves it directly from `main`.
 
 ## One-time setup
@@ -46,12 +55,22 @@ It will prompt for the value; paste your Apify token there. (Or add it via
     Greenfield (blank = no limit)
   - `test_mode` — **check this for a cheap first run**: only the 5 closest
     stores and 1 category (Tools), capped at 30 products
-  - `max_products_per_search` — per category per scan (actor cap: 744)
+  - `max_products_per_search` — per category per scan (actor cap: 744, default 500)
   - `min_discount_percent` — minimum % off to keep (default 60)
+  - `rebuild_stores` — **check this to refresh `data/stores.json`** (off by
+    default; the scan otherwise reuses whatever's already committed)
 
 Each run prints an **estimated Apify cost** in the log (based on actual rows
 returned × published per-event pricing, Free/Starter plan rates — your real
 bill depends on your Apify plan).
+
+### Ground-truth check (stock_check mode)
+
+Actions tab → *Stock Check (diagnostic)* → *Run workflow*. Give it specific
+item IDs (or product URLs) and a ZIP; it reports `price`, `regularPrice`,
+`clearancePrice`, `isClearance`, `discountPercent`, and `storeQuantity` for
+each at the nearest store(s) — useful for confirming the actor sees real
+in-store clearance pricing for an item you already know the in-store price of.
 
 ## Markdown flags
 
