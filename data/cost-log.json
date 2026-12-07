@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "date": "2026-12-07T10:00:00.000Z", "job": "watchlist-check", "costUsd": 0.953, "note": "Kentucky-hit confirmation run (run 47809132335); timestamp approximate -- predates cost-log.mjs" },
+    { "date": "2026-12-07T11:44:56.000Z", "job": "daily-scan", "costUsd": 1.015, "testMode": false, "note": "local-scan confirmation run (47809172964); predates cost-log.mjs, backfilled from its SUMMARY log line" },
+    { "date": "2026-12-07T11:52:24.000Z", "job": "daily-scan", "costUsd": 0.0875, "testMode": true, "note": "Big Ticket single-store test (47813223830); predates cost-log.mjs, backfilled from its SUMMARY log line" },
+    { "date": "2026-12-07T12:19:18.000Z", "job": "sunday-scan", "costUsd": 2.812, "testMode": false, "note": "all-Indiana confirmation run (47809197302), ran uncapped (predates the $1.00 Sunday cap); backfilled from its SUMMARY log line" }
+  ]
+}
