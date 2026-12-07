@@ -1,0 +1,33 @@
+name: Check Apify Runs (diagnostic)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: 'Comma-separated Apify run IDs to look up'
+        required: true
+      abort:
+        description: 'Abort any of these runs that are still RUNNING/READY'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check runs
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          RUN_IDS: ${{ github.event.inputs.run_ids }}
+          ABORT: ${{ github.event.inputs.abort }}
+        run: node scripts/check-runs.mjs
