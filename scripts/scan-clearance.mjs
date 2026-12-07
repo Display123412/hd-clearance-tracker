@@ -173,7 +173,10 @@ async function main() {
           `  ${got.length} row(s) returned, ${pages} page(s) scanned` +
             (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
         );
-        allRows.push(...got);
+        // The actor sometimes leaves `department` blank -- we already know
+        // which category we searched, so fill it in rather than losing the
+        // breakdown-by-category data for those rows.
+        allRows.push(...got.map((row) => ({ ...row, department: row.department || category.department })));
       }
     }
   }

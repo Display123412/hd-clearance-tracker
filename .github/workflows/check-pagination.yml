@@ -1,0 +1,37 @@
+name: Check Pagination (diagnostic)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      category_url:
+        description: 'Category URL to search'
+        required: true
+      store_ids:
+        description: 'Comma-separated store IDs'
+        required: true
+      max_products_per_search:
+        description: 'maxProductsPerSearch to pass to the actor'
+        required: false
+        default: '500'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check pagination
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          CATEGORY_URL: ${{ github.event.inputs.category_url }}
+          STORE_IDS: ${{ github.event.inputs.store_ids }}
+          MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
+        run: node scripts/check-pagination.mjs
