@@ -8,6 +8,7 @@ import { runActor } from './apify-client.mjs';
 const categoryUrl = process.env.CATEGORY_URL;
 const storeIds = (process.env.STORE_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const maxProductsPerSearch = Number(process.env.MAX_PRODUCTS_PER_SEARCH || 500);
+const onlyClearance = String(process.env.ONLY_CLEARANCE ?? 'true').toLowerCase() !== 'false';
 
 async function main() {
   if (!categoryUrl) throw new Error('No CATEGORY_URL given');
@@ -22,7 +23,7 @@ async function main() {
       categoryUrls: [categoryUrl],
       storeIds,
       maxProductsPerSearch,
-      onlyClearance: true,
+      onlyClearance,
       minDiscountPercent: 0,
       onlyChanges: false,
       monitorName,
@@ -41,7 +42,9 @@ async function main() {
   for (const it of items) {
     const key = `${it.storeId} (${it.storeName})`;
     if (!byStore.has(key)) byStore.set(key, []);
-    byStore.get(key).push(`${it.itemId} ${it.title} ($${it.clearancePrice ?? it.price})`);
+    byStore.get(key).push(
+      `${it.itemId} isClearance=${it.isClearance} isSpecialBuy=${it.isSpecialBuy} ${it.title} ($${it.clearancePrice ?? it.price})`
+    );
   }
   for (const [store, rows] of byStore) {
     console.log(`\n${store}: ${rows.length} item(s)`);

@@ -13,6 +13,11 @@ name: Check Pagination (diagnostic)
         description: 'maxProductsPerSearch to pass to the actor'
         required: false
         default: '500'
+      only_clearance:
+        description: 'Pass onlyClearance=true to the actor (false = see every raw candidate on the page)'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -34,4 +39,5 @@ jobs:
           CATEGORY_URL: ${{ github.event.inputs.category_url }}
           STORE_IDS: ${{ github.event.inputs.store_ids }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
+          ONLY_CLEARANCE: ${{ github.event.inputs.only_clearance || 'true' }}
         run: node scripts/check-pagination.mjs
