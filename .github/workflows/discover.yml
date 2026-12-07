@@ -32,6 +32,10 @@ name: SKU Discovery (Midwest)
         description: 'Diagnostic only -- not applied to what gets added to the watchlist'
         required: false
         default: '60'
+      discovery_cost_cap_usd:
+        description: 'Hard per-run cost ceiling -- stops starting new batches once reached, even if stores remain'
+        required: false
+        default: '3.0'
 
 permissions:
   contents: write
@@ -60,12 +64,12 @@ jobs:
       - name: Discover SKUs
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          SCOPE: midwest
           STATES: ${{ github.event.inputs.states || 'OH,IL,KY,MI' }}
           STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
+          DISCOVERY_COST_CAP_USD: ${{ github.event.inputs.discovery_cost_cap_usd || '3.0' }}
         run: node scripts/discover-skus.mjs
 
       - name: Commit updated data

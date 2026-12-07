@@ -1,11 +1,11 @@
 // data/watchlist.json: every itemId ever seen on clearance ANYWHERE (not
-// just our 8 local stores) -- fed by the local scan, the multi-state
-// discovery scan, the watchlist cross-store check, and (optionally) deal
-// posts. This is deliberately separate from data/clearance.json: the
-// watchlist tracks *candidate SKUs worth checking at our local stores*,
-// not confirmed local prices -- an itemId can sit on the watchlist for
-// weeks via Ohio/Illinois/Kentucky/Michigan sightings before (or without
-// ever) showing up as a real local hit.
+// just our 8 local stores) -- fed by the local scan, the Ohio/Illinois/
+// Kentucky/Michigan discovery scan, the watchlist cross-store check, and
+// (optionally) deal posts. This is deliberately separate from
+// data/clearance.json: the watchlist tracks *candidate SKUs worth
+// checking at our local stores*, not confirmed local prices -- an itemId
+// can sit on the watchlist for weeks via Ohio/Illinois/Kentucky/Michigan
+// sightings before (or without ever) showing up as a real local hit.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -31,17 +31,15 @@ export async function loadWatchlist() {
 }
 
 // Upserts one sighting. `source` is one of 'local scan' |
-// 'discovery-midwest' | 'discovery-national' | 'cross-store' | 'deal
-// post'. Safe to call repeatedly for the same itemId -- firstSeen is set
-// once, lastSeen always advances, sources/storeIdsSeen accumulate (never
-// shrink), bestDiscountPercent only ever increases.
+// 'discovery-midwest' | 'cross-store' | 'deal post'. Safe to call
+// repeatedly for the same itemId -- firstSeen is set once, lastSeen always
+// advances, sources/storeIdsSeen accumulate (never shrink),
+// bestDiscountPercent only ever increases.
 //
 // `storeId`/`discountPercent` are optional, passed whenever the sighting
 // has them (a search-mode or stock_check row does; a manual deal-post add
-// usually doesn't). They feed the "seen at 3+ stores AND 60%+ off
-// somewhere" eligibility bar national-sample-only SKUs have to clear
-// before the watchlist cross-store check will spend money confirming them
-// locally -- see watchlist-check.mjs.
+// usually doesn't) -- kept mainly as useful metadata (how many stores,
+// how good a price) even though nothing gates eligibility on them now.
 export function recordSeen(watchlist, itemId, source, nowIso, { storeId, discountPercent } = {}) {
   const id = String(itemId);
   if (!id || id === 'undefined' || id === 'null') return;
@@ -80,48 +78,22 @@ export function pruneStale(watchlist, nowIso, staleDays = STALE_DAYS) {
   return dropped;
 }
 
-// Sources that make an itemId worth checking at our local stores
-// unconditionally -- it was found by a scan that already covers our
-// region (Indiana directly, or Ohio/Illinois/Kentucky/Michigan
-// exhaustively), was already confirmed locally before, or was a specific
-// human tip (Slickdeals). A 'discovery-national' sighting alone is just
-// one sampled store out of ~150 nationwide -- not reliable enough by
-// itself to spend stock_check money on every local store for.
+// National-sample discovery was dropped (Dec 2026: the real per-store
+// Apify cost made a weekly ~150-store sweep incompatible with the $29/mo
+// budget) -- every remaining source (local scan, Midwest-exhaustive
+// discovery, cross-store, deal post) already covers our own region
+// directly, so there's no more "sampled elsewhere, needs corroboration"
+// tier to gate on. Every watchlist entry is a candidate for the local
+// check; watchlist-check.mjs's COST_CAP_USD is what keeps one run's spend
+// bounded, not an eligibility filter.
+//
+// Lower = checked first when a run's cost cap can't cover everything.
 // 'discovery' (no suffix) is a legacy alias: the Kentucky test run used
-// this label before the midwest/national split existed.
-const ALWAYS_ELIGIBLE_SOURCES = ['local scan', 'discovery-midwest', 'discovery', 'cross-store', 'deal post'];
-const NATIONAL_MIN_STORES_SEEN = 3;
-const NATIONAL_MIN_DISCOUNT_PERCENT = 60;
-
-// Whether an itemId is worth spending a watchlist-check stock_check call
-// on: always-eligible-sourced, OR seen at 3+ distinct stores nationally
-// AND 60%+ off at at least one of them.
-export function isEligibleForLocalCheck(entry) {
-  if (entry.sources.some((s) => ALWAYS_ELIGIBLE_SOURCES.includes(s))) return true;
-  return (
-    (entry.storeIdsSeen?.length || 0) >= NATIONAL_MIN_STORES_SEEN &&
-    (entry.bestDiscountPercent ?? -Infinity) >= NATIONAL_MIN_DISCOUNT_PERCENT
-  );
-}
-
-// Lower = checked first when a run's cost cap can't cover every eligible
-// SKU. Local/Midwest-exhaustive sources are the core coverage this
-// project exists for and should never be the ones silently dropped for
-// budget reasons; national-sample-only candidates (already gated by
-// isEligibleForLocalCheck) are the "nice to have" tier.
+// this label before 'discovery-midwest' existed.
 export function priorityRank(entry) {
   if (entry.sources.includes('local scan')) return 0;
   if (entry.sources.includes('discovery-midwest') || entry.sources.includes('discovery')) return 1;
-  if (entry.sources.includes('cross-store') || entry.sources.includes('deal post')) return 2;
-  return 3; // discovery-national only
-}
-
-export function isNationalOnly(entry) {
-  return (
-    entry.sources.includes('discovery-national') &&
-    !entry.sources.includes('discovery-midwest') &&
-    !entry.sources.includes('local scan')
-  );
+  return 2; // cross-store / deal post
 }
 
 export async function saveWatchlist(watchlist) {

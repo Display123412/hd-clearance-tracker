@@ -21,7 +21,7 @@ name: Watchlist Check
         required: false
         default: '46140'
       cost_cap_usd:
-        description: 'Max USD to spend on this run''s stock_check call (lower-confidence national-sample-only SKUs are skipped first past this cap)'
+        description: 'Max USD to spend on this run''s stock_check call (lower-priority candidates are skipped first past this cap)'
         required: false
         default: '1.0'
 
