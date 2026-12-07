@@ -27,7 +27,14 @@
 // per-batch item cap cost ~$0.09/store, vs. a clean Indiana run at
 // ~$0.01/store -- and a weekly discovery run needs to hold a hard line
 // against a worse-than-expected week blowing the whole month's budget.
-import { readFile } from 'node:fs/promises';
+//
+// Batch rotation: at a tight cap, one run may only afford a handful of
+// batches -- without rotation, every run would stall on the same first
+// few batches (whichever state/stores sort first) and never reach the
+// rest. data/discovery-progress.json remembers where the last run left
+// off and starts there, so a capped run still works its way around every
+// state's stores over successive weeks instead of getting stuck on one.
+import { readFile, writeFile } from 'node:fs/promises';
 import { runActor } from './apify-client.mjs';
 import { SITEWIDE_CLEARANCE_URL } from './categories.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
@@ -35,6 +42,7 @@ import { formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
 
 const STORES_FILE = new URL('../data/stores.json', import.meta.url);
+const PROGRESS_FILE = new URL('../data/discovery-progress.json', import.meta.url);
 const SOURCE_LABEL = 'discovery-midwest';
 
 const STORE_BATCH_SIZE = Number(process.env.STORE_BATCH_SIZE || 10);
@@ -60,6 +68,14 @@ function computeDiscountPercent(row) {
   return ((regular - current) / regular) * 100;
 }
 
+async function loadProgress() {
+  try {
+    return JSON.parse(await readFile(PROGRESS_FILE, 'utf8'));
+  } catch {
+    return { nextBatchIndex: 0 };
+  }
+}
+
 async function main() {
   const storesPayload = await readFile(STORES_FILE, 'utf8').then(JSON.parse).catch(() => null);
   if (!storesPayload || !storesPayload.stores?.length) {
@@ -83,10 +99,29 @@ async function main() {
   }
   const scopeLabel = states.map((s) => STATE_SEEDS[s]?.label || s).join(', ');
 
+  const storesByState = new Map();
+  for (const s of stores) {
+    const key = s.state || 'unknown';
+    if (!storesByState.has(key)) storesByState.set(key, []);
+    storesByState.get(key).push(s);
+  }
+
+  const allBatches = [];
+  for (const [state, stateStores] of storesByState) {
+    for (const batchStores of chunk(stateStores, STORE_BATCH_SIZE)) {
+      allBatches.push({ state, stores: batchStores });
+    }
+  }
+
+  const progress = await loadProgress();
+  const startIdx = allBatches.length ? ((progress.nextBatchIndex % allBatches.length) + allBatches.length) % allBatches.length : 0;
+  const rotatedBatches = [...allBatches.slice(startIdx), ...allBatches.slice(0, startIdx)];
+
   console.log(
-    `Discovery mode: ${stores.length} store(s) — ${scopeLabel}, storeBatchSize=${STORE_BATCH_SIZE}, ` +
-      `maxProductsPerSearch=${MAX_PRODUCTS_PER_SEARCH}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS} ` +
-      `(sitewide-only, no per-department fallback), cost cap $${DISCOVERY_COST_CAP_USD.toFixed(2)}`
+    `Discovery mode: ${stores.length} store(s) in ${allBatches.length} batch(es) — ${scopeLabel}, ` +
+      `storeBatchSize=${STORE_BATCH_SIZE}, maxProductsPerSearch=${MAX_PRODUCTS_PER_SEARCH}, ` +
+      `actorTimeoutSecs=${ACTOR_TIMEOUT_SECS} (sitewide-only, no per-department fallback), ` +
+      `cost cap $${DISCOVERY_COST_CAP_USD.toFixed(2)}, starting at batch index ${startIdx} (rotation)`
   );
 
   let runs = 0;
@@ -97,71 +132,68 @@ async function main() {
   let capHitBatches = 0;
   let stoppedOnCostCap = false;
   let storesProcessed = 0;
+  let batchesProcessed = 0;
   const allRows = [];
   const runStarted = Date.now();
 
-  const storesByState = new Map();
-  for (const s of stores) {
-    const key = s.state || 'unknown';
-    if (!storesByState.has(key)) storesByState.set(key, []);
-    storesByState.get(key).push(s);
-  }
-
-  outer: for (const [state, stateStores] of storesByState) {
-    const batches = chunk(stateStores, STORE_BATCH_SIZE);
-    for (let b = 0; b < batches.length; b += 1) {
-      if (actualCostUsd >= DISCOVERY_COST_CAP_USD) {
-        stoppedOnCostCap = true;
-        console.warn(
-          `\n** Cost cap $${DISCOVERY_COST_CAP_USD.toFixed(2)} reached (spent ${formatUsd(actualCostUsd)}) -- ` +
-            `stopping before ${STATE_SEEDS[state]?.label || state} batch ${b + 1}/${batches.length}. ` +
-            `Remaining stores this run are skipped. **`
-        );
-        break outer;
-      }
-      const batchStores = batches[b];
-      storesProcessed += batchStores.length;
-      console.log(
-        `\n== ${STATE_SEEDS[state]?.label || state} / batch ${b + 1}/${batches.length} (${batchStores.length} store(s)) ==`
+  for (const { state, stores: batchStores } of rotatedBatches) {
+    if (actualCostUsd >= DISCOVERY_COST_CAP_USD) {
+      stoppedOnCostCap = true;
+      console.warn(
+        `\n** Cost cap $${DISCOVERY_COST_CAP_USD.toFixed(2)} reached (spent ${formatUsd(actualCostUsd)}) -- ` +
+          `stopping with ${allBatches.length - batchesProcessed} batch(es) left this run. **`
       );
-      let result;
-      try {
-        result = await runActor(
-          {
-            mode: 'search',
-            categoryUrls: [SITEWIDE_CLEARANCE_URL],
-            storeIds: batchStores.map((s) => String(s.storeId)),
-            maxProductsPerSearch: MAX_PRODUCTS_PER_SEARCH,
-            onlyClearance: false,
-            onlyChanges: false,
-            maxConcurrency: 5,
-            timeoutSecs: ACTOR_TIMEOUT_SECS,
-          },
-          { retries: 2 }
-        );
-      } catch (err) {
-        console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
-        continue;
-      }
-      runs += 1;
-      const rows = Array.isArray(result.items) ? result.items : [];
-      productRows += rows.length;
-      const pages = result.chargedEventCounts?.['page-scan'] ?? 0;
-      pagesScanned += pages;
-      if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
-      else actualCostKnown = false;
-      if (rows.length >= MAX_PRODUCTS_PER_SEARCH) {
-        capHitBatches += 1;
-        console.warn(`  ** hit the ${MAX_PRODUCTS_PER_SEARCH} cap -- some SKUs in this batch may be missed (no fallback in discovery mode) **`);
-      }
-      console.log(
-        `  ${rows.length} row(s) returned, ${pages} page(s) scanned` +
-          (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
-      );
-      allRows.push(...rows);
+      break;
     }
+    console.log(
+      `\n== ${STATE_SEEDS[state]?.label || state} / batch ${batchesProcessed + 1}/${allBatches.length} ` +
+        `(${batchStores.length} store(s)) ==`
+    );
+    let result;
+    try {
+      result = await runActor(
+        {
+          mode: 'search',
+          categoryUrls: [SITEWIDE_CLEARANCE_URL],
+          storeIds: batchStores.map((s) => String(s.storeId)),
+          maxProductsPerSearch: MAX_PRODUCTS_PER_SEARCH,
+          onlyClearance: false,
+          onlyChanges: false,
+          maxConcurrency: 5,
+          timeoutSecs: ACTOR_TIMEOUT_SECS,
+        },
+        { retries: 2 }
+      );
+    } catch (err) {
+      console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
+      batchesProcessed += 1;
+      continue;
+    }
+    runs += 1;
+    batchesProcessed += 1;
+    storesProcessed += batchStores.length;
+    const rows = Array.isArray(result.items) ? result.items : [];
+    productRows += rows.length;
+    const pages = result.chargedEventCounts?.['page-scan'] ?? 0;
+    pagesScanned += pages;
+    if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
+    else actualCostKnown = false;
+    if (rows.length >= MAX_PRODUCTS_PER_SEARCH) {
+      capHitBatches += 1;
+      console.warn(`  ** hit the ${MAX_PRODUCTS_PER_SEARCH} cap -- some SKUs in this batch may be missed (no fallback in discovery mode) **`);
+    }
+    console.log(
+      `  ${rows.length} row(s) returned, ${pages} page(s) scanned` +
+        (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
+    );
+    allRows.push(...rows);
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
+
+  if (allBatches.length) {
+    const nextBatchIndex = (startIdx + batchesProcessed) % allBatches.length;
+    await writeFile(PROGRESS_FILE, JSON.stringify({ nextBatchIndex, updatedAt: new Date().toISOString() }, null, 2));
+  }
 
   // Dedupe by itemId+storeId (same duplicate-row risk as the local scan)
   // -- this is also exactly the per-store sighting list the watchlist
@@ -188,9 +220,12 @@ async function main() {
   const addedThisRun = afterAdditions - beforeCount; // truly-new SKUs, before pruning is applied
   await saveWatchlist(watchlist);
 
-  console.log(`\nSUMMARY: ${storesProcessed} of ${stores.length} store(s) scanned (${scopeLabel}) in ${runs} run(s).`);
+  console.log(`\nSUMMARY: ${storesProcessed} of ${stores.length} store(s) scanned (${batchesProcessed}/${allBatches.length} batch(es), ${scopeLabel}) in ${runs} run(s).`);
   if (stoppedOnCostCap) {
-    console.log(`SUMMARY: stopped early on the $${DISCOVERY_COST_CAP_USD.toFixed(2)} cost cap -- ${stores.length - storesProcessed} store(s) skipped this run.`);
+    console.log(
+      `SUMMARY: stopped early on the $${DISCOVERY_COST_CAP_USD.toFixed(2)} cost cap -- next run picks up at batch ` +
+        `index ${(startIdx + batchesProcessed) % allBatches.length} (rotation).`
+    );
   }
   console.log(`SUMMARY: ${dedupedRows.length} unique item/store row(s), ${uniqueItemIds.length} unique itemId(s) found.`);
   console.log(`SUMMARY: ${qualifying.length} row(s) were ${MIN_DISCOUNT_PERCENT}%+ off where found (diagnostic only -- not applied to the watchlist).`);
