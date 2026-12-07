@@ -47,6 +47,7 @@ It will prompt for the value; paste your Apify token there. (Or add it via
   - `test_mode` — **check this for a cheap first run**: only the 5 closest
     stores and 1 category (Tools), capped at 30 products
   - `max_products_per_search` — per category per scan (actor cap: 744)
+  - `min_discount_percent` — minimum % off to keep (default 60)
 
 Each run prints an **estimated Apify cost** in the log (based on actual rows
 returned × published per-event pricing, Free/Starter plan rates — your real
