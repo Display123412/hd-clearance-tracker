@@ -24,7 +24,10 @@ const STORES_PER_CITY = 3;
 // Wider than build-stores.mjs's 60: a handful of these seed cities (e.g.
 // Anchorage, Billings, Cheyenne, Fargo) are in genuinely low-density
 // states where the 3 nearest Home Depots can be well past 60 miles out.
-const RADIUS_MILES = Number(process.env.RADIUS_MILES || 150);
+// 100 is the actor's own hard cap (confirmed: a radiusMiles above 100 is
+// rejected with a 400 "Field input.radiusMiles must be <= 100" for every
+// single seed city) -- can't go wider than that regardless.
+const RADIUS_MILES = Math.min(Number(process.env.RADIUS_MILES || 100), 100);
 
 async function findStoresNear(zipCode) {
   const result = await runActor({

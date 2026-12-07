@@ -14,9 +14,9 @@ name: SKU Discovery (National Sample)
         required: false
         default: false
       sample_radius_miles:
-        description: 'Only used when rebuild_sample is true: max miles from each seed city to look for stores'
+        description: 'Only used when rebuild_sample is true: max miles from each seed city to look for stores (actor caps this at 100)'
         required: false
-        default: '150'
+        default: '100'
       test_states:
         description: 'Optional: comma-separated state codes to limit this run to (e.g. a cheap test sweep before the full ~150-store run). Leave blank for the full sample.'
         required: false
