@@ -76,6 +76,18 @@ function rowKey(row) {
   return `${row.itemId}_${row.storeId}`;
 }
 
+// Computed ourselves rather than trusting the actor's own discountPercent
+// or isClearance fields -- the actor's onlyClearance filter was dropping
+// real clearance-priced items whose isClearance flag came back false (see
+// the coverage investigation). "60%+ below regularPrice" is the only rule
+// now; isClearance is ignored entirely.
+function computeDiscountPercent(row) {
+  const regular = row.regularPrice;
+  const current = row.clearancePrice ?? row.price;
+  if (regular == null || current == null || regular <= 0) return null;
+  return ((regular - current) / regular) * 100;
+}
+
 async function main() {
   const storesPayload = await loadJson(STORES_FILE, null);
   if (!storesPayload || !storesPayload.stores?.length) {
@@ -119,6 +131,7 @@ async function main() {
   let actualCostUsd = 0;
   let actualCostKnown = true;
   const allRows = [];
+  const batchCapHitStoreIds = new Set();
   const runStarted = Date.now();
 
   // One actor call per store-batch, using the sitewide In-Store Clearance
@@ -134,6 +147,12 @@ async function main() {
   // list). Every run now asks for the FULL current clearance set, and
   // "new this week" / "price dropped" / staleness are computed ourselves
   // by diffing against the previously-stored data/clearance.json instead.
+  // Deliberately NOT passing onlyClearance or minDiscountPercent to the
+  // actor: onlyClearance requires its own isClearance flag, which comes
+  // back false for some items that are genuinely 60%+ off (confirmed by
+  // comparison -- see the SUMMARY line below). We pull every row the
+  // In-Store Clearance facet returns and apply our own 60%+ discount
+  // filter afterward instead of trusting the actor's.
   async function runOneCall(url, batchStores) {
     const result = await runActor(
       {
@@ -141,8 +160,7 @@ async function main() {
         categoryUrls: [url],
         storeIds: batchStores.map((s) => String(s.storeId)),
         maxProductsPerSearch,
-        onlyClearance: true,
-        minDiscountPercent: MIN_DISCOUNT_PERCENT,
+        onlyClearance: false,
         onlyChanges: false,
         maxConcurrency: 5,
         timeoutSecs: ACTOR_TIMEOUT_SECS,
@@ -157,7 +175,7 @@ async function main() {
     if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
     else actualCostKnown = false;
     console.log(
-      `  ${rows.length} row(s) returned, ${pages} page(s) scanned` +
+      `  ${rows.length} row(s) returned (unfiltered), ${pages} page(s) scanned` +
         (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
     );
     return { rows, pages };
@@ -189,6 +207,7 @@ async function main() {
       // (each department's own result count is far smaller) so nothing
       // gets silently dropped.
       if (primary.rows.length >= maxProductsPerSearch) {
+        for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
         console.warn(
           `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
             `falling back to a per-department scan for this store batch. **`
@@ -216,18 +235,63 @@ async function main() {
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
 
-  // Bucket every row into one of a fixed, small set of broad departments.
-  // The actor's own department field is often blank, and when present is
-  // too granular and inconsistent across stores for the same product to
-  // be useful as a filter -- see classify-department.mjs.
+  // Coverage, per store: how many raw rows the facet search actually
+  // pulled before any discount filtering, and whether that store's batch
+  // hit the actor's per-call cap (a real truncation risk). We can't get
+  // the website's own "X product results" count automatically -- its
+  // store context is cookie/session-based, not settable via a URL param
+  // or a stateless request (confirmed: appending &storeId= to the facet
+  // URL is silently ignored), so there's no cheap way to fetch a live
+  // per-store total outside of an interactive browser session. This is
+  // the honest, automatable substitute: not "X of Y the site reports",
+  // but "X pulled, cap was Y, did we hit it".
+  const storeMeta = new Map(testStores.map((s) => [String(s.storeId), s]));
+  const pulledByStore = new Map();
+  for (const row of allRows) {
+    const id = String(row.storeId);
+    pulledByStore.set(id, (pulledByStore.get(id) || 0) + 1);
+  }
+  const thisRunCoverage = testStores.map((s) => ({
+    storeId: s.storeId,
+    storeName: s.storeName,
+    itemsPulled: pulledByStore.get(String(s.storeId)) || 0,
+    cap: maxProductsPerSearch,
+    possiblyTruncated: batchCapHitStoreIds.has(String(s.storeId)),
+    checkedAt: new Date().toISOString(),
+  }));
+
+  // Bucket every row into one of a fixed, small set of broad departments,
+  // BEFORE the discount filter below -- a department hint from a sibling
+  // row (same itemId, different store) would otherwise be lost if that
+  // particular sibling doesn't qualify on discount. The actor's own
+  // department field is often blank, and when present is too granular and
+  // inconsistent across stores for the same product to be useful as a
+  // filter -- see classify-department.mjs.
   const bucketedRows = backfillDepartments(allRows);
 
-  const storeMeta = new Map(testStores.map((s) => [String(s.storeId), s]));
-  const enriched = bucketedRows.map((row) => {
+  // Our own 60%+ discount filter, applied instead of the actor's
+  // onlyClearance/minDiscountPercent (see runOneCall above). Also counts,
+  // for reporting, how many of the kept rows would have been dropped
+  // under the old isClearance-required rule -- real clearance-priced
+  // items the old filter was silently throwing away.
+  const qualifying = bucketedRows
+    .map((row) => ({ row, discount: computeDiscountPercent(row) }))
+    .filter(({ discount }) => discount != null && discount >= MIN_DISCOUNT_PERCENT);
+  const extraFromDroppingIsClearance = qualifying.filter(({ row }) => row.isClearance !== true).length;
+  const extraByStore = new Map();
+  for (const { row } of qualifying) {
+    if (row.isClearance !== true) {
+      const label = `${row.storeName || row.storeId}`;
+      extraByStore.set(label, (extraByStore.get(label) || 0) + 1);
+    }
+  }
+
+  const enriched = qualifying.map(({ row }) => {
     const store = storeMeta.get(String(row.storeId));
     const clearancePrice = row.clearancePrice ?? row.price;
     return {
       ...row,
+      discountPercent: Math.round(computeDiscountPercent(row) ?? row.discountPercent ?? 0),
       storeDistanceMiles: store?.distanceFromGreenfieldMiles ?? row.storeDistanceMiles ?? null,
       markdownFlag: markdownFlag(clearancePrice),
     };
@@ -243,8 +307,13 @@ async function main() {
   // "new this week" and "price dropped" are both computed by comparing
   // against what was already stored, not from an actor-reported change
   // field.
-  const existing = await loadJson(CLEARANCE_FILE, { items: [] });
+  const existing = await loadJson(CLEARANCE_FILE, { items: [], storeCoverage: [] });
   const byKey = new Map(existing.items.map((row) => [rowKey(row), row]));
+  const coverageByStoreId = new Map(
+    (existing.storeCoverage || []).map((c) => [String(c.storeId), c])
+  );
+  for (const c of thisRunCoverage) coverageByStoreId.set(String(c.storeId), c);
+  const storeCoverage = [...coverageByStoreId.values()];
   let priceDroppedCount = 0;
   let newThisWeekCount = 0;
   const touchedKeys = new Set();
@@ -301,6 +370,7 @@ async function main() {
         testMode: TEST_MODE,
         statesScanned: [...storesByState.keys()],
         itemCount: items.length,
+        storeCoverage,
         items,
       },
       null,
@@ -335,9 +405,25 @@ async function main() {
   console.log(`SUMMARY: ${pennyCount} item(s) flagged PENNY ($0.01).`);
   console.log(`SUMMARY: ${newThisWeekCount} item(s) are new since the last scan.`);
   console.log(`SUMMARY: ${priceDroppedCount} item(s) had a price drop since the last scan.`);
+  console.log(
+    `SUMMARY: ${extraFromDroppingIsClearance} item(s) kept that the old isClearance-required filter would have ` +
+      `dropped (genuinely 60%+ off, but isClearance was false).`
+  );
+  if (extraByStore.size) {
+    console.log('SUMMARY: extra items from dropping isClearance, by store:');
+    for (const [store, count] of [...extraByStore.entries()].sort((a, b) => b[1] - a[1])) {
+      console.log(`SUMMARY:   ${store}: +${count}`);
+    }
+  }
   console.log('SUMMARY: by store:');
   for (const [store, count] of [...byStore.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`SUMMARY:   ${store}: ${count}`);
+  }
+  console.log('SUMMARY: coverage (items pulled this run vs. the per-call cap -- NOT the website\'s own result count, see comment in code):');
+  for (const c of thisRunCoverage.sort((a, b) => b.itemsPulled - a.itemsPulled)) {
+    console.log(
+      `SUMMARY:   ${c.storeName}: Coverage ${c.itemsPulled}/${c.cap}${c.possiblyTruncated ? ' -- POSSIBLY TRUNCATED' : ''}`
+    );
   }
   console.log('SUMMARY: by category:');
   for (const [cat, count] of [...byCategory.entries()].sort((a, b) => b[1] - a[1])) {
