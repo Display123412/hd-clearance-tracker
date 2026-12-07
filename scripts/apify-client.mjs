@@ -41,7 +41,17 @@ async function runOnce(input, token) {
   let run = started.data;
   while (!['SUCCEEDED', 'FAILED', 'ABORTED', 'TIMED-OUT'].includes(run.status)) {
     if (Date.now() > deadline) {
-      throw new Error(`Apify run ${runId} did not finish within ${POLL_TIMEOUT_MS / 1000}s (last status: ${run.status})`);
+      // Don't just walk away: the run keeps going (and billing) on Apify's
+      // side. Abort it server-side before throwing, so a retry doesn't end
+      // up racing a duplicate run against the same store/monitor (this
+      // happened in testing and likely triggered rate-limiting on top of
+      // wasting cost on both runs).
+      try {
+        await apiCall(`/actor-runs/${runId}/abort`, { token, method: 'POST' });
+      } catch {
+        // best-effort -- still throw the timeout error either way
+      }
+      throw new Error(`Apify run ${runId} did not finish within ${POLL_TIMEOUT_MS / 1000}s (last status: ${run.status}) -- aborted it`);
     }
     await sleep(POLL_INTERVAL_MS);
     const polled = await apiCall(`/actor-runs/${runId}`, { token });
