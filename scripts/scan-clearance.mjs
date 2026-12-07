@@ -85,7 +85,10 @@ async function main() {
 
   let runs = 0;
   let productRows = 0;
+  let actualCostUsd = 0;
+  let actualCostKnown = true;
   const allRows = [];
+  const runStarted = Date.now();
 
   for (const [state, stateStores] of storesByState) {
     // Test mode is for looking at real current data, not week-over-week
@@ -94,9 +97,9 @@ async function main() {
     // "0 changes" even when plenty of clearance items are actually there.
     const monitorName = TEST_MODE ? `hd-clearance-test-${Date.now()}` : `hd-clearance-${state}`;
     console.log(`\n== ${STATE_SEEDS[state]?.label || state}: ${stateStores.length} store(s), monitor "${monitorName}" ==`);
-    let rows;
+    let result;
     try {
-      rows = await runActor({
+      result = await runActor({
         mode: 'search',
         categoryUrls: categories.map((c) => c.url),
         storeIds: stateStores.map((s) => String(s.storeId)),
@@ -113,11 +116,14 @@ async function main() {
       continue;
     }
     runs += 1;
-    const got = Array.isArray(rows) ? rows : [];
+    const got = Array.isArray(result.items) ? result.items : [];
     productRows += got.length;
+    if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
+    else actualCostKnown = false;
     console.log(`  ${got.length} row(s) returned`);
     allRows.push(...got);
   }
+  const runSeconds = Math.round((Date.now() - runStarted) / 1000);
 
   const storeMeta = new Map(testStores.map((s) => [String(s.storeId), s]));
   const enriched = allRows.map((row) => {
@@ -166,13 +172,51 @@ async function main() {
     )
   );
 
-  const cost = estimateCost({ runs, productRows });
+  // Breakdown of this run's qualifying (post-filter) items by store and by
+  // category/department, plus a count of items flagged .03 (final markdown).
+  const activeEnriched = enriched.filter(
+    (row) => row.change !== 'clearance_ended' && row.change !== 'out_of_stock'
+  );
+  const byStore = new Map();
+  const byCategory = new Map();
+  let finalMarkdownCount = 0;
+  let pennyCount = 0;
+  for (const row of activeEnriched) {
+    const storeLabel = `${row.storeName || row.storeId} (${row.storeCity || ''}, ${row.storeState || ''})`;
+    byStore.set(storeLabel, (byStore.get(storeLabel) || 0) + 1);
+    const catLabel = row.department || 'Unknown department';
+    byCategory.set(catLabel, (byCategory.get(catLabel) || 0) + 1);
+    if (row.markdownFlag === 'FINAL MARKDOWN, may go to penny') finalMarkdownCount += 1;
+    if (row.markdownFlag === 'PENNY') pennyCount += 1;
+  }
+
   console.log(`\nMerged clearance list: ${items.length} active item(s) (${dropped} removed as ended/out of stock).`);
   console.log(`Snapshot saved to data/history/${path.basename(historyFile)}`);
-  console.log(
-    `Estimated Apify cost for this scan: ${formatUsd(cost)} ` +
-      `(${runs} run(s), ${productRows} product rows, Free/Starter rates — actual cost depends on your plan)`
-  );
+  console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
+  console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);
+  console.log(`SUMMARY: ${pennyCount} item(s) flagged PENNY ($0.01).`);
+  console.log('SUMMARY: by store:');
+  for (const [store, count] of [...byStore.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`SUMMARY:   ${store}: ${count}`);
+  }
+  console.log('SUMMARY: by category:');
+  for (const [cat, count] of [...byCategory.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`SUMMARY:   ${cat}: ${count}`);
+  }
+  console.log(`SUMMARY: scan wall time (this script only, excludes store rebuild): ${runSeconds}s`);
+
+  if (actualCostKnown) {
+    console.log(
+      `SUMMARY: Actual Apify cost for this scan: ${formatUsd(actualCostUsd)} ` +
+        `(${runs} run(s), ${productRows} product rows scanned — summed from each run's usageTotalUsd)`
+    );
+  } else {
+    const cost = estimateCost({ runs, productRows });
+    console.log(
+      `SUMMARY: Apify didn't report usageTotalUsd for at least one run; falling back to an estimate: ${formatUsd(cost)} ` +
+        `(${runs} run(s), ${productRows} product rows, Free/Starter rates — actual cost depends on your plan)`
+    );
+  }
 }
 
 main().catch((err) => {

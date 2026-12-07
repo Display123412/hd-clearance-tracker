@@ -53,7 +53,14 @@ async function runOnce(input, token) {
   }
 
   const items = await apiCall(`/datasets/${run.defaultDatasetId}/items?clean=true`, { token });
-  return items;
+  // usageTotalUsd is Apify's own "what you actually pay" figure for this
+  // run (per their API docs) -- report that instead of our own estimate.
+  return {
+    items,
+    runId,
+    usageTotalUsd: run.usageTotalUsd ?? null,
+    chargedEventCounts: run.chargedEventCounts ?? null,
+  };
 }
 
 // The underlying actor occasionally fails or times out a single run

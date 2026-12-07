@@ -13,13 +13,13 @@ const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const OUT_FILE = path.join(DATA_DIR, 'stores.json');
 
 async function findStoresNear(zipCode) {
-  const rows = await runActor({
+  const result = await runActor({
     mode: 'stores',
     zipCode,
     maxStores: 25,
     radiusMiles: 60,
   });
-  return Array.isArray(rows) ? rows : [];
+  return { rows: Array.isArray(result.items) ? result.items : [], usageTotalUsd: result.usageTotalUsd };
 }
 
 async function main() {
@@ -34,15 +34,17 @@ async function main() {
   const byStoreId = new Map();
   let runs = 0;
   let storeRowsSeen = 0;
+  let actualCostUsd = 0;
+  let actualCostKnown = true;
 
   for (const state of states) {
     const { seedZips, label } = STATE_SEEDS[state];
     console.log(`\n== ${label} (${state}) — searching from ${seedZips.length} seed ZIPs ==`);
     for (const zip of seedZips) {
       process.stdout.write(`  stores near ${zip}... `);
-      let rows;
+      let rows, usageTotalUsd;
       try {
-        rows = await findStoresNear(zip);
+        ({ rows, usageTotalUsd } = await findStoresNear(zip));
       } catch (err) {
         runs += 1;
         console.log(`FAILED (${err.message.slice(0, 150)}) — skipping this seed ZIP`);
@@ -50,6 +52,8 @@ async function main() {
       }
       runs += 1;
       storeRowsSeen += rows.length;
+      if (typeof usageTotalUsd === 'number') actualCostUsd += usageTotalUsd;
+      else actualCostKnown = false;
       console.log(`${rows.length} found`);
       for (const row of rows) {
         const rowState = String(row.state || '').trim().toUpperCase();
@@ -99,12 +103,19 @@ async function main() {
   };
   await writeFile(OUT_FILE, JSON.stringify(payload, null, 2));
 
-  const cost = estimateCost({ runs, storeRows: storeRowsSeen });
   console.log(`\nWrote ${stores.length} stores to data/stores.json`);
-  console.log(
-    `Estimated Apify cost for this store-list build: ${formatUsd(cost)} ` +
-      `(${runs} run(s), ${storeRowsSeen} store rows scanned, Free/Starter rates — actual cost depends on your plan)`
-  );
+  if (actualCostKnown) {
+    console.log(
+      `Actual Apify cost for this store-list build: ${formatUsd(actualCostUsd)} ` +
+        `(${runs} run(s), ${storeRowsSeen} store rows scanned — summed from each run's usageTotalUsd)`
+    );
+  } else {
+    const estimate = estimateCost({ runs, storeRows: storeRowsSeen });
+    console.log(
+      `Apify didn't report usageTotalUsd for at least one run; falling back to an estimate: ${formatUsd(estimate)} ` +
+        `(${runs} run(s), ${storeRowsSeen} store rows scanned, Free/Starter rates)`
+    );
+  }
 }
 
 main().catch((err) => {

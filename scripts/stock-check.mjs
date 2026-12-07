@@ -22,7 +22,7 @@ async function main() {
     `Checking ${productIds.length} product(s) near ${zipCode}, maxStores=${maxStores}, monitor="${monitorName}"`
   );
 
-  const rows = await runActor({
+  const result = await runActor({
     mode: 'stock_check',
     productIds,
     zipCode,
@@ -31,7 +31,7 @@ async function main() {
     monitorName,
   });
 
-  const items = Array.isArray(rows) ? rows : [];
+  const items = Array.isArray(result.items) ? result.items : [];
   console.log(`\n${items.length} row(s) returned\n`);
 
   for (const it of items) {
@@ -58,6 +58,10 @@ async function main() {
 
   if (!items.length) {
     console.log('No rows returned at all -- check the product IDs and that the store has them listed.');
+  }
+
+  if (typeof result.usageTotalUsd === 'number') {
+    console.log(`\nActual Apify cost for this check: $${result.usageTotalUsd.toFixed(4)}`);
   }
 }
 
