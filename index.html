@@ -60,6 +60,7 @@
 
     <div class="results-bar">
       <span id="resultCount" class="result-count"></span>
+      <span id="discoveryStat" class="discovery-stat"></span>
       <label class="sort-field">
         Sort by
         <select id="sortBy">
@@ -85,6 +86,17 @@
         the pull hit the cap and some items may have been cut off.
       </p>
       <table class="coverage-table" id="coverageTable"></table>
+    </details>
+
+    <details class="card coverage" id="discoveryDetail" hidden>
+      <summary>Discovery breakdown</summary>
+      <p class="coverage-note">
+        The watchlist tracks every SKU ever seen on clearance anywhere (Indiana's own scan, the
+        multi-state discovery scan, and confirmed deal-post tips), dropping anything unseen for 30
+        days. "Cross-store" / "deal post" items below were confirmed at a local store by checking
+        the watchlist, not by our local facet search finding them directly.
+      </p>
+      <table class="coverage-table" id="discoveryTable"></table>
     </details>
 
   </main>

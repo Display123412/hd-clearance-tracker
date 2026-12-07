@@ -1,0 +1,125 @@
+// Shared data/clearance.json helpers -- the merge/staleness/diff logic
+// used to live only in scan-clearance.mjs, but the watchlist cross-store
+// check (scripts/watchlist-check.mjs) needs to write into the exact same
+// file the same way, so both funnel through here instead of keeping two
+// copies of merge logic in sync by hand.
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
+export const CLEARANCE_FILE = path.join(DATA_DIR, 'clearance.json');
+
+export async function loadJson(file, fallback) {
+  try {
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+export function rowKey(row) {
+  return `${row.itemId}_${row.storeId}`;
+}
+
+// Computed ourselves rather than trusting the actor's own discountPercent
+// or isClearance fields -- see scan-clearance.mjs for why.
+export function computeDiscountPercent(row) {
+  const regular = row.regularPrice;
+  const current = row.clearancePrice ?? row.price;
+  if (regular == null || current == null || regular <= 0) return null;
+  return ((regular - current) / regular) * 100;
+}
+
+// Markdown-cycle flags Home Depot's clearance pricing follows: a price
+// ending in .03 is the last markdown before it drops to a penny, .06 is
+// the first markdown, and $0.01 is the penny stage itself.
+export function markdownFlag(price) {
+  if (price == null) return null;
+  if (price <= 0.01) return 'PENNY';
+  const cents = Math.round(price * 100) % 100;
+  if (cents === 3) return 'FINAL MARKDOWN, may go to penny';
+  if (cents === 6) return 'first markdown';
+  return null;
+}
+
+// Merges `newRows` into data/clearance.json.
+//
+// `coverageUpdates`: per-store coverage entries to upsert (see
+// scan-clearance.mjs) -- pass [] if this call doesn't track coverage.
+//
+// `prune`: { coveredStoreIds: Set<string>, staleMissThreshold: number } to
+// drop/age out previously-tracked rows at stores this run actually
+// covered but didn't re-find -- or null to skip staleness entirely. Only
+// a run that exhaustively covers a store's full clearance listing (the
+// local search-mode scan) can safely judge "missing = gone"; a partial
+// stock_check sweep (the watchlist cross-store check) never prunes --
+// it only adds or refreshes rows it positively reconfirms.
+//
+// `meta`: extra fields merged into the written payload's top level (e.g.
+// { testMode, statesScanned }) -- optional, dashboard doesn't read them.
+//
+// foundVia precedence: a row's existing (previous) foundVia wins if one
+// is already on file -- it records how a SKU was FIRST discovered, and a
+// later pass (e.g. the local scan finally surfacing an item the facet
+// had been missing) shouldn't overwrite that history.
+export async function mergeClearance({ newRows, coverageUpdates = [], prune = null, meta = {} }) {
+  const existing = await loadJson(CLEARANCE_FILE, { items: [], storeCoverage: [] });
+  const byKey = new Map(existing.items.map((row) => [rowKey(row), row]));
+  const coverageByStoreId = new Map((existing.storeCoverage || []).map((c) => [String(c.storeId), c]));
+  for (const c of coverageUpdates) coverageByStoreId.set(String(c.storeId), c);
+  const storeCoverage = [...coverageByStoreId.values()];
+
+  let priceDroppedCount = 0;
+  let newThisWeekCount = 0;
+  const touchedKeys = new Set();
+  for (const row of newRows) {
+    const key = rowKey(row);
+    touchedKeys.add(key);
+    const previous = byKey.get(key);
+    const prevPrice = previous ? previous.clearancePrice ?? previous.price : null;
+    const curPrice = row.clearancePrice ?? row.price;
+    row.priceDropped = prevPrice != null && curPrice != null && curPrice < prevPrice;
+    row.previousClearancePrice = prevPrice;
+    row.isNewThisWeek = !previous;
+    row.missedScans = 0;
+    row.foundVia = previous?.foundVia || row.foundVia || 'local scan';
+    if (row.priceDropped) priceDroppedCount += 1;
+    if (row.isNewThisWeek) newThisWeekCount += 1;
+    byKey.set(key, row);
+  }
+
+  let staleDropped = 0;
+  let staleWarned = 0;
+  if (prune) {
+    for (const [key, row] of byKey) {
+      if (!touchedKeys.has(key) && prune.coveredStoreIds.has(String(row.storeId))) {
+        const misses = (row.missedScans || 0) + 1;
+        if (misses >= prune.staleMissThreshold) {
+          byKey.delete(key);
+          staleDropped += 1;
+        } else {
+          row.missedScans = misses;
+          staleWarned += 1;
+        }
+      }
+    }
+  }
+
+  const items = [...byKey.values()];
+  await writeFile(
+    CLEARANCE_FILE,
+    JSON.stringify(
+      {
+        lastUpdated: new Date().toISOString(),
+        itemCount: items.length,
+        storeCoverage,
+        ...meta,
+        items,
+      },
+      null,
+      2
+    )
+  );
+
+  return { items, storeCoverage, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned, touchedKeys };
+}

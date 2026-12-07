@@ -1,0 +1,81 @@
+name: SKU Discovery
+
+# No schedule trigger yet -- manual (workflow_dispatch) only until the
+# first real test run's cost is reviewed. Add a `schedule:` block here
+# (e.g. Sunday, a couple hours after the "Clearance Scan" Sunday
+# all-Indiana run finishes) once that's confirmed affordable.
+"on":
+  workflow_dispatch:
+    inputs:
+      states:
+        description: 'Comma-separated states to discover SKUs in (configured: OH, IL, KY, MI -- Indiana is already covered by the Clearance Scan workflow)'
+        required: false
+        default: 'OH,IL,KY,MI'
+      rebuild_stores:
+        description: 'Rebuild data/stores.json for these states first (needed the first time per state, or to refresh)'
+        type: boolean
+        required: false
+        default: false
+      store_batch_size:
+        description: 'Max stores per actor call'
+        required: false
+        default: '10'
+      max_products_per_search:
+        description: 'Max products per batch call (actor cap is 744)'
+        required: false
+        default: '500'
+      actor_timeout_secs:
+        description: 'Explicit per-batch Apify run timeout, in seconds'
+        required: false
+        default: '900'
+      min_discount_percent:
+        description: 'Diagnostic only -- not applied to what gets added to the watchlist'
+        required: false
+        default: '60'
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    # A 4-state, every-store run is a lot of batches -- generous ceiling,
+    # not an expected duration. The Kentucky-only test run will give a
+    # real per-store-batch time to extrapolate from.
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build store list
+        if: ${{ github.event.inputs.rebuild_stores == 'true' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: ${{ github.event.inputs.states || 'OH,IL,KY,MI' }}
+        run: node scripts/build-stores.mjs
+
+      - name: Discover SKUs
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: ${{ github.event.inputs.states || 'OH,IL,KY,MI' }}
+          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
+          MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
+          ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
+          MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
+        run: node scripts/discover-skus.mjs
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update watchlist (SKU discovery) [skip ci]"
+            git pull --rebase --no-edit -q
+            git push
+          fi

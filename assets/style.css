@@ -96,6 +96,7 @@ body {
   margin-bottom: .9rem; padding: 0 .1rem;
 }
 .result-count { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.discovery-stat { font-size: .78rem; color: var(--muted); }
 .sort-field { font-size: .82rem; color: var(--muted); display: flex; align-items: center; gap: .4rem; }
 .sort-field select { padding: .35rem .5rem; border: 1px solid var(--border); border-radius: 6px; font-size: .85rem; }
 

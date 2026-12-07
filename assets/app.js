@@ -17,6 +17,9 @@
     loadError: document.getElementById('loadError'),
     coverage: document.getElementById('coverage'),
     coverageTable: document.getElementById('coverageTable'),
+    discoveryStat: document.getElementById('discoveryStat'),
+    discoveryDetail: document.getElementById('discoveryDetail'),
+    discoveryTable: document.getElementById('discoveryTable'),
   };
 
   let items = [];
@@ -140,6 +143,29 @@
       .join('');
   }
 
+  function renderDiscovery(watchlistPayload, items) {
+    const skuCount = watchlistPayload?.skuCount;
+    const byFoundVia = new Map();
+    for (const it of items) {
+      const via = it.foundVia || 'local scan';
+      byFoundVia.set(via, (byFoundVia.get(via) || 0) + 1);
+    }
+    const crossStoreHits = (byFoundVia.get('cross-store') || 0) + (byFoundVia.get('deal post') || 0);
+
+    if (skuCount != null) {
+      els.discoveryStat.textContent = `${skuCount} SKU(s) watchlisted · ${crossStoreHits} local hit(s) from cross-store checks`;
+    }
+
+    if (byFoundVia.size) {
+      els.discoveryDetail.hidden = false;
+      const order = ['local scan', 'cross-store', 'deal post'];
+      const rows = [...byFoundVia.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+      els.discoveryTable.innerHTML = rows
+        .map(([via, count]) => `<tr><td>${esc(via)}</td><td>${count} item(s) on the dashboard</td></tr>`)
+        .join('');
+    }
+  }
+
   async function init() {
     try {
       const res = await fetch('data/clearance.json', { cache: 'no-store' });
@@ -152,6 +178,11 @@
         : 'No scan data yet';
 
       renderCoverage(payload.storeCoverage);
+
+      const watchlistPayload = await fetch('data/watchlist.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      renderDiscovery(watchlistPayload, items);
 
       const departments = [...new Set(items.map((i) => i.department).filter(Boolean))].sort();
       const states = [...new Set(items.map((i) => i.storeState).filter(Boolean))].sort();

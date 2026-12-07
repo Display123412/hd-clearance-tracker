@@ -2,18 +2,19 @@
 // STEP 2: clearance scan — searches the clearance category pages across the
 // store list and merges results into data/clearance.json, plus a dated
 // snapshot in data/history/.
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
+import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
+import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const HISTORY_DIR = path.join(DATA_DIR, 'history');
 const STORES_FILE = path.join(DATA_DIR, 'stores.json');
-const CLEARANCE_FILE = path.join(DATA_DIR, 'clearance.json');
 
 const TEST_MODE = String(process.env.TEST_MODE || '').toLowerCase() === 'true';
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
@@ -50,42 +51,6 @@ function chunk(arr, size) {
   const out = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
   return out;
-}
-
-// Markdown-cycle flags Home Depot's clearance pricing follows: a price
-// ending in .03 is the last markdown before it drops to a penny, .06 is the
-// first markdown, and $0.01 is the penny stage itself.
-function markdownFlag(price) {
-  if (price == null) return null;
-  if (price <= 0.01) return 'PENNY';
-  const cents = Math.round(price * 100) % 100;
-  if (cents === 3) return 'FINAL MARKDOWN, may go to penny';
-  if (cents === 6) return 'first markdown';
-  return null;
-}
-
-async function loadJson(file, fallback) {
-  try {
-    return JSON.parse(await readFile(file, 'utf8'));
-  } catch {
-    return fallback;
-  }
-}
-
-function rowKey(row) {
-  return `${row.itemId}_${row.storeId}`;
-}
-
-// Computed ourselves rather than trusting the actor's own discountPercent
-// or isClearance fields -- the actor's onlyClearance filter was dropping
-// real clearance-priced items whose isClearance flag came back false (see
-// the coverage investigation). "60%+ below regularPrice" is the only rule
-// now; isClearance is ignored entirely.
-function computeDiscountPercent(row) {
-  const regular = row.regularPrice;
-  const current = row.clearancePrice ?? row.price;
-  if (regular == null || current == null || regular <= 0) return null;
-  return ((regular - current) / regular) * 100;
 }
 
 async function main() {
@@ -305,44 +270,33 @@ async function main() {
       discountPercent: Math.round(computeDiscountPercent(row) ?? row.discountPercent ?? 0),
       storeDistanceMiles: store?.distanceFromGreenfieldMiles ?? row.storeDistanceMiles ?? null,
       markdownFlag: markdownFlag(clearancePrice),
+      foundVia: 'local scan',
     };
   });
+
+  // Feed the watchlist: every itemId this scan actually saw on the
+  // In-Store Clearance facet (not just the ones qualifying at 60%+ off
+  // here -- the watchlist is a candidate list for the twice-weekly
+  // cross-store check, which does its own discount filtering against
+  // whatever price it finds at each local store).
+  const watchlist = await loadWatchlist();
+  const nowIso = new Date().toISOString();
+  for (const row of bucketedRows) recordSeen(watchlist, row.itemId, 'local scan', nowIso);
+  pruneStale(watchlist, nowIso);
+  await saveWatchlist(watchlist);
 
   await mkdir(HISTORY_DIR, { recursive: true });
   const today = new Date().toISOString().slice(0, 10);
   const historyFile = path.join(HISTORY_DIR, `${today}${TEST_MODE ? '-test' : ''}.json`);
   await writeFile(historyFile, JSON.stringify(enriched, null, 2));
 
-  // Merge into the persisted clearance list. Every run now asks the actor
-  // for the FULL current clearance set (no onlyChanges deltas), so
+  // Merge into the persisted clearance list via the shared helper (also
+  // used by the watchlist cross-store check). Every run now asks the
+  // actor for the FULL current clearance set (no onlyChanges deltas), so
   // "new this week" and "price dropped" are both computed by comparing
   // against what was already stored, not from an actor-reported change
   // field.
-  const existing = await loadJson(CLEARANCE_FILE, { items: [], storeCoverage: [] });
-  const byKey = new Map(existing.items.map((row) => [rowKey(row), row]));
-  const coverageByStoreId = new Map(
-    (existing.storeCoverage || []).map((c) => [String(c.storeId), c])
-  );
-  for (const c of thisRunCoverage) coverageByStoreId.set(String(c.storeId), c);
-  const storeCoverage = [...coverageByStoreId.values()];
-  let priceDroppedCount = 0;
-  let newThisWeekCount = 0;
-  const touchedKeys = new Set();
-  for (const row of enriched) {
-    const key = rowKey(row);
-    touchedKeys.add(key);
-    const previous = byKey.get(key);
-    const prevPrice = previous ? previous.clearancePrice ?? previous.price : null;
-    const curPrice = row.clearancePrice ?? row.price;
-    row.priceDropped = prevPrice != null && curPrice != null && curPrice < prevPrice;
-    row.previousClearancePrice = prevPrice;
-    row.isNewThisWeek = !previous;
-    row.missedScans = 0;
-    if (row.priceDropped) priceDroppedCount += 1;
-    if (row.isNewThisWeek) newThisWeekCount += 1;
-    byKey.set(key, row);
-  }
-
+  //
   // Staleness: a full (non-test) run covers every department for every
   // scanned store, so a previously-tracked item at one of those stores
   // that didn't come back this run is presumably no longer on clearance.
@@ -354,40 +308,16 @@ async function main() {
   // handful of stores and are for looking at current data, not pruning,
   // so this must not apply there.
   const STALE_MISS_THRESHOLD = Number(process.env.STALE_MISS_THRESHOLD || 2);
-  let staleDropped = 0;
-  let staleWarned = 0;
-  if (!TEST_MODE) {
-    const coveredStoreIds = new Set(testStores.map((s) => String(s.storeId)));
-    for (const [key, row] of byKey) {
-      if (!touchedKeys.has(key) && coveredStoreIds.has(String(row.storeId))) {
-        const misses = (row.missedScans || 0) + 1;
-        if (misses >= STALE_MISS_THRESHOLD) {
-          byKey.delete(key);
-          staleDropped += 1;
-        } else {
-          row.missedScans = misses;
-          staleWarned += 1;
-        }
-      }
-    }
-  }
+  const prune = TEST_MODE
+    ? null
+    : { coveredStoreIds: new Set(testStores.map((s) => String(s.storeId))), staleMissThreshold: STALE_MISS_THRESHOLD };
 
-  const items = [...byKey.values()];
-  await writeFile(
-    CLEARANCE_FILE,
-    JSON.stringify(
-      {
-        lastUpdated: new Date().toISOString(),
-        testMode: TEST_MODE,
-        statesScanned: [...storesByState.keys()],
-        itemCount: items.length,
-        storeCoverage,
-        items,
-      },
-      null,
-      2
-    )
-  );
+  const { items, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned } = await mergeClearance({
+    newRows: enriched,
+    coverageUpdates: thisRunCoverage,
+    prune,
+    meta: { testMode: TEST_MODE, statesScanned: [...storesByState.keys()] },
+  });
 
   // Breakdown of this run's qualifying (post-filter) items by store and by
   // category/department, plus a count of items flagged .03 (final markdown).

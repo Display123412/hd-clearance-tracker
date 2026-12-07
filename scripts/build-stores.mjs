@@ -2,7 +2,14 @@
 // STEP 1: build data/stores.json — every Home Depot in the requested
 // state(s), deduped by storeId, each tagged with its distance from
 // Greenfield, IN 46140.
-import { writeFile, mkdir } from 'node:fs/promises';
+//
+// Merges into whatever's already cached rather than overwriting the whole
+// file: running this for one new state (e.g. STATES=KY to test before
+// rolling out the full multi-state discovery) must not wipe out states
+// already built in earlier runs (Indiana included). Re-running for a state
+// that's already cached replaces just that state's stores (so closures
+// get cleaned up), leaving every other cached state untouched.
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { distanceFromGreenfieldMiles, GREENFIELD_ZIP } from './geo.mjs';
@@ -11,6 +18,14 @@ import { estimateCost, formatUsd } from './pricing.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const OUT_FILE = path.join(DATA_DIR, 'stores.json');
+
+async function loadJson(file, fallback) {
+  try {
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
 
 async function findStoresNear(zipCode) {
   const result = await runActor({
@@ -31,7 +46,15 @@ async function main() {
     throw new Error('No known states to scan. Check the STATES input and scripts/states.mjs.');
   }
 
-  const byStoreId = new Map();
+  const existing = await loadJson(OUT_FILE, { states: [], stores: [] });
+  const byStoreId = new Map(existing.stores.map((s) => [s.storeId, s]));
+  // Drop any previously-cached stores for the state(s) being rebuilt this
+  // run -- they'll be replaced fresh below. Stores for states NOT in this
+  // run's STATES input are left untouched.
+  for (const [id, s] of byStoreId) {
+    if (states.includes(s.state)) byStoreId.delete(id);
+  }
+
   let runs = 0;
   let storeRowsSeen = 0;
   let actualCostUsd = 0;
@@ -72,10 +95,18 @@ async function main() {
       'refusing to overwrite data/stores.json with an empty list. Check APIFY_TOKEN and try again.'
     );
   }
-  console.log(`\nDeduped to ${stores.length} unique store(s) across ${states.join(', ')}.`);
+  const newlyFetchedCount = stores.filter((s) => states.includes(s.state)).length;
+  console.log(
+    `\nRebuilt ${states.join(', ')}: ${newlyFetchedCount} store(s). ` +
+      `Merged total across all cached states: ${stores.length}.`
+  );
 
   console.log(`Tagging distance from Greenfield, IN ${GREENFIELD_ZIP}...`);
   for (const store of stores) {
+    // Skip stores merged in from an earlier run that already have this --
+    // no need to re-hit the free geocoding API for stores we're not
+    // touching this run.
+    if (store.distanceFromGreenfieldMiles != null) continue;
     store.distanceFromGreenfieldMiles = await distanceFromGreenfieldMiles(store.zip);
   }
   const unresolved = stores.filter((s) => s.distanceFromGreenfieldMiles == null);
@@ -93,11 +124,13 @@ async function main() {
     return da - db;
   });
 
+  const allStates = [...new Set([...(existing.states || []), ...states])].sort();
+
   await mkdir(DATA_DIR, { recursive: true });
   const payload = {
     generatedAt: new Date().toISOString(),
     originZip: GREENFIELD_ZIP,
-    states,
+    states: allStates,
     storeCount: stores.length,
     stores,
   };

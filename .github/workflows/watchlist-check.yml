@@ -1,0 +1,57 @@
+name: Watchlist Check
+
+# No schedule trigger yet -- manual (workflow_dispatch) only until the
+# discovery workflow's cost is reviewed (this one is naturally cheap --
+# one stock_check call -- but it's only useful once the watchlist has
+# real multi-state SKUs on it). Add a `schedule:` block here (Sunday,
+# after SKU Discovery finishes; Wednesday standalone) once confirmed.
+"on":
+  workflow_dispatch:
+    inputs:
+      radius_miles:
+        description: 'Defines "local" stores to check against'
+        required: false
+        default: '40'
+      min_discount_percent:
+        description: 'Minimum % off to keep'
+        required: false
+        default: '60'
+      zip_code:
+        description: 'ZIP code to check local stores near'
+        required: false
+        default: '46140'
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Watchlist check
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          RADIUS_MILES: ${{ github.event.inputs.radius_miles || '40' }}
+          MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
+          ZIP_CODE: ${{ github.event.inputs.zip_code || '46140' }}
+        run: node scripts/watchlist-check.mjs
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update clearance data (watchlist check) [skip ci]"
+            git pull --rebase --no-edit -q
+            git push
+          fi
