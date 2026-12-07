@@ -13,7 +13,8 @@ const ACTOR = 's_actors~home-depot-scraper';
 const API = 'https://api.apify.com/v2';
 
 const POLL_INTERVAL_MS = 5000;
-const POLL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes per run
+const DEFAULT_POLL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes, used only if no explicit timeoutSecs is given
+const POLL_BUFFER_MS = 2 * 60 * 1000; // give Apify's own explicit timeout a chance to end the run cleanly first
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -33,11 +34,18 @@ async function apiCall(path, { token, method = 'GET', body } = {}) {
   return res.json();
 }
 
-async function runOnce(input, token) {
-  const started = await apiCall(`/acts/${ACTOR}/runs`, { token, method: 'POST', body: input });
+async function runOnce(input, token, timeoutSecs) {
+  // timeoutSecs is a run-level setting (query param on the start-run call),
+  // not part of the actor's own JSON input.
+  const startPath = `/acts/${ACTOR}/runs${timeoutSecs ? `?timeout=${encodeURIComponent(timeoutSecs)}` : ''}`;
+  const started = await apiCall(startPath, { token, method: 'POST', body: input });
   const runId = started.data.id;
 
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  // Poll a bit longer than the explicit actor-side timeout, so Apify's own
+  // timeout is what ends a stuck run (cleanly, as TIMED-OUT) rather than us
+  // giving up on it first.
+  const pollTimeoutMs = timeoutSecs ? timeoutSecs * 1000 + POLL_BUFFER_MS : DEFAULT_POLL_TIMEOUT_MS;
+  const deadline = Date.now() + pollTimeoutMs;
   let run = started.data;
   while (!['SUCCEEDED', 'FAILED', 'ABORTED', 'TIMED-OUT'].includes(run.status)) {
     if (Date.now() > deadline) {
@@ -51,7 +59,7 @@ async function runOnce(input, token) {
       } catch {
         // best-effort -- still throw the timeout error either way
       }
-      throw new Error(`Apify run ${runId} did not finish within ${POLL_TIMEOUT_MS / 1000}s (last status: ${run.status}) -- aborted it`);
+      throw new Error(`Apify run ${runId} did not finish within ${pollTimeoutMs / 1000}s (last status: ${run.status}) -- aborted it`);
     }
     await sleep(POLL_INTERVAL_MS);
     const polled = await apiCall(`/actor-runs/${runId}`, { token });
@@ -75,7 +83,9 @@ async function runOnce(input, token) {
 
 // The underlying actor occasionally fails or times out a single run
 // transiently (seen in testing). Retry a few times with backoff.
-export async function runActor(input, { token = process.env.APIFY_TOKEN, retries = 3 } = {}) {
+// `input.timeoutSecs`, if present, is pulled out and sent as the run-level
+// timeout (not part of the actor's own JSON input).
+export async function runActor({ timeoutSecs, ...input }, { token = process.env.APIFY_TOKEN, retries = 3 } = {}) {
   if (!token) {
     throw new Error(
       'Missing Apify token. Set APIFY_TOKEN as an environment variable (locally) ' +
@@ -86,7 +96,7 @@ export async function runActor(input, { token = process.env.APIFY_TOKEN, retries
   let lastErr;
   for (let attempt = 1; attempt <= retries; attempt += 1) {
     try {
-      return await runOnce(input, token);
+      return await runOnce(input, token, timeoutSecs);
     } catch (err) {
       lastErr = err;
       if (attempt < retries) {

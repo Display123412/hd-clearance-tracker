@@ -12,9 +12,17 @@ name: Clearance Scan
         required: false
         default: 'IN'
       radius_miles:
-        description: 'Only stores within this many miles of Greenfield, IN (blank = no limit)'
+        description: 'Only stores within this many miles of Greenfield, IN. Type "all" to scan every store in the selected state(s) instead (manual, not the default).'
         required: false
-        default: ''
+        default: '40'
+      store_batch_size:
+        description: 'Max stores per actor call within a category (kept small and run one at a time)'
+        required: false
+        default: '10'
+      actor_timeout_secs:
+        description: 'Explicit per-batch Apify run timeout, in seconds'
+        required: false
+        default: '900'
       test_mode:
         description: 'Cheap test: only the 5 closest stores + 1 category'
         type: boolean
@@ -40,7 +48,10 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Batches run one after another, not in parallel, so this needs enough
+    # headroom for every category/store-batch combination -- a safety
+    # ceiling, not an expected duration.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -59,10 +70,12 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           STATES: ${{ github.event.inputs.states || 'IN' }}
-          RADIUS_MILES: ${{ github.event.inputs.radius_miles }}
+          RADIUS_MILES: ${{ github.event.inputs.radius_miles || '40' }}
           TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
+          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
+          ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
         run: node scripts/scan-clearance.mjs
 
       - name: Commit updated data

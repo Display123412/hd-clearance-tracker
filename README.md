@@ -52,7 +52,13 @@ It will prompt for the value; paste your Apify token there. (Or add it via
 - **Manual**: Actions tab → *Clearance Scan* → *Run workflow*. Inputs:
   - `states` — comma-separated, e.g. `IN` (only IN is configured so far)
   - `radius_miles` — only include stores within this many miles of
-    Greenfield (blank = no limit)
+    Greenfield (**default 40**). Type `all` to scan every store in the
+    selected state(s) instead — a deliberate manual choice, not the default.
+  - `store_batch_size` — max stores per actor call within one category
+    (default 10, run one batch at a time, never in parallel)
+  - `actor_timeout_secs` — explicit per-batch Apify run timeout in seconds
+    (default 900 = 15 min), so a stuck batch fails fast and cheap instead of
+    silently running into the actor's own ~60-minute default
   - `test_mode` — **check this for a cheap first run**: only the 5 closest
     stores and 1 category (Tools), capped at 30 products
   - `max_products_per_search` — per category per scan (actor cap: 744, default 500)
@@ -60,9 +66,10 @@ It will prompt for the value; paste your Apify token there. (Or add it via
   - `rebuild_stores` — **check this to refresh `data/stores.json`** (off by
     default; the scan otherwise reuses whatever's already committed)
 
-Each run prints an **estimated Apify cost** in the log (based on actual rows
-returned × published per-event pricing, Free/Starter plan rates — your real
-bill depends on your Apify plan).
+The scan runs one actor call per category per store-batch, in sequence
+(never in parallel, to avoid rate limits), and reports each batch's real
+Apify cost (`usageTotalUsd`) plus a summary of pages scanned, total cost,
+and a by-store/by-category breakdown of qualifying items.
 
 ### Ground-truth check (stock_check mode)
 
@@ -92,8 +99,11 @@ Then pass `states: IN,OH` on a manual run (or edit the workflow's default).
 
 Tools, Outdoor Power Equipment, Hardware, Plumbing, Electrical, Automotive,
 Storage & Organization, and Lighting & Ceiling Fans — each department's
-"Special Values" page (`scripts/categories.mjs`). Add or remove entries there
-to change coverage.
+"Special Values" page with the **In-Store Clearance** facet applied
+(`scripts/categories.mjs`), so every page scanned is already clearance-only
+instead of the much larger Special Values catch-all (special buys, bundles,
+etc.) that the actor would otherwise have to crawl in full just to find the
+clearance-flagged items. Add or remove entries there to change coverage.
 
 ## Local testing
 

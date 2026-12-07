@@ -16,11 +16,39 @@ const CLEARANCE_FILE = path.join(DATA_DIR, 'clearance.json');
 
 const TEST_MODE = String(process.env.TEST_MODE || '').toLowerCase() === 'true';
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
-const RADIUS_MILES = process.env.RADIUS_MILES ? Number(process.env.RADIUS_MILES) : null;
+
+// Default scan radius is 40 miles from Greenfield, IN 46140. Scanning every
+// store in a state is a deliberate manual choice, not the default: set
+// radius_miles to "all" (or 0) to lift the limit.
+const RADIUS_MILES_RAW = (process.env.RADIUS_MILES || '40').trim().toLowerCase();
+const RADIUS_MILES = ['all', '0', ''].includes(RADIUS_MILES_RAW) ? null : Number(RADIUS_MILES_RAW);
+
 const MAX_PRODUCTS_PER_SEARCH = Math.min(
   Number(process.env.MAX_PRODUCTS_PER_SEARCH || 200),
   744
 );
+
+// Each actor call covers one category and at most this many stores, run
+// one after another rather than in parallel, so no single call has too
+// much ground to cover and Home Depot's site doesn't see a burst of
+// concurrent crawling (which looks like what caused a rate-limited
+// failure in testing).
+const STORE_BATCH_SIZE = Number(process.env.STORE_BATCH_SIZE || 10);
+
+// Explicit per-batch Apify run timeout, in seconds, passed straight to the
+// actor run instead of leaving it on the actor's own default (observed to
+// be 60 minutes, which a too-large single call silently ran into).
+const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
+
+function categorySlug(department) {
+  return department.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
 
 // Markdown-cycle flags Home Depot's clearance pricing follows: a price
 // ending in .03 is the last markdown before it drops to a penny, .06 is the
@@ -72,11 +100,12 @@ async function main() {
   console.log(
     `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'} — ${categories.length} categor${
       categories.length === 1 ? 'y' : 'ies'
-    }, ${testStores.length} store(s), maxProductsPerSearch=${maxProductsPerSearch}, minDiscountPercent=${MIN_DISCOUNT_PERCENT}`
+    }, ${testStores.length} store(s), storeBatchSize=${STORE_BATCH_SIZE}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, ` +
+      `maxProductsPerSearch=${maxProductsPerSearch}, minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${RADIUS_MILES ?? 'all'}`
   );
 
-  // Group stores by state so each state gets its own monitor (its own
-  // onlyChanges memory), as requested.
+  // Group stores by state so each state/category/batch gets its own
+  // monitor (its own onlyChanges memory), as requested.
   const storesByState = new Map();
   for (const s of testStores) {
     if (!storesByState.has(s.state)) storesByState.set(s.state, []);
@@ -85,43 +114,68 @@ async function main() {
 
   let runs = 0;
   let productRows = 0;
+  let pagesScanned = 0;
   let actualCostUsd = 0;
   let actualCostKnown = true;
   const allRows = [];
   const runStarted = Date.now();
 
+  // Batch by category, and within a category by a bounded group of
+  // stores, running one batch at a time (never in parallel) to keep each
+  // call's scope small and avoid bursts of concurrent crawling.
   for (const [state, stateStores] of storesByState) {
-    // Test mode is for looking at real current data, not week-over-week
-    // deltas, so it must not reuse a monitor's onlyChanges memory -- a
-    // second test run under the same monitor name would otherwise report
-    // "0 changes" even when plenty of clearance items are actually there.
-    const monitorName = TEST_MODE ? `hd-clearance-test-${Date.now()}` : `hd-clearance-${state}`;
-    console.log(`\n== ${STATE_SEEDS[state]?.label || state}: ${stateStores.length} store(s), monitor "${monitorName}" ==`);
-    let result;
-    try {
-      result = await runActor({
-        mode: 'search',
-        categoryUrls: categories.map((c) => c.url),
-        storeIds: stateStores.map((s) => String(s.storeId)),
-        maxProductsPerSearch,
-        onlyClearance: true,
-        minDiscountPercent: MIN_DISCOUNT_PERCENT,
-        onlyChanges: !TEST_MODE,
-        monitorName,
-        maxConcurrency: 5,
-      });
-    } catch (err) {
-      runs += 1;
-      console.error(`  FAILED for ${state}: ${err.message.slice(0, 300)} — skipping this state`);
-      continue;
+    const storeChunks = chunk(stateStores, STORE_BATCH_SIZE);
+    for (const category of categories) {
+      const slug = categorySlug(category.department);
+      for (let b = 0; b < storeChunks.length; b += 1) {
+        const batchStores = storeChunks[b];
+        // Test mode is for looking at real current data, not week-over-week
+        // deltas, so it must not reuse a monitor's onlyChanges memory -- a
+        // repeat test run under the same monitor name would otherwise
+        // report "0 changes" even when plenty of clearance items exist.
+        const monitorName = TEST_MODE
+          ? `hd-clearance-test-${slug}-${Date.now()}`
+          : `hd-clearance-${state}-${slug}-b${b}`;
+        console.log(
+          `\n== ${STATE_SEEDS[state]?.label || state} / ${category.department} / batch ${b + 1}/${storeChunks.length} ` +
+            `(${batchStores.length} store(s)), monitor "${monitorName}" ==`
+        );
+        let result;
+        try {
+          result = await runActor(
+            {
+              mode: 'search',
+              categoryUrls: [category.url],
+              storeIds: batchStores.map((s) => String(s.storeId)),
+              maxProductsPerSearch,
+              onlyClearance: true,
+              minDiscountPercent: MIN_DISCOUNT_PERCENT,
+              onlyChanges: !TEST_MODE,
+              monitorName,
+              maxConcurrency: 5,
+              timeoutSecs: ACTOR_TIMEOUT_SECS,
+            },
+            { retries: 2 } // explicit per-batch timeout is intentional now, not a transient hiccup -- don't triple it
+          );
+        } catch (err) {
+          runs += 1;
+          console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
+          continue;
+        }
+        runs += 1;
+        const got = Array.isArray(result.items) ? result.items : [];
+        productRows += got.length;
+        const pages = result.chargedEventCounts?.['page-scan'] ?? 0;
+        pagesScanned += pages;
+        if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
+        else actualCostKnown = false;
+        console.log(
+          `  ${got.length} row(s) returned, ${pages} page(s) scanned` +
+            (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
+        );
+        allRows.push(...got);
+      }
     }
-    runs += 1;
-    const got = Array.isArray(result.items) ? result.items : [];
-    productRows += got.length;
-    if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
-    else actualCostKnown = false;
-    console.log(`  ${got.length} row(s) returned`);
-    allRows.push(...got);
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
 
@@ -203,6 +257,7 @@ async function main() {
   for (const [cat, count] of [...byCategory.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`SUMMARY:   ${cat}: ${count}`);
   }
+  console.log(`SUMMARY: ${pagesScanned} page(s) scanned across ${runs} run(s).`);
   console.log(`SUMMARY: scan wall time (this script only, excludes store rebuild): ${runSeconds}s`);
 
   if (actualCostKnown) {
