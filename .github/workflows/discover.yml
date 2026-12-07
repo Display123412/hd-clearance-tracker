@@ -35,7 +35,7 @@ name: SKU Discovery (Midwest)
       discovery_cost_cap_usd:
         description: 'Hard per-run cost ceiling -- stops starting new batches once reached, even if stores remain'
         required: false
-        default: '3.0'
+        default: '2.5'
 
 permissions:
   contents: write

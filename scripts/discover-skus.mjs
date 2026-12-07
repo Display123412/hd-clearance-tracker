@@ -45,7 +45,7 @@ const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
 // filter only affects what this run's console SUMMARY calls "qualifying",
 // for a sense of how rich each batch's results were.
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
-const DISCOVERY_COST_CAP_USD = Number(process.env.DISCOVERY_COST_CAP_USD || 3.0);
+const DISCOVERY_COST_CAP_USD = Number(process.env.DISCOVERY_COST_CAP_USD || 2.5);
 
 function chunk(arr, size) {
   const out = [];
