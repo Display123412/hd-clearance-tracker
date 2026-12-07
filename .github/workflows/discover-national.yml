@@ -17,6 +17,10 @@ name: SKU Discovery (National Sample)
         description: 'Only used when rebuild_sample is true: max miles from each seed city to look for stores'
         required: false
         default: '150'
+      test_states:
+        description: 'Optional: comma-separated state codes to limit this run to (e.g. a cheap test sweep before the full ~150-store run). Leave blank for the full sample.'
+        required: false
+        default: ''
       store_batch_size:
         description: 'Max stores per actor call'
         required: false
@@ -61,6 +65,7 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           SCOPE: national
+          TEST_STATES: ${{ github.event.inputs.test_states || '' }}
           STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}

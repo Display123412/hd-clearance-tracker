@@ -86,9 +86,20 @@ async function main() {
   let stores;
   let scopeLabel;
   if (SCOPE === 'national') {
-    // The cached sample IS the scope -- no further state filtering.
+    // The cached sample IS the scope by default -- but TEST_STATES lets a
+    // test run cover just a handful of the sample's states (for a cheap
+    // real cost/time sample before committing to the full ~150-store
+    // sweep). Raw state-code filter, not parseStatesArg: the national
+    // sample isn't limited to the Midwest states states.mjs knows seed
+    // ZIPs for.
     stores = storesPayload.stores;
-    scopeLabel = `national sample (${stores.length} stores)`;
+    if (process.env.TEST_STATES) {
+      const testStates = process.env.TEST_STATES.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+      stores = stores.filter((s) => testStates.includes(s.state));
+      scopeLabel = `national sample, TEST_STATES=${testStates.join(',')} (${stores.length} of ${storesPayload.stores.length} stores)`;
+    } else {
+      scopeLabel = `national sample (${stores.length} stores)`;
+    }
   } else {
     const { known: states, unknown } = parseStatesArg(process.env.STATES || 'OH,IL,KY,MI');
     if (unknown.length) {
