@@ -5,7 +5,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
-import { CLEARANCE_CATEGORIES } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES } from './categories.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
 
@@ -39,6 +39,11 @@ const STORE_BATCH_SIZE = Number(process.env.STORE_BATCH_SIZE || 10);
 // actor run instead of leaving it on the actor's own default (observed to
 // be 60 minutes, which a too-large single call silently ran into).
 const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
+
+// How many of the closest stores a TEST_MODE run covers. Default 5 (the
+// original cheap test); pass 1 to test a single store (e.g. Greenfield
+// only) before committing to a full run.
+const TEST_STORE_COUNT = Number(process.env.TEST_STORE_COUNT || 5);
 
 function categorySlug(department) {
   return department.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -93,14 +98,13 @@ async function main() {
     throw new Error('No stores matched the requested states/radius — nothing to scan.');
   }
 
-  const categories = TEST_MODE ? CLEARANCE_CATEGORIES.slice(0, 1) : CLEARANCE_CATEGORIES;
-  const testStores = TEST_MODE ? stores.slice(0, 5) : stores;
-  const maxProductsPerSearch = TEST_MODE ? Math.min(MAX_PRODUCTS_PER_SEARCH, 30) : MAX_PRODUCTS_PER_SEARCH;
+  const testStores = TEST_MODE ? stores.slice(0, TEST_STORE_COUNT) : stores;
+  const maxProductsPerSearch = TEST_MODE ? Math.min(MAX_PRODUCTS_PER_SEARCH, 744) : MAX_PRODUCTS_PER_SEARCH;
 
   console.log(
-    `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'} — ${categories.length} categor${
-      categories.length === 1 ? 'y' : 'ies'
-    }, ${testStores.length} store(s), storeBatchSize=${STORE_BATCH_SIZE}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, ` +
+    `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'} — sitewide In-Store Clearance URL (all departments at once), ` +
+      `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby, ${testStores.length} store(s), ` +
+      `storeBatchSize=${STORE_BATCH_SIZE}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, ` +
       `maxProductsPerSearch=${maxProductsPerSearch}, minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${RADIUS_MILES ?? 'all'}`
   );
 
@@ -120,63 +124,99 @@ async function main() {
   const allRows = [];
   const runStarted = Date.now();
 
-  // Batch by category, and within a category by a bounded group of
-  // stores, running one batch at a time (never in parallel) to keep each
-  // call's scope small and avoid bursts of concurrent crawling.
+  // One actor call per store-batch, using the sitewide In-Store Clearance
+  // URL (covers every department at once). Batches run one after another
+  // (never in parallel) to keep each call's scope small and avoid bursts
+  // of concurrent crawling.
+  async function runOneCall(url, batchStores, monitorName) {
+    const result = await runActor(
+      {
+        mode: 'search',
+        categoryUrls: [url],
+        storeIds: batchStores.map((s) => String(s.storeId)),
+        maxProductsPerSearch,
+        onlyClearance: true,
+        minDiscountPercent: MIN_DISCOUNT_PERCENT,
+        onlyChanges: !TEST_MODE,
+        monitorName,
+        maxConcurrency: 5,
+        timeoutSecs: ACTOR_TIMEOUT_SECS,
+      },
+      { retries: 2 } // explicit per-batch timeout is intentional now, not a transient hiccup -- don't triple it
+    );
+    runs += 1;
+    const rows = Array.isArray(result.items) ? result.items : [];
+    productRows += rows.length;
+    const pages = result.chargedEventCounts?.['page-scan'] ?? 0;
+    pagesScanned += pages;
+    if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
+    else actualCostKnown = false;
+    console.log(
+      `  ${rows.length} row(s) returned, ${pages} page(s) scanned` +
+        (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
+    );
+    return { rows, pages };
+  }
+
   for (const [state, stateStores] of storesByState) {
     const storeChunks = chunk(stateStores, STORE_BATCH_SIZE);
-    for (const category of categories) {
-      const slug = categorySlug(category.department);
-      for (let b = 0; b < storeChunks.length; b += 1) {
-        const batchStores = storeChunks[b];
-        // Test mode is for looking at real current data, not week-over-week
-        // deltas, so it must not reuse a monitor's onlyChanges memory -- a
-        // repeat test run under the same monitor name would otherwise
-        // report "0 changes" even when plenty of clearance items exist.
-        const monitorName = TEST_MODE
-          ? `hd-clearance-test-${slug}-${Date.now()}`
-          : `hd-clearance-${state}-${slug}-b${b}`;
-        console.log(
-          `\n== ${STATE_SEEDS[state]?.label || state} / ${category.department} / batch ${b + 1}/${storeChunks.length} ` +
-            `(${batchStores.length} store(s)), monitor "${monitorName}" ==`
+    for (let b = 0; b < storeChunks.length; b += 1) {
+      const batchStores = storeChunks[b];
+      // Test mode is for looking at real current data, not week-over-week
+      // deltas, so it must not reuse a monitor's onlyChanges memory -- a
+      // repeat test run under the same monitor name would otherwise
+      // report "0 changes" even when plenty of clearance items exist.
+      const sitewideMonitor = TEST_MODE
+        ? `hd-clearance-test-sitewide-${Date.now()}`
+        : `hd-clearance-${state}-sitewide-b${b}`;
+      console.log(
+        `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
+          `(${batchStores.length} store(s)), monitor "${sitewideMonitor}" ==`
+      );
+      let primary;
+      try {
+        primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores, sitewideMonitor);
+      } catch (err) {
+        console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
+        continue;
+      }
+      // department comes from the actor's own per-product field here --
+      // there's no single category name to fall back to when the whole
+      // site was searched in one call.
+      allRows.push(...primary.rows.map((row) => ({ ...row, department: row.department || null })));
+
+      // Safety net: if this batch's sitewide call came back at/near the
+      // actor's per-call cap, some products for this store batch may have
+      // been cut off. Re-scan the same stores department-by-department
+      // (each department's own result count is far smaller) so nothing
+      // gets silently dropped.
+      if (primary.rows.length >= maxProductsPerSearch) {
+        console.warn(
+          `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
+            `falling back to a per-department scan for this store batch. **`
         );
-        let result;
-        try {
-          result = await runActor(
-            {
-              mode: 'search',
-              categoryUrls: [category.url],
-              storeIds: batchStores.map((s) => String(s.storeId)),
-              maxProductsPerSearch,
-              onlyClearance: true,
-              minDiscountPercent: MIN_DISCOUNT_PERCENT,
-              onlyChanges: !TEST_MODE,
-              monitorName,
-              maxConcurrency: 5,
-              timeoutSecs: ACTOR_TIMEOUT_SECS,
-            },
-            { retries: 2 } // explicit per-batch timeout is intentional now, not a transient hiccup -- don't triple it
-          );
-        } catch (err) {
-          runs += 1;
-          console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
-          continue;
+        for (const category of CLEARANCE_CATEGORIES) {
+          const slug = categorySlug(category.department);
+          const depMonitor = TEST_MODE
+            ? `hd-clearance-test-${slug}-${Date.now()}`
+            : `hd-clearance-${state}-${slug}-b${b}`;
+          console.log(`  -- fallback: ${category.department}, monitor "${depMonitor}" --`);
+          let dep;
+          try {
+            dep = await runOneCall(category.url, batchStores, depMonitor);
+          } catch (err) {
+            console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this department`);
+            continue;
+          }
+          if (dep.rows.length >= maxProductsPerSearch) {
+            console.warn(
+              `  ** ${category.department} ALSO hit the ${maxProductsPerSearch} cap for this store batch -- ` +
+                `it needs subcategory-level URLs to avoid missing items, which aren't auto-discoverable here. ` +
+                `Flagging for manual follow-up. **`
+            );
+          }
+          allRows.push(...dep.rows.map((row) => ({ ...row, department: row.department || category.department })));
         }
-        runs += 1;
-        const got = Array.isArray(result.items) ? result.items : [];
-        productRows += got.length;
-        const pages = result.chargedEventCounts?.['page-scan'] ?? 0;
-        pagesScanned += pages;
-        if (typeof result.usageTotalUsd === 'number') actualCostUsd += result.usageTotalUsd;
-        else actualCostKnown = false;
-        console.log(
-          `  ${got.length} row(s) returned, ${pages} page(s) scanned` +
-            (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
-        );
-        // The actor sometimes leaves `department` blank -- we already know
-        // which category we searched, so fill it in rather than losing the
-        // breakdown-by-category data for those rows.
-        allRows.push(...got.map((row) => ({ ...row, department: row.department || category.department })));
       }
     }
   }
