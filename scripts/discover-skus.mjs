@@ -40,6 +40,7 @@ import { SITEWIDE_CLEARANCE_URL } from './categories.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
+import { appendCost } from './cost-log.mjs';
 
 const STORES_FILE = new URL('../data/stores.json', import.meta.url);
 const PROGRESS_FILE = new URL('../data/discovery-progress.json', import.meta.url);
@@ -242,6 +243,8 @@ async function main() {
   } else {
     console.log(`SUMMARY: Apify didn't report usageTotalUsd for at least one run -- cost unknown for this run.`);
   }
+
+  await appendCost('discovery', actualCostKnown ? actualCostUsd : null);
 }
 
 main().catch((err) => {

@@ -11,6 +11,7 @@ import { unitPricingFor } from './unit-pricing.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
+import { appendCost } from './cost-log.mjs';
 import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
@@ -491,6 +492,14 @@ async function main() {
         `(${runs} run(s), ${productRows} product rows, Free/Starter rates — actual cost depends on your plan)`
     );
   }
+
+  // RADIUS_MILES is null only for the Sunday all-Indiana scope (radius_miles:
+  // "all") -- see its definition above. Logged even for TEST_MODE runs: a
+  // test dispatch still charges the real Apify account, so it still counts
+  // against the real monthly budget the dashboard's Budget card tracks.
+  await appendCost(RADIUS_MILES == null ? 'sunday-scan' : 'daily-scan', actualCostKnown ? actualCostUsd : null, {
+    testMode: TEST_MODE,
+  });
 }
 
 main().catch((err) => {

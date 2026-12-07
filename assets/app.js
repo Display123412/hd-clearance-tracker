@@ -16,6 +16,10 @@
     resultCount: document.getElementById('resultCount'),
     emptyMsg: document.getElementById('emptyMsg'),
     loadError: document.getElementById('loadError'),
+    budget: document.getElementById('budget'),
+    budgetAmount: document.getElementById('budgetAmount'),
+    budgetBarFill: document.getElementById('budgetBarFill'),
+    budgetNote: document.getElementById('budgetNote'),
     coverage: document.getElementById('coverage'),
     coverageTable: document.getElementById('coverageTable'),
     discoveryStat: document.getElementById('discoveryStat'),
@@ -197,6 +201,51 @@
       .join('');
   }
 
+  // Mirrors scripts/cost-log.mjs's constants -- duplicated here for the
+  // same reason as the unit-pricing fallbacks above (plain <script>, no
+  // build step, no module to import from).
+  const BILLING_RENEWAL_DAY = 6;
+  const MONTHLY_BUDGET_USD = 19;
+  const JOB_LABELS = {
+    'daily-scan': 'Daily local',
+    'sunday-scan': 'Sunday all-Indiana',
+    'watchlist-check': 'Watchlist check',
+    discovery: 'Discovery',
+  };
+
+  // The most recent occurrence of the Apify plan's renewal day -- today's
+  // date if today IS that day, otherwise the closest one before it.
+  function currentPeriodStart(now) {
+    const day = now.getDate();
+    const start = day >= BILLING_RENEWAL_DAY
+      ? new Date(now.getFullYear(), now.getMonth(), BILLING_RENEWAL_DAY)
+      : new Date(now.getFullYear(), now.getMonth() - 1, BILLING_RENEWAL_DAY);
+    return start;
+  }
+
+  function renderBudget(costLogPayload) {
+    const entries = costLogPayload?.entries || [];
+    if (!entries.length) return;
+    const periodStart = currentPeriodStart(new Date());
+    const inPeriod = entries.filter((e) => new Date(e.date) >= periodStart);
+    const spend = inPeriod.reduce((sum, e) => sum + (e.costUsd || 0), 0);
+    const pct = Math.min(100, (spend / MONTHLY_BUDGET_USD) * 100);
+
+    els.budget.hidden = false;
+    els.budgetAmount.textContent = `${fmtMoney(spend)} of ${fmtMoney(MONTHLY_BUDGET_USD)}`;
+    els.budgetBarFill.style.width = `${pct}%`;
+    els.budgetBarFill.classList.toggle('over', spend > MONTHLY_BUDGET_USD);
+
+    const byJob = new Map();
+    for (const e of inPeriod) byJob.set(e.job, (byJob.get(e.job) || 0) + (e.costUsd || 0));
+    const breakdown = [...byJob.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([job, cost]) => `${JOB_LABELS[job] || job}: ${fmtMoney(cost)}`)
+      .join(' · ');
+    const periodLabel = periodStart.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    els.budgetNote.textContent = `Since ${periodLabel}${breakdown ? ' — ' + breakdown : ''}`;
+  }
+
   function renderDiscovery(watchlistPayload, items) {
     const skuCount = watchlistPayload?.skuCount;
     const byFoundVia = new Map();
@@ -237,6 +286,11 @@
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
       renderDiscovery(watchlistPayload, items);
+
+      const costLogPayload = await fetch('data/cost-log.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      renderBudget(costLogPayload);
 
       const departments = [...new Set(items.map((i) => i.department).filter(Boolean))].sort();
       const states = [...new Set(items.map((i) => i.storeState).filter(Boolean))].sort();

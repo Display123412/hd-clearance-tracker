@@ -1,11 +1,12 @@
 name: Watchlist Check
 
-# No schedule trigger yet -- manual (workflow_dispatch) only until the
-# discovery workflow's cost is reviewed (this one is naturally cheap --
-# one stock_check call -- but it's only useful once the watchlist has
-# real multi-state SKUs on it). Add a `schedule:` block here (Sunday,
-# after SKU Discovery finishes; Wednesday standalone) once confirmed.
+# Once a week, Sunday 13:00 UTC -- 2 hours after the Sunday all-Indiana
+# "Clearance Scan" run starts (0 11 * * 0), giving it room to finish
+# first even on a slow day. Started at once-a-week (not twice) until this
+# check proves its value; Wednesday can be added back later.
 "on":
+  schedule:
+    - cron: '0 13 * * 0'
   workflow_dispatch:
     inputs:
       radius_miles:

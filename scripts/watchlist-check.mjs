@@ -22,6 +22,7 @@ import { loadWatchlist, saveWatchlist, recordSeen, priorityRank } from './watchl
 import { computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
 import { unitPricingFor } from './unit-pricing.mjs';
 import { PRICE, formatUsd } from './pricing.mjs';
+import { appendCost } from './cost-log.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const STORES_FILE = path.join(DATA_DIR, 'stores.json');
@@ -208,6 +209,7 @@ async function main() {
     costUsd = result.usageTotalUsd;
     console.log(`\nActual Apify cost for this check: ${formatUsd(costUsd)}`);
   }
+  await appendCost('watchlist-check', costUsd);
 
   const history = await loadJson(HISTORY_FILE, { runs: [] });
   history.runs.push({

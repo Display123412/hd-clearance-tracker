@@ -11,7 +11,11 @@ name: Clearance Scan
     - cron: '0 11 * * 1-6'
     # Sunday: all 24 Indiana stores (radius_miles: all), once a week --
     # the "Run clearance scan" step below picks the scope based on which
-    # of these two cron strings triggered the run.
+    # of these two cron strings triggered the run. Also capped at
+    # $1.00/run (SCAN_COST_CAP_USD below) -- the sitewide call has shown
+    # it can hit its result cap and fall back to a much pricier
+    # per-department sweep even at small scale, and this run now also
+    # includes the Big Ticket category pass (see categories.mjs).
     - cron: '0 11 * * 0'
   workflow_dispatch:
     inputs:
@@ -54,7 +58,7 @@ name: Clearance Scan
         required: false
         default: false
       scan_cost_cap_usd:
-        description: 'Hard per-run cost ceiling (blank = uncapped). The Mon-Sat daily cron sets $0.50; the Sunday all-Indiana cron leaves this uncapped.'
+        description: 'Hard per-run cost ceiling (blank = uncapped). The Mon-Sat daily cron sets $0.50; the Sunday all-Indiana cron sets $1.00.'
         required: false
         default: ''
 
@@ -93,7 +97,7 @@ jobs:
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
           STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
-          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (github.event.schedule == '0 11 * * 1-6' && '0.50') || '' }}
+          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (github.event.schedule == '0 11 * * 1-6' && '0.50') || (github.event.schedule == '0 11 * * 0' && '1.00') || '' }}
         run: node scripts/scan-clearance.mjs
 
       - name: Commit updated data
