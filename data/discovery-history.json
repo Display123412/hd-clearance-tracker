@@ -1,0 +1,14 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-07T11:22:28.066Z",
+      "watchlistSize": 182,
+      "checkedCount": 125,
+      "skippedCount": 57,
+      "newLocalHitsTotal": 27,
+      "newLocalHitsFromDiscovery": 27,
+      "newLocalHitsAlreadyLocal": 0,
+      "costUsd": 0.9530000000000001
+    }
+  ]
+}
