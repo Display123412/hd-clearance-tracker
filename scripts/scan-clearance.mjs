@@ -45,10 +45,6 @@ const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
 // only) before committing to a full run.
 const TEST_STORE_COUNT = Number(process.env.TEST_STORE_COUNT || 5);
 
-function categorySlug(department) {
-  return department.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-}
-
 function chunk(arr, size) {
   const out = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
@@ -108,8 +104,8 @@ async function main() {
       `maxProductsPerSearch=${maxProductsPerSearch}, minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${RADIUS_MILES ?? 'all'}`
   );
 
-  // Group stores by state so each state/category/batch gets its own
-  // monitor (its own onlyChanges memory), as requested.
+  // Group stores by state so the console log / history file can label each
+  // batch with its state.
   const storesByState = new Map();
   for (const s of testStores) {
     if (!storesByState.has(s.state)) storesByState.set(s.state, []);
@@ -128,7 +124,16 @@ async function main() {
   // URL (covers every department at once). Batches run one after another
   // (never in parallel) to keep each call's scope small and avoid bursts
   // of concurrent crawling.
-  async function runOneCall(url, batchStores, monitorName) {
+  //
+  // Deliberately NOT using onlyChanges/monitorName: that delta-tracking
+  // feature returns only what changed since a monitor's last run, which
+  // broke the staleness check below (a same-day repeat run under the same
+  // monitor name correctly found "0 changes" -- but staleness then read
+  // that as "everything is gone" and nearly wiped the whole clearance
+  // list). Every run now asks for the FULL current clearance set, and
+  // "new this week" / "price dropped" / staleness are computed ourselves
+  // by diffing against the previously-stored data/clearance.json instead.
+  async function runOneCall(url, batchStores) {
     const result = await runActor(
       {
         mode: 'search',
@@ -137,8 +142,7 @@ async function main() {
         maxProductsPerSearch,
         onlyClearance: true,
         minDiscountPercent: MIN_DISCOUNT_PERCENT,
-        onlyChanges: !TEST_MODE,
-        monitorName,
+        onlyChanges: false,
         maxConcurrency: 5,
         timeoutSecs: ACTOR_TIMEOUT_SECS,
       },
@@ -162,20 +166,13 @@ async function main() {
     const storeChunks = chunk(stateStores, STORE_BATCH_SIZE);
     for (let b = 0; b < storeChunks.length; b += 1) {
       const batchStores = storeChunks[b];
-      // Test mode is for looking at real current data, not week-over-week
-      // deltas, so it must not reuse a monitor's onlyChanges memory -- a
-      // repeat test run under the same monitor name would otherwise
-      // report "0 changes" even when plenty of clearance items exist.
-      const sitewideMonitor = TEST_MODE
-        ? `hd-clearance-test-sitewide-${Date.now()}`
-        : `hd-clearance-${state}-sitewide-b${b}`;
       console.log(
         `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
-          `(${batchStores.length} store(s)), monitor "${sitewideMonitor}" ==`
+          `(${batchStores.length} store(s)) ==`
       );
       let primary;
       try {
-        primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores, sitewideMonitor);
+        primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores);
       } catch (err) {
         console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
         continue;
@@ -196,14 +193,10 @@ async function main() {
             `falling back to a per-department scan for this store batch. **`
         );
         for (const category of CLEARANCE_CATEGORIES) {
-          const slug = categorySlug(category.department);
-          const depMonitor = TEST_MODE
-            ? `hd-clearance-test-${slug}-${Date.now()}`
-            : `hd-clearance-${state}-${slug}-b${b}`;
-          console.log(`  -- fallback: ${category.department}, monitor "${depMonitor}" --`);
+          console.log(`  -- fallback: ${category.department} --`);
           let dep;
           try {
-            dep = await runOneCall(category.url, batchStores, depMonitor);
+            dep = await runOneCall(category.url, batchStores);
           } catch (err) {
             console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this department`);
             continue;
@@ -230,7 +223,6 @@ async function main() {
       ...row,
       storeDistanceMiles: store?.distanceFromGreenfieldMiles ?? row.storeDistanceMiles ?? null,
       markdownFlag: markdownFlag(clearancePrice),
-      isNewThisWeek: row.change === 'new' || row.change === 'new_item',
     };
   });
 
@@ -239,43 +231,56 @@ async function main() {
   const historyFile = path.join(HISTORY_DIR, `${today}${TEST_MODE ? '-test' : ''}.json`);
   await writeFile(historyFile, JSON.stringify(enriched, null, 2));
 
-  // Merge into the persisted clearance list. onlyChanges means most runs
-  // only return deltas, so we upsert changed rows and drop ones that ended.
+  // Merge into the persisted clearance list. Every run now asks the actor
+  // for the FULL current clearance set (no onlyChanges deltas), so
+  // "new this week" and "price dropped" are both computed by comparing
+  // against what was already stored, not from an actor-reported change
+  // field.
   const existing = await loadJson(CLEARANCE_FILE, { items: [] });
   const byKey = new Map(existing.items.map((row) => [rowKey(row), row]));
-  let dropped = 0;
   let priceDroppedCount = 0;
+  let newThisWeekCount = 0;
   const touchedKeys = new Set();
   for (const row of enriched) {
     const key = rowKey(row);
     touchedKeys.add(key);
-    if (row.change === 'clearance_ended' || row.change === 'out_of_stock') {
-      if (byKey.delete(key)) dropped += 1;
-      continue;
-    }
     const previous = byKey.get(key);
     const prevPrice = previous ? previous.clearancePrice ?? previous.price : null;
     const curPrice = row.clearancePrice ?? row.price;
     row.priceDropped = prevPrice != null && curPrice != null && curPrice < prevPrice;
     row.previousClearancePrice = prevPrice;
+    row.isNewThisWeek = !previous;
+    row.missedScans = 0;
     if (row.priceDropped) priceDroppedCount += 1;
+    if (row.isNewThisWeek) newThisWeekCount += 1;
     byKey.set(key, row);
   }
 
-  // Staleness: a full (non-test) run covers every category for every
+  // Staleness: a full (non-test) run covers every department for every
   // scanned store, so a previously-tracked item at one of those stores
-  // that didn't come back this run is no longer on clearance, even if
-  // nothing ever explicitly flagged it clearance_ended (e.g. it rotated
-  // out under a different change-tracking monitor). Test runs only cover
-  // 1 category, so this must not apply there -- it would wipe out every
-  // other category's data for those same stores.
+  // that didn't come back this run is presumably no longer on clearance.
+  // But a single actor call can come back flaky (confirmed before: a
+  // category that genuinely had real clearance items returned 0 in one
+  // production run, 22 in an identical reproduction moments later) -- so
+  // an item only gets dropped after missing STALE_MISS_THRESHOLD
+  // consecutive full runs, not the first miss. Test runs only cover a
+  // handful of stores and are for looking at current data, not pruning,
+  // so this must not apply there.
+  const STALE_MISS_THRESHOLD = Number(process.env.STALE_MISS_THRESHOLD || 2);
   let staleDropped = 0;
+  let staleWarned = 0;
   if (!TEST_MODE) {
     const coveredStoreIds = new Set(testStores.map((s) => String(s.storeId)));
     for (const [key, row] of byKey) {
       if (!touchedKeys.has(key) && coveredStoreIds.has(String(row.storeId))) {
-        byKey.delete(key);
-        staleDropped += 1;
+        const misses = (row.missedScans || 0) + 1;
+        if (misses >= STALE_MISS_THRESHOLD) {
+          byKey.delete(key);
+          staleDropped += 1;
+        } else {
+          row.missedScans = misses;
+          staleWarned += 1;
+        }
       }
     }
   }
@@ -298,9 +303,7 @@ async function main() {
 
   // Breakdown of this run's qualifying (post-filter) items by store and by
   // category/department, plus a count of items flagged .03 (final markdown).
-  const activeEnriched = enriched.filter(
-    (row) => row.change !== 'clearance_ended' && row.change !== 'out_of_stock'
-  );
+  const activeEnriched = enriched;
   const byStore = new Map();
   const byCategory = new Map();
   let finalMarkdownCount = 0;
@@ -315,13 +318,15 @@ async function main() {
   }
 
   console.log(
-    `\nMerged clearance list: ${items.length} active item(s) (${dropped} removed as ended/out of stock, ` +
-      `${staleDropped} removed as stale -- tracked but didn't reappear at a covered store).`
+    `\nMerged clearance list: ${items.length} active item(s) (${staleDropped} removed as stale -- missed ` +
+      `${STALE_MISS_THRESHOLD} consecutive full scan(s) at a covered store; ${staleWarned} missed once and were ` +
+      `kept, in case it's a flaky run).`
   );
   console.log(`Snapshot saved to data/history/${path.basename(historyFile)}`);
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
   console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);
   console.log(`SUMMARY: ${pennyCount} item(s) flagged PENNY ($0.01).`);
+  console.log(`SUMMARY: ${newThisWeekCount} item(s) are new since the last scan.`);
   console.log(`SUMMARY: ${priceDroppedCount} item(s) had a price drop since the last scan.`);
   console.log('SUMMARY: by store:');
   for (const [store, count] of [...byStore.entries()].sort((a, b) => b[1] - a[1])) {
