@@ -1,10 +1,11 @@
 {
-  "generatedAt": "2026-12-07T01:42:40.725Z",
+  "generatedAt": "2026-12-07T09:27:01.466Z",
   "originZip": "46140",
   "states": [
-    "IN"
+    "IN",
+    "KY"
   ],
-  "storeCount": 24,
+  "storeCount": 35,
   "stores": [
     {
       "type": "store",
@@ -233,6 +234,81 @@
     },
     {
       "type": "store",
+      "storeId": "2305",
+      "storeName": "Westport",
+      "phone": "(502)339-7909",
+      "street": "10301 Westport Rd",
+      "city": "Louisville",
+      "state": "KY",
+      "zip": "40241",
+      "distanceMiles": 10.8,
+      "url": "https://www.homedepot.com/l/Westport/KY/Louisville/40241/2305",
+      "searchZip": "40202",
+      "checkedAt": "2026-12-07T08:57:32+00:00",
+      "distanceFromGreenfieldMiles": 103.4
+    },
+    {
+      "type": "store",
+      "storeId": "2313",
+      "storeName": "St Matthews",
+      "phone": "(502)899-3706",
+      "street": "964 Breckenridge Ln",
+      "city": "Louisville",
+      "state": "KY",
+      "zip": "40207",
+      "distanceMiles": 6.1,
+      "url": "https://www.homedepot.com/l/St-Matthews/KY/Louisville/40207/2313",
+      "searchZip": "40202",
+      "checkedAt": "2026-12-07T08:57:32+00:00",
+      "distanceFromGreenfieldMiles": 105.8
+    },
+    {
+      "type": "store",
+      "storeId": "2301",
+      "storeName": "Hurstbourne Road",
+      "phone": "(502)491-3682",
+      "street": "2600 S Hurstbourne Pkwy",
+      "city": "Louisville",
+      "state": "KY",
+      "zip": "40220",
+      "distanceMiles": 8.9,
+      "url": "https://www.homedepot.com/l/Hurstbourne-Road/KY/Louisville/40220/2301",
+      "searchZip": "40202",
+      "checkedAt": "2026-12-07T08:57:32+00:00",
+      "distanceFromGreenfieldMiles": 109.3
+    },
+    {
+      "type": "store",
+      "storeId": "2302",
+      "storeName": "Dixie Highway",
+      "phone": "(502)933-3332",
+      "street": "6840 Dixie Hwy",
+      "city": "Louisville",
+      "state": "KY",
+      "zip": "40258",
+      "distanceMiles": 8.3,
+      "url": "https://www.homedepot.com/l/Dixie-Highway/KY/Louisville/40258/2302",
+      "searchZip": "40202",
+      "checkedAt": "2026-12-07T08:57:32+00:00",
+      "distanceFromGreenfieldMiles": 113.7
+    },
+    {
+      "type": "store",
+      "storeId": "2307",
+      "storeName": "Preston Hwy",
+      "phone": "(502)964-1845",
+      "street": "8232 Preston Hwy",
+      "city": "Louisville",
+      "state": "KY",
+      "zip": "40219",
+      "distanceMiles": 9.1,
+      "url": "https://www.homedepot.com/l/Preston-Hwy/KY/Louisville/40219/2307",
+      "searchZip": "40202",
+      "checkedAt": "2026-12-07T08:57:32+00:00",
+      "distanceFromGreenfieldMiles": 114.3
+    },
+    {
+      "type": "store",
       "storeId": "2025",
       "storeName": "Jasper",
       "phone": "(812)482-3533",
@@ -293,6 +369,36 @@
     },
     {
       "type": "store",
+      "storeId": "2315",
+      "storeName": "Turfland",
+      "phone": "(859)373-0594",
+      "street": "2021 Harrodsburg Rd",
+      "city": "Lexington",
+      "state": "KY",
+      "zip": "40504",
+      "distanceMiles": 2.6,
+      "url": "https://www.homedepot.com/l/Turfland/KY/Lexington/40504/2315",
+      "searchZip": "40507",
+      "checkedAt": "2026-12-07T08:58:44+00:00",
+      "distanceFromGreenfieldMiles": 138.9
+    },
+    {
+      "type": "store",
+      "storeId": "2303",
+      "storeName": "Lexington",
+      "phone": "(859)269-4774",
+      "street": "2397 Richmond Rd",
+      "city": "Lexington",
+      "state": "KY",
+      "zip": "40502",
+      "distanceMiles": 2.9,
+      "url": "https://www.homedepot.com/l/Lexington/KY/Lexington/40502/2303",
+      "searchZip": "40507",
+      "checkedAt": "2026-12-07T08:58:44+00:00",
+      "distanceFromGreenfieldMiles": 141.8
+    },
+    {
+      "type": "store",
       "storeId": "2001",
       "storeName": "Southlake",
       "phone": "(219)942-2136",
@@ -305,6 +411,21 @@
       "searchZip": "46601",
       "checkedAt": "2026-12-07T01:34:58+00:00",
       "distanceFromGreenfieldMiles": 142.7
+    },
+    {
+      "type": "store",
+      "storeId": "2316",
+      "storeName": "Elizabethtown",
+      "phone": "(270)763-6827",
+      "street": "1510 Ring Rd",
+      "city": "Elizabethtown",
+      "state": "KY",
+      "zip": "42701",
+      "distanceMiles": 36.9,
+      "url": "https://www.homedepot.com/l/Elizabethtown/KY/Elizabethtown/42701/2316",
+      "searchZip": "40202",
+      "checkedAt": "2026-12-07T08:57:32+00:00",
+      "distanceFromGreenfieldMiles": 145.5
     },
     {
       "type": "store",
@@ -353,6 +474,21 @@
     },
     {
       "type": "store",
+      "storeId": "2317",
+      "storeName": "Owensboro",
+      "phone": "(270)683-9923",
+      "street": "5150 Frederica St",
+      "city": "Owensboro",
+      "state": "KY",
+      "zip": "42301",
+      "distanceMiles": 2.9,
+      "url": "https://www.homedepot.com/l/Owensboro/KY/Owensboro/42301/2317",
+      "searchZip": "42301",
+      "checkedAt": "2026-12-07T09:08:38+00:00",
+      "distanceFromGreenfieldMiles": 158.3
+    },
+    {
+      "type": "store",
       "storeId": "2010",
       "storeName": "West Evansville",
       "phone": "(812)423-6710",
@@ -365,6 +501,36 @@
       "searchZip": "47708",
       "checkedAt": "2026-12-07T01:33:39+00:00",
       "distanceFromGreenfieldMiles": 162.5
+    },
+    {
+      "type": "store",
+      "storeId": "2318",
+      "storeName": "Bowling Green",
+      "phone": "(270)393-0464",
+      "street": "2233 Gary Farms Blvd",
+      "city": "Bowling Green",
+      "state": "KY",
+      "zip": "42104",
+      "distanceMiles": 3.5,
+      "url": "https://www.homedepot.com/l/Bowling-Green/KY/Bowling-Green/42104/2318",
+      "searchZip": "42101",
+      "checkedAt": "2026-12-07T09:07:29+00:00",
+      "distanceFromGreenfieldMiles": 200.1
+    },
+    {
+      "type": "store",
+      "storeId": "2314",
+      "storeName": "Paducah",
+      "phone": "(270)442-0817",
+      "street": "2801 James Sanders Rd",
+      "city": "Paducah",
+      "state": "KY",
+      "zip": "42001",
+      "distanceMiles": 1.4,
+      "url": "https://www.homedepot.com/l/Paducah/KY/Paducah/42001/2314",
+      "searchZip": "42001",
+      "checkedAt": "2026-12-07T09:16:09+00:00",
+      "distanceFromGreenfieldMiles": 243.4
     }
   ]
 }
