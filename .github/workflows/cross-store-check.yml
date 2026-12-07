@@ -1,0 +1,39 @@
+name: Cross-Store Check (diagnostic)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      zip_code:
+        description: 'ZIP code to check local stores near'
+        required: false
+        default: '46140'
+      radius_miles:
+        description: 'Radius (miles) defining "local" stores to check against'
+        required: false
+        default: '40'
+      min_discount_percent:
+        description: 'Minimum discount %% to count as a genuine miss'
+        required: false
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cross-store check
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          ZIP_CODE: ${{ github.event.inputs.zip_code }}
+          RADIUS_MILES: ${{ github.event.inputs.radius_miles }}
+          MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent }}
+        run: node scripts/cross-store-check.mjs

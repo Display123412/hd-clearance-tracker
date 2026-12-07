@@ -65,8 +65,12 @@ async function main() {
     monitorName,
   });
 
-  const rows = Array.isArray(result.items) ? result.items : [];
-  console.log(`\n${rows.length} row(s) returned from stock_check`);
+  const rawRows = Array.isArray(result.items) ? result.items : [];
+  // Dedupe by itemId+storeId -- the search-mode scan showed the actor can
+  // return duplicate rows for the same item/store pair; guard stock_check
+  // the same way rather than assume it's unaffected.
+  const rows = [...new Map(rawRows.map((r) => [rowKey(r.itemId, r.storeId), r])).values()];
+  console.log(`\n${rawRows.length} row(s) returned from stock_check (${rows.length} after dedup)`);
 
   const localRows = rows.filter((r) => localStoreIds.has(String(r.storeId)));
   console.log(`${localRows.length} row(s) are at one of our local stores`);
