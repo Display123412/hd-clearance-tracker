@@ -1,0 +1,622 @@
+{
+  "lastUpdated": "2026-12-07T08:55:42.414Z",
+  "skuCount": 77,
+  "items": [
+    {
+      "itemId": "100013661",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "100024403",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "100137850",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "100356517",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "100583913",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "100652590",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "202254700",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "203405166",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "204281873",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "204596455",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "204836365",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "205148592",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "205620421",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "205845566",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "206304036",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "206304052",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "206414838",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "300701619",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "301217307",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "301278230",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "301610341",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "301878931",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "301901056",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "302019772",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "305849487",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "310507079",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "311369938",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "311738437",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "313438689",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009683",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009704",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009795",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009802",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009804",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009807",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314009812",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "314508941",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "315221381",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "315442835",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "316616602",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "316993423",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "318064873",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "318065593",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "318068618",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "319038850",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "319377948",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "320008897",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "320713680",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "320718134",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "320775123",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "320930764",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "321132054",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "321432898",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "321954650",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "322625280",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "323015158",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "323113102",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "325747914",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "325811262",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "326185915",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "326876755",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "327340718",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "327961851",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "328588755",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "328916270",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "329036543",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "329138763",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "329941198",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "329941200",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "330766763",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "332058345",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "333666187",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "335574556",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "336030844",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "336427752",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "336427784",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    },
+    {
+      "itemId": "342914255",
+      "firstSeen": "2026-12-07T08:55:42.206Z",
+      "lastSeen": "2026-12-07T08:55:42.206Z",
+      "sources": [
+        "local scan"
+      ]
+    }
+  ]
+}
