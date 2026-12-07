@@ -1,4 +1,4 @@
-name: SKU Discovery
+name: SKU Discovery (Midwest)
 
 # No schedule trigger yet -- manual (workflow_dispatch) only until the
 # first real test run's cost is reviewed. Add a `schedule:` block here
@@ -60,6 +60,7 @@ jobs:
       - name: Discover SKUs
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SCOPE: midwest
           STATES: ${{ github.event.inputs.states || 'OH,IL,KY,MI' }}
           STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
@@ -75,7 +76,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
-            git commit -m "Update watchlist (SKU discovery) [skip ci]"
+            git commit -m "Update watchlist (Midwest SKU discovery) [skip ci]"
             git pull --rebase --no-edit -q
             git push
           fi

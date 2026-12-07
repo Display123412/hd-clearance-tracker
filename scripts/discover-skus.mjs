@@ -1,24 +1,39 @@
 #!/usr/bin/env node
-// STEP 3a: weekly multi-state SKU discovery. Runs the sitewide In-Store
-// Clearance facet across every store in the requested states (default:
-// OH, IL, KY, MI -- Indiana is already covered in depth by scan-clearance.mjs)
-// and adds every itemId seen to data/watchlist.json. Does NOT write to
-// data/clearance.json or try to price anything at these stores -- the goal
-// is purely "what SKUs are on clearance somewhere in this region right
-// now", since HD clearance SKUs are often available (at some price) well
-// beyond the one store/region where they first got marked down. The
-// twice-weekly watchlist-check.mjs is what actually prices these against
-// our 8 local stores.
+// STEP 3a: weekly SKU discovery. Runs the sitewide In-Store Clearance
+// facet across a set of stores and adds every itemId seen to
+// data/watchlist.json (with which stores it was seen at and its best %
+// off there). Does NOT write to data/clearance.json or try to price
+// anything precisely -- the goal is purely "what SKUs are on clearance
+// somewhere right now", since HD clearance SKUs are often available (at
+// some price) well beyond the one store/region where they first got
+// marked down. The twice-weekly watchlist-check.mjs is what actually
+// prices eligible candidates against our 8 local stores.
+//
+// Two scopes, chosen by SCOPE:
+//   midwest  (default) -- every store in the requested STATES (default
+//            OH,IL,KY,MI; Indiana is already covered by scan-clearance.mjs),
+//            read from data/stores.json. Source tag: 'discovery-midwest',
+//            which is an ALWAYS-ELIGIBLE source for the watchlist check
+//            (see watchlist.mjs) -- this is exhaustive regional coverage,
+//            not a sample, so no corroboration threshold applies.
+//   national -- the cached ~150-store nationwide sample (3 stores nearest
+//            each state's largest city), read from
+//            data/national-sample.json. Source tag: 'discovery-national',
+//            which on its OWN only makes a SKU eligible for the local
+//            check once seen at 3+ distinct stores AND 60%+ off
+//            somewhere -- a single sampled store isn't reliable enough by
+//            itself to justify spending stock_check money confirming it
+//            against all 8 local stores.
 //
 // Deliberately skips the per-department fallback scan-clearance.mjs falls
 // back to when a batch's sitewide call hits its cap: that fallback costs
 // roughly 14x a plain batch call (confirmed in the Dec 2026 8-store full
-// scan), and at the scale of "every store in 4 states" that cost multiplies
-// across dozens of batches. Discovery doesn't need every single SKU at
-// every single store -- a missed item at one store will very likely still
-// surface from a different store's batch, or from Indiana's own scan, or
-// eventually from a Slickdeals add. Completeness here would be expensive
-// for very little marginal watchlist coverage.
+// scan), and at discovery's scale (dozens to ~15 batches) that cost
+// multiplies fast. Discovery doesn't need every single SKU at every
+// single store -- a missed item at one store will very likely still
+// surface from a different store's batch, from Indiana's own scan, or
+// from a Slickdeals add. Completeness here would be expensive for very
+// little marginal watchlist coverage.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
@@ -28,7 +43,13 @@ import { formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
-const STORES_FILE = path.join(DATA_DIR, 'stores.json');
+
+const SCOPE = (process.env.SCOPE || 'midwest').toLowerCase();
+if (!['midwest', 'national'].includes(SCOPE)) {
+  throw new Error(`Unknown SCOPE "${SCOPE}" -- must be "midwest" or "national".`);
+}
+const SOURCE_LABEL = SCOPE === 'national' ? 'discovery-national' : 'discovery-midwest';
+const STORES_FILE = path.join(DATA_DIR, SCOPE === 'national' ? 'national-sample.json' : 'stores.json');
 
 const STORE_BATCH_SIZE = Number(process.env.STORE_BATCH_SIZE || 10);
 const MAX_PRODUCTS_PER_SEARCH = Math.min(Number(process.env.MAX_PRODUCTS_PER_SEARCH || 500), 744);
@@ -53,26 +74,42 @@ function computeDiscountPercent(row) {
 }
 
 async function main() {
-  const storesPayload = JSON.parse(await readFile(STORES_FILE, 'utf8'));
-  const { known: states, unknown } = parseStatesArg(process.env.STATES || 'OH,IL,KY,MI');
-  if (unknown.length) {
-    console.warn(`Ignoring unknown/unconfigured state(s): ${unknown.join(', ')} (add seed ZIPs in scripts/states.mjs)`);
-  }
-  if (!states.length) throw new Error('No known states to discover. Check STATES and scripts/states.mjs.');
-
-  // ALL stores in these states -- no radius filter. Discovery is
-  // deliberately not limited to "near Greenfield": the whole point is to
-  // find SKUs our own local facet never surfaces.
-  const stores = storesPayload.stores.filter((s) => states.includes(s.state));
-  if (!stores.length) {
+  const storesPayload = await readFile(STORES_FILE, 'utf8').then(JSON.parse).catch(() => null);
+  if (!storesPayload || !storesPayload.stores?.length) {
     throw new Error(
-      `No stores cached for ${states.join(', ')} in data/stores.json -- run build-stores.mjs ` +
-        `with STATES=${states.join(',')} (or rebuild_stores: true in the workflow) first.`
+      SCOPE === 'national'
+        ? 'data/national-sample.json is missing or empty -- run build-national-sample.mjs first.'
+        : 'data/stores.json is missing or empty -- run build-stores.mjs first.'
     );
   }
 
+  let stores;
+  let scopeLabel;
+  if (SCOPE === 'national') {
+    // The cached sample IS the scope -- no further state filtering.
+    stores = storesPayload.stores;
+    scopeLabel = `national sample (${stores.length} stores)`;
+  } else {
+    const { known: states, unknown } = parseStatesArg(process.env.STATES || 'OH,IL,KY,MI');
+    if (unknown.length) {
+      console.warn(`Ignoring unknown/unconfigured state(s): ${unknown.join(', ')} (add seed ZIPs in scripts/states.mjs)`);
+    }
+    if (!states.length) throw new Error('No known states to discover. Check STATES and scripts/states.mjs.');
+    // ALL stores in these states -- no radius filter. Discovery is
+    // deliberately not limited to "near Greenfield": the whole point is
+    // to find SKUs our own local facet never surfaces.
+    stores = storesPayload.stores.filter((s) => states.includes(s.state));
+    if (!stores.length) {
+      throw new Error(
+        `No stores cached for ${states.join(', ')} in data/stores.json -- run build-stores.mjs ` +
+          `with STATES=${states.join(',')} (or rebuild_stores: true in the workflow) first.`
+      );
+    }
+    scopeLabel = states.map((s) => STATE_SEEDS[s]?.label || s).join(', ');
+  }
+
   console.log(
-    `Discovery mode: ${stores.length} store(s) across ${states.map((s) => STATE_SEEDS[s]?.label || s).join(', ')}, ` +
+    `Discovery mode: scope=${SCOPE} (source tag "${SOURCE_LABEL}"), ${stores.length} store(s) — ${scopeLabel}, ` +
       `storeBatchSize=${STORE_BATCH_SIZE}, maxProductsPerSearch=${MAX_PRODUCTS_PER_SEARCH}, ` +
       `actorTimeoutSecs=${ACTOR_TIMEOUT_SECS} (sitewide-only, no per-department fallback)`
   );
@@ -88,8 +125,9 @@ async function main() {
 
   const storesByState = new Map();
   for (const s of stores) {
-    if (!storesByState.has(s.state)) storesByState.set(s.state, []);
-    storesByState.get(s.state).push(s);
+    const key = s.state || 'unknown';
+    if (!storesByState.has(key)) storesByState.set(key, []);
+    storesByState.get(key).push(s);
   }
 
   for (const [state, stateStores] of storesByState) {
@@ -138,8 +176,9 @@ async function main() {
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
 
-  // Dedupe by itemId+storeId (same duplicate-row risk as the local scan),
-  // then collapse to the unique itemId set -- that's all discovery needs.
+  // Dedupe by itemId+storeId (same duplicate-row risk as the local scan)
+  // -- this is also exactly the per-store sighting list the watchlist
+  // needs to count distinct stores seen.
   const dedupedRows = [...new Map(allRows.map((row) => [`${row.itemId}_${row.storeId}`, row])).values()];
   const uniqueItemIds = [...new Set(dedupedRows.map((row) => row.itemId))];
 
@@ -151,13 +190,18 @@ async function main() {
   const watchlist = await loadWatchlist();
   const beforeCount = watchlist.size;
   const nowIso = new Date().toISOString();
-  for (const itemId of uniqueItemIds) recordSeen(watchlist, itemId, 'discovery', nowIso);
+  for (const row of dedupedRows) {
+    recordSeen(watchlist, row.itemId, SOURCE_LABEL, nowIso, {
+      storeId: row.storeId,
+      discountPercent: computeDiscountPercent(row),
+    });
+  }
   const afterAdditions = watchlist.size;
   const staleDropped = pruneStale(watchlist, nowIso);
   const addedThisRun = afterAdditions - beforeCount; // truly-new SKUs, before pruning is applied
   await saveWatchlist(watchlist);
 
-  console.log(`\nSUMMARY: ${stores.length} store(s) scanned across ${states.join(', ')} in ${runs} run(s).`);
+  console.log(`\nSUMMARY: ${stores.length} store(s) scanned (${scopeLabel}) in ${runs} run(s).`);
   console.log(`SUMMARY: ${dedupedRows.length} unique item/store row(s), ${uniqueItemIds.length} unique itemId(s) found.`);
   console.log(`SUMMARY: ${qualifying.length} row(s) were ${MIN_DISCOUNT_PERCENT}%+ off where found (diagnostic only -- not applied to the watchlist).`);
   console.log(`SUMMARY: ${capHitBatches} of ${runs} batch(es) hit the ${MAX_PRODUCTS_PER_SEARCH} cap (no fallback in discovery mode -- some SKUs there may be missed).`);

@@ -281,7 +281,12 @@ async function main() {
   // whatever price it finds at each local store).
   const watchlist = await loadWatchlist();
   const nowIso = new Date().toISOString();
-  for (const row of bucketedRows) recordSeen(watchlist, row.itemId, 'local scan', nowIso);
+  for (const row of bucketedRows) {
+    recordSeen(watchlist, row.itemId, 'local scan', nowIso, {
+      storeId: row.storeId,
+      discountPercent: computeDiscountPercent(row),
+    });
+  }
   pruneStale(watchlist, nowIso);
   await saveWatchlist(watchlist);
 
