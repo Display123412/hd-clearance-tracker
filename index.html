@@ -53,7 +53,7 @@
           <label><input type="checkbox" id="fPennyOnly" /> Penny only</label>
         </div>
         <div class="field checkbox-field">
-          <label><input type="checkbox" id="fInStock" /> In stock only</label>
+          <label><input type="checkbox" id="fShowOOS" /> Show out of stock</label>
         </div>
       </div>
     </section>
@@ -74,6 +74,18 @@
     <section class="grid" id="grid"></section>
     <p class="empty" id="emptyMsg" hidden>No items match your filters.</p>
     <p class="empty" id="loadError" hidden></p>
+
+    <details class="card coverage" id="coverage" hidden>
+      <summary>Scan coverage by store</summary>
+      <p class="coverage-note">
+        "Pulled" is how many raw rows the last full scan pulled from the In-Store Clearance
+        facet at that store before filtering, against the per-call cap. This is <strong>not</strong>
+        the website's own "X results" count — Home Depot's store context can't be set from a
+        stateless request, so that live count isn't fetchable here. "Possibly truncated" means
+        the pull hit the cap and some items may have been cut off.
+      </p>
+      <table class="coverage-table" id="coverageTable"></table>
+    </details>
 
   </main>
 

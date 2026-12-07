@@ -164,6 +164,16 @@ body {
 
 .empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; font-size: .95rem; }
 
+/* ── Coverage ── */
+.coverage { margin-top: 1.25rem; }
+.coverage summary { cursor: pointer; font-weight: 700; font-size: .9rem; color: var(--navy); }
+.coverage-note { font-size: .78rem; color: var(--muted); margin: .6rem 0; line-height: 1.45; }
+.coverage-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.coverage-table td { padding: .4rem .3rem; border-bottom: 1px solid var(--border); }
+.coverage-table td:first-child { font-weight: 600; }
+.coverage-table .checked-at { color: var(--muted); text-align: right; }
+.coverage-table .trunc { color: var(--danger); font-weight: 700; font-size: .72rem; }
+
 .footer {
   text-align: center; font-size: .75rem; color: var(--muted);
   padding: 1.25rem 1rem 1.5rem;

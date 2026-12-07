@@ -9,12 +9,14 @@
     minDiscount: document.getElementById('fMinDiscount'),
     finalOnly: document.getElementById('fFinalOnly'),
     pennyOnly: document.getElementById('fPennyOnly'),
-    inStock: document.getElementById('fInStock'),
+    showOOS: document.getElementById('fShowOOS'),
     sortBy: document.getElementById('sortBy'),
     grid: document.getElementById('grid'),
     resultCount: document.getElementById('resultCount'),
     emptyMsg: document.getElementById('emptyMsg'),
     loadError: document.getElementById('loadError'),
+    coverage: document.getElementById('coverage'),
+    coverageTable: document.getElementById('coverageTable'),
   };
 
   let items = [];
@@ -41,7 +43,7 @@
     const minDiscount = els.minDiscount.value === '' ? 0 : Number(els.minDiscount.value);
     const finalOnly = els.finalOnly.checked;
     const pennyOnly = els.pennyOnly.checked;
-    const inStockOnly = els.inStock.checked;
+    const showOOS = els.showOOS.checked;
 
     let filtered = items.filter((it) => {
       if (dept && it.department !== dept) return false;
@@ -51,7 +53,11 @@
       if ((it.discountPercent ?? 0) < minDiscount) return false;
       if (finalOnly && it.markdownFlag !== 'FINAL MARKDOWN, may go to penny') return false;
       if (pennyOnly && it.markdownFlag !== 'PENNY') return false;
-      if (inStockOnly && !it.inStockAtStore) return false;
+      // Hidden by default: genuinely out of stock (storeQuantity === 0).
+      // Unknown quantity (null/undefined) always stays visible -- some
+      // real in-stock items (e.g. the Ryobi brush at Greenfield) come
+      // back from the actor with no quantity at all.
+      if (!showOOS && it.storeQuantity === 0) return false;
       if (q) {
         const hay = `${it.title || ''} ${it.brand || ''} ${it.model || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -102,14 +108,36 @@
             ${esc(it.storeName || 'Store ' + it.storeId)}, ${esc(it.storeCity || '')}
             ${it.storeDistanceMiles != null ? `<span class="dist"> · ${it.storeDistanceMiles} mi</span>` : ''}
           </div>
-          <div class="item-qty">${it.inStockAtStore ? `Qty: ${it.storeQuantity ?? '—'}` : 'Out of stock'}</div>
+          <div class="item-qty">${qtyLabel(it.storeQuantity)}</div>
           ${it.url ? `<a class="item-link" href="${esc(it.url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
   }
 
+  function qtyLabel(storeQuantity) {
+    if (storeQuantity === 0) return 'Out of stock';
+    if (storeQuantity == null) return 'Qty unknown';
+    return `Qty: ${storeQuantity}`;
+  }
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function renderCoverage(storeCoverage) {
+    if (!storeCoverage || !storeCoverage.length) return;
+    els.coverage.hidden = false;
+    const rows = [...storeCoverage].sort((a, b) => b.itemsPulled - a.itemsPulled);
+    els.coverageTable.innerHTML = rows
+      .map(
+        (c) => `
+      <tr>
+        <td>${esc(c.storeName || c.storeId)}</td>
+        <td>Coverage ${c.itemsPulled}/${c.cap}${c.possiblyTruncated ? ' <span class="trunc">POSSIBLY TRUNCATED</span>' : ''}</td>
+        <td class="checked-at">${c.checkedAt ? new Date(c.checkedAt).toLocaleDateString() : ''}</td>
+      </tr>`
+      )
+      .join('');
   }
 
   async function init() {
@@ -122,6 +150,8 @@
       els.lastUpdated.textContent = payload.lastUpdated
         ? `Last updated ${new Date(payload.lastUpdated).toLocaleString()}`
         : 'No scan data yet';
+
+      renderCoverage(payload.storeCoverage);
 
       const departments = [...new Set(items.map((i) => i.department).filter(Boolean))].sort();
       const states = [...new Set(items.map((i) => i.storeState).filter(Boolean))].sort();
@@ -145,7 +175,7 @@
     }
   }
 
-  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.inStock, els.sortBy]) {
+  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.sortBy]) {
     el.addEventListener('input', render);
     el.addEventListener('change', render);
   }
