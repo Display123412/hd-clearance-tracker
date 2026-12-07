@@ -36,3 +36,22 @@ export const CLEARANCE_CATEGORIES = [
   { department: 'Decor', url: 'https://www.homedepot.com/b/Home-Decor/In-Store-Clearance/Special-Values/N-5yc1vZas6pZ7Zbwo6v?NCNI-5' },
   { department: 'Furniture', url: 'https://www.homedepot.com/b/Furniture/In-Store-Clearance/Special-Values/N-5yc1vZc7pcZ7Zbwo6v?NCNI-5' },
 ];
+
+// "Big Ticket" scan: a second, separate pass over just these 4 departments,
+// at a lower discount bar (30%, vs. the main sitewide scan's 60% -- see
+// MIN_DISCOUNT_PERCENT_BIG_TICKET in scan-clearance.mjs) -- these are
+// expensive-enough categories that 30%+ off is still worth driving for,
+// even when it wouldn't clear the main scan's bar. Flooring and Tile are
+// deliberately both included even though Tile nests under Flooring on
+// Home Depot's own site (the two facet URLs overlap) -- the existing
+// itemId+storeId dedup already collapses any item both URLs return.
+// Verified live (Dec 2026) at the Greenfield, IN 46140 store context:
+// Lawn Mowers 1 result, Water Heaters 0 (empty but valid), Flooring 3,
+// Tile 1. "Water Heaters" here is the general category (covers both tank
+// and tankless -- confirmed via its own "Other Shoppers Explored" section).
+export const BIG_TICKET_CATEGORIES = [
+  { department: 'Lawn Mowers', url: 'https://www.homedepot.com/b/Outdoors-Outdoor-Power-Equipment-Lawn-Mowers/In-Store-Clearance/Special-Values/N-5yc1vZc5arZ7Zbwo6v?NCNI-5' },
+  { department: 'Water Heaters', url: 'https://www.homedepot.com/b/Plumbing-Water-Heaters/In-Store-Clearance/Special-Values/N-5yc1vZbqlyZ7Zbwo6v?NCNI-5' },
+  { department: 'Flooring', url: 'https://www.homedepot.com/b/Flooring/In-Store-Clearance/Special-Values/N-5yc1vZaq7rZ7Zbwo6v?NCNI-5' },
+  { department: 'Tile', url: 'https://www.homedepot.com/b/Flooring-Tile/In-Store-Clearance/Special-Values/N-5yc1vZar0yZ7Zbwo6v?NCNI-5' },
+];

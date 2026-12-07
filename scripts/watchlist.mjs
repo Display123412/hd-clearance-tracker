@@ -22,7 +22,7 @@ export async function loadWatchlist() {
     return new Map(
       (payload.items || []).map((it) => [
         String(it.itemId),
-        { storeIdsSeen: [], bestDiscountPercent: null, ...it },
+        { storeIdsSeen: [], bestDiscountPercent: null, isBigTicket: false, ...it },
       ])
     );
   } catch {
@@ -30,8 +30,8 @@ export async function loadWatchlist() {
   }
 }
 
-// Upserts one sighting. `source` is one of 'local scan' |
-// 'discovery-midwest' | 'cross-store' | 'deal post'. Safe to call
+// Upserts one sighting. `source` is one of 'local scan' | 'big ticket
+// scan' | 'discovery-midwest' | 'cross-store' | 'deal post'. Safe to call
 // repeatedly for the same itemId -- firstSeen is set once, lastSeen always
 // advances, sources/storeIdsSeen accumulate (never shrink),
 // bestDiscountPercent only ever increases.
@@ -40,16 +40,22 @@ export async function loadWatchlist() {
 // has them (a search-mode or stock_check row does; a manual deal-post add
 // usually doesn't) -- kept mainly as useful metadata (how many stores,
 // how good a price) even though nothing gates eligibility on them now.
-export function recordSeen(watchlist, itemId, source, nowIso, { storeId, discountPercent } = {}) {
+//
+// `isBigTicket` is sticky once true: an itemId first seen via the Big
+// Ticket scan stays flagged even if a later sighting omits it, so the
+// watchlist cross-store check (watchlist-check.mjs) keeps applying the
+// lower 30% bar to it instead of falling back to 60%.
+export function recordSeen(watchlist, itemId, source, nowIso, { storeId, discountPercent, isBigTicket } = {}) {
   const id = String(itemId);
   if (!id || id === 'undefined' || id === 'null') return;
   let existing = watchlist.get(id);
   if (!existing) {
-    existing = { itemId: id, firstSeen: nowIso, lastSeen: nowIso, sources: [], storeIdsSeen: [], bestDiscountPercent: null };
+    existing = { itemId: id, firstSeen: nowIso, lastSeen: nowIso, sources: [], storeIdsSeen: [], bestDiscountPercent: null, isBigTicket: false };
     watchlist.set(id, existing);
   }
   existing.lastSeen = nowIso;
   if (!existing.sources.includes(source)) existing.sources.push(source);
+  if (isBigTicket) existing.isBigTicket = true;
   if (storeId != null) {
     const sid = String(storeId);
     if (!existing.storeIdsSeen.includes(sid)) existing.storeIdsSeen.push(sid);
@@ -91,7 +97,7 @@ export function pruneStale(watchlist, nowIso, staleDays = STALE_DAYS) {
 // 'discovery' (no suffix) is a legacy alias: the Kentucky test run used
 // this label before 'discovery-midwest' existed.
 export function priorityRank(entry) {
-  if (entry.sources.includes('local scan')) return 0;
+  if (entry.sources.includes('local scan') || entry.sources.includes('big ticket scan')) return 0;
   if (entry.sources.includes('discovery-midwest') || entry.sources.includes('discovery')) return 1;
   return 2; // cross-store / deal post
 }

@@ -5,8 +5,9 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
-import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, BIG_TICKET_CATEGORIES } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
+import { unitPricingFor } from './unit-pricing.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
@@ -18,6 +19,15 @@ const STORES_FILE = path.join(DATA_DIR, 'stores.json');
 
 const TEST_MODE = String(process.env.TEST_MODE || '').toLowerCase() === 'true';
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
+
+// "Big Ticket" pass: Lawn Mowers, Water Heaters, Flooring, Tile -- a
+// separate, narrower set of category URLs run every batch alongside the
+// sitewide call, kept at a lower bar than the main scan since these are
+// expensive-enough items that 30%+ off is still worth a trip for. Rows
+// from this pass are tagged isBigTicket:true (see runOneCall callers
+// below) so the discount filter applies this threshold instead of
+// MIN_DISCOUNT_PERCENT, regardless of what department they land in.
+const MIN_DISCOUNT_PERCENT_BIG_TICKET = Number(process.env.MIN_DISCOUNT_PERCENT_BIG_TICKET || 30);
 
 // Default scan radius is 40 miles from Greenfield, IN 46140. Scanning every
 // store in a state is a deliberate manual choice, not the default: set
@@ -85,8 +95,9 @@ async function main() {
 
   console.log(
     `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'} — sitewide In-Store Clearance URL (all departments at once), ` +
-      `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby, ${testStores.length} store(s), ` +
-      `storeBatchSize=${STORE_BATCH_SIZE}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, ` +
+      `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby, ` +
+      `${BIG_TICKET_CATEGORIES.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off) every batch, ` +
+      `${testStores.length} store(s), storeBatchSize=${STORE_BATCH_SIZE}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, ` +
       `maxProductsPerSearch=${maxProductsPerSearch}, minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${RADIUS_MILES ?? 'all'}`
   );
 
@@ -237,6 +248,32 @@ async function main() {
           allRows.push(...dep.rows.map((row) => ({ ...row, department: row.department || category.department })));
         }
       }
+
+      // Big Ticket pass: independent of whether the sitewide call above
+      // hit its cap, since these are separate, narrow category URLs, not
+      // a fallback for it. Runs every batch (daily local AND the Sunday
+      // all-Indiana scan both include it, same as the sitewide call).
+      for (const category of BIG_TICKET_CATEGORIES) {
+        if (actualCostUsd >= SCAN_COST_CAP_USD) {
+          stoppedOnCostCap = true;
+          console.warn(
+            `  ** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached (spent ${formatUsd(actualCostUsd)}) -- ` +
+              `stopping before Big Ticket category "${category.department}". **`
+          );
+          break outer;
+        }
+        console.log(`  -- big ticket: ${category.department} --`);
+        let bt;
+        try {
+          bt = await runOneCall(category.url, batchStores);
+        } catch (err) {
+          console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this category`);
+          continue;
+        }
+        allRows.push(
+          ...bt.rows.map((row) => ({ ...row, department: row.department || category.department, isBigTicket: true }))
+        );
+      }
     }
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
@@ -293,7 +330,10 @@ async function main() {
   // items the old filter was silently throwing away.
   const qualifying = bucketedRows
     .map((row) => ({ row, discount: computeDiscountPercent(row) }))
-    .filter(({ discount }) => discount != null && discount >= MIN_DISCOUNT_PERCENT);
+    .filter(({ row, discount }) => {
+      const threshold = row.isBigTicket ? MIN_DISCOUNT_PERCENT_BIG_TICKET : MIN_DISCOUNT_PERCENT;
+      return discount != null && discount >= threshold;
+    });
   const extraFromDroppingIsClearance = qualifying.filter(({ row }) => row.isClearance !== true).length;
   const extraByStore = new Map();
   for (const { row } of qualifying) {
@@ -306,12 +346,18 @@ async function main() {
   const enriched = qualifying.map(({ row }) => {
     const store = storeMeta.get(String(row.storeId));
     const clearancePrice = row.clearancePrice ?? row.price;
+    const dollarSaved =
+      row.regularPrice != null && clearancePrice != null
+        ? Math.round((row.regularPrice - clearancePrice) * 100) / 100
+        : null;
     return {
       ...row,
       discountPercent: Math.round(computeDiscountPercent(row) ?? row.discountPercent ?? 0),
       storeDistanceMiles: store?.distanceFromGreenfieldMiles ?? row.storeDistanceMiles ?? null,
       markdownFlag: markdownFlag(clearancePrice),
       foundVia: 'local scan',
+      dollarSaved,
+      ...(unitPricingFor(row) || {}),
     };
   });
 
@@ -323,9 +369,10 @@ async function main() {
   const watchlist = await loadWatchlist();
   const nowIso = new Date().toISOString();
   for (const row of bucketedRows) {
-    recordSeen(watchlist, row.itemId, 'local scan', nowIso, {
+    recordSeen(watchlist, row.itemId, row.isBigTicket ? 'big ticket scan' : 'local scan', nowIso, {
       storeId: row.storeId,
       discountPercent: computeDiscountPercent(row),
+      isBigTicket: row.isBigTicket === true,
     });
   }
   pruneStale(watchlist, nowIso);
@@ -396,6 +443,11 @@ async function main() {
     );
   }
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
+  const bigTicketCount = activeEnriched.filter((r) => r.isBigTicket).length;
+  console.log(
+    `SUMMARY: ${bigTicketCount} of those are Big Ticket item(s) (Lawn Mowers/Water Heaters/Flooring/Tile, ` +
+      `${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off bar).`
+  );
   console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);
   console.log(`SUMMARY: ${pennyCount} item(s) flagged PENNY ($0.01).`);
   console.log(`SUMMARY: ${newThisWeekCount} item(s) are new since the last scan.`);

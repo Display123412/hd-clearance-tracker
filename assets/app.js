@@ -10,6 +10,7 @@
     finalOnly: document.getElementById('fFinalOnly'),
     pennyOnly: document.getElementById('fPennyOnly'),
     showOOS: document.getElementById('fShowOOS'),
+    bigTicketOnly: document.getElementById('fBigTicketOnly'),
     sortBy: document.getElementById('sortBy'),
     grid: document.getElementById('grid'),
     resultCount: document.getElementById('resultCount'),
@@ -26,6 +27,18 @@
 
   function fmtMoney(n) {
     return n == null ? '—' : `$${Number(n).toFixed(2)}`;
+  }
+
+  // Derived client-side as a fallback (regularPrice/clearancePrice are
+  // already on every item regardless of when it was scanned) so pre-
+  // existing data shows "$ saved" immediately, without waiting for the
+  // backend's own persisted dollarSaved field (scripts/scan-clearance.mjs,
+  // scripts/watchlist-check.mjs) to reach it on a future rescan.
+  function dollarSaved(it) {
+    if (it.dollarSaved != null) return it.dollarSaved;
+    const clearancePrice = it.clearancePrice ?? it.price;
+    if (it.regularPrice == null || clearancePrice == null) return null;
+    return Math.round((it.regularPrice - clearancePrice) * 100) / 100;
   }
 
   function populateSelect(select, values) {
@@ -47,6 +60,7 @@
     const finalOnly = els.finalOnly.checked;
     const pennyOnly = els.pennyOnly.checked;
     const showOOS = els.showOOS.checked;
+    const bigTicketOnly = els.bigTicketOnly.checked;
 
     let filtered = items.filter((it) => {
       if (dept && it.department !== dept) return false;
@@ -56,6 +70,7 @@
       if ((it.discountPercent ?? 0) < minDiscount) return false;
       if (finalOnly && it.markdownFlag !== 'FINAL MARKDOWN, may go to penny') return false;
       if (pennyOnly && it.markdownFlag !== 'PENNY') return false;
+      if (bigTicketOnly && it.isBigTicket !== true) return false;
       // Hidden by default: genuinely out of stock (storeQuantity === 0).
       // Unknown quantity (null/undefined) always stays visible -- some
       // real in-stock items (e.g. the Ryobi brush at Greenfield) come
@@ -70,6 +85,7 @@
 
     const sortBy = els.sortBy.value;
     filtered.sort((a, b) => {
+      if (sortBy === 'saved') return (dollarSaved(b) ?? -Infinity) - (dollarSaved(a) ?? -Infinity);
       if (sortBy === 'price') return (a.clearancePrice ?? a.price ?? Infinity) - (b.clearancePrice ?? b.price ?? Infinity);
       if (sortBy === 'distance') return (a.storeDistanceMiles ?? Infinity) - (b.storeDistanceMiles ?? Infinity);
       if (sortBy === 'quantity') return (b.storeQuantity ?? 0) - (a.storeQuantity ?? 0);
@@ -85,6 +101,7 @@
     const clearancePrice = it.clearancePrice ?? it.price;
     const badges = [];
     if (it.discountPercent != null) badges.push(`<span class="badge badge-discount">${Math.round(it.discountPercent)}% off</span>`);
+    if (it.isBigTicket) badges.push(`<span class="badge badge-bigticket">Big Ticket</span>`);
     if (it.isNewThisWeek) badges.push(`<span class="badge badge-new">New this week</span>`);
     if (it.priceDropped) {
       const was = it.previousClearancePrice != null ? ` (was ${fmtMoney(it.previousClearancePrice)})` : '';
@@ -106,21 +123,58 @@
           <div class="item-prices">
             <span class="price-clearance">${fmtMoney(clearancePrice)}</span>
             ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
+            ${dollarSaved(it) != null ? `<span class="price-saved">Save ${fmtMoney(dollarSaved(it))}</span>` : ''}
           </div>
+          ${unitPricingHtml(it)}
           <div class="item-store">
             ${esc(it.storeName || 'Store ' + it.storeId)}, ${esc(it.storeCity || '')}
             ${it.storeDistanceMiles != null ? `<span class="dist"> · ${it.storeDistanceMiles} mi</span>` : ''}
           </div>
-          <div class="item-qty">${qtyLabel(it.storeQuantity)}</div>
+          <div class="item-qty">${qtyLabel(it)}</div>
           ${it.url ? `<a class="item-link" href="${esc(it.url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
   }
 
-  function qtyLabel(storeQuantity) {
-    if (storeQuantity === 0) return 'Out of stock';
-    if (storeQuantity == null) return 'Qty unknown';
-    return `Qty: ${storeQuantity}`;
+  // Mirrors scripts/unit-pricing.mjs's title parser -- duplicated here
+  // (not imported) because this is a plain <script>, not a module, and
+  // the site has no build step. Computed client-side as a fallback for
+  // the same reason as dollarSaved() above: existing data predates the
+  // backend fields. "If available": returns null when the title doesn't
+  // carry a parseable case-coverage figure (most products don't).
+  const CASE_COVERAGE_RE = /\(\s*([\d.]+)\s*sq\.?\s*ft\.?\s*\/\s*(?:case|ctn|carton)\s*\)/i;
+
+  function caseCoverageSqFt(it) {
+    if (it.caseCoverageSqFt != null) return it.caseCoverageSqFt;
+    if (it.department !== 'Flooring') return null;
+    const m = CASE_COVERAGE_RE.exec(it.title || '');
+    return m ? Number(m[1]) : null;
+  }
+
+  function qtyLabel(it) {
+    const q = it.storeQuantity;
+    if (q === 0) return 'Out of stock';
+    if (q == null) return 'Qty unknown';
+    // Flooring/tile is sold by the case -- a parseable case-coverage
+    // figure means storeQuantity is the store's case count, not a
+    // per-piece count.
+    if (caseCoverageSqFt(it) != null) return `${q} case${q === 1 ? '' : 's'} in stock`;
+    return `Qty: ${q}`;
+  }
+
+  // Price per sq. ft. / per case, flooring and tile only.
+  function unitPricingHtml(it) {
+    const coverage = caseCoverageSqFt(it);
+    if (coverage == null) return '';
+    // The scraped price is per-case, not per-sq-ft -- see
+    // scripts/unit-pricing.mjs for how this was confirmed.
+    const perCase = it.pricePerCase ?? it.clearancePrice ?? it.price;
+    const perSqFt = it.pricePerSqFt ?? (perCase != null ? Math.round((perCase / coverage) * 100) / 100 : null);
+    return `
+      <div class="item-unit-pricing">
+        ${fmtMoney(perSqFt)}/sq. ft. · ${fmtMoney(perCase)}/case
+        <span class="unit-coverage">(${coverage} sq. ft. per case)</span>
+      </div>`;
   }
 
   function esc(s) {
@@ -206,7 +260,7 @@
     }
   }
 
-  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.sortBy]) {
+  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.bigTicketOnly, els.sortBy]) {
     el.addEventListener('input', render);
     el.addEventListener('change', render);
   }

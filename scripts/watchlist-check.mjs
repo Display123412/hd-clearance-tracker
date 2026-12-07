@@ -20,6 +20,7 @@ import { runActor } from './apify-client.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, priorityRank } from './watchlist.mjs';
 import { computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
+import { unitPricingFor } from './unit-pricing.mjs';
 import { PRICE, formatUsd } from './pricing.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
@@ -28,6 +29,10 @@ const HISTORY_FILE = path.join(DATA_DIR, 'discovery-history.json');
 const HISTORY_KEEP = 104; // ~2 years at twice a week -- plenty to judge a 2-3 week trend, bounded growth
 
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
+// Watchlist entries flagged isBigTicket (seen via the Big Ticket scan --
+// see scan-clearance.mjs) use this lower bar instead, so a cross-store
+// check catches a Big Ticket SKU at 30%+ off elsewhere, not just 60%+.
+const MIN_DISCOUNT_PERCENT_BIG_TICKET = Number(process.env.MIN_DISCOUNT_PERCENT_BIG_TICKET || 30);
 const RADIUS_MILES = Number(process.env.RADIUS_MILES || 40); // defines "local" for this check
 const ZIP_CODE = process.env.ZIP_CODE || '46140';
 const COST_CAP_USD = Number(process.env.COST_CAP_USD || 1.0);
@@ -51,7 +56,8 @@ async function loadJson(file, fallback) {
 function isDiscoverySourced(entry) {
   return (
     (entry.sources.includes('discovery-midwest') || entry.sources.includes('discovery')) &&
-    !entry.sources.includes('local scan')
+    !entry.sources.includes('local scan') &&
+    !entry.sources.includes('big ticket scan')
   );
 }
 
@@ -124,9 +130,16 @@ async function main() {
   const localRows = rows.filter((r) => storeMeta.has(String(r.storeId)));
   const qualifying = localRows.filter((r) => {
     const d = computeDiscountPercent(r);
-    return d != null && d >= MIN_DISCOUNT_PERCENT;
+    if (d == null) return false;
+    const entry = watchlist.get(String(r.itemId));
+    const threshold = entry?.isBigTicket ? MIN_DISCOUNT_PERCENT_BIG_TICKET : MIN_DISCOUNT_PERCENT;
+    return d >= threshold;
   });
-  console.log(`${qualifying.length} row(s) are genuinely ${MIN_DISCOUNT_PERCENT}%+ off at a local store`);
+  const bigTicketQualifying = qualifying.filter((r) => watchlist.get(String(r.itemId))?.isBigTicket).length;
+  console.log(
+    `${qualifying.length} row(s) are genuinely ${MIN_DISCOUNT_PERCENT}%+ off at a local store ` +
+      `(${bigTicketQualifying} of those are Big Ticket SKUs, held to the ${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ bar instead)`
+  );
 
   const bucketed = backfillDepartments(qualifying);
   const nowIso = new Date().toISOString();
@@ -135,12 +148,19 @@ async function main() {
     const clearancePrice = row.clearancePrice ?? row.price;
     const entry = watchlist.get(String(row.itemId));
     const foundVia = entry?.sources?.includes('deal post') ? 'deal post' : 'cross-store';
+    const dollarSaved =
+      row.regularPrice != null && clearancePrice != null
+        ? Math.round((row.regularPrice - clearancePrice) * 100) / 100
+        : null;
     return {
       ...row,
       discountPercent: Math.round(computeDiscountPercent(row) ?? 0),
       storeDistanceMiles: store?.distanceFromGreenfieldMiles ?? null,
       markdownFlag: markdownFlag(clearancePrice),
       foundVia,
+      isBigTicket: entry?.isBigTicket === true,
+      dollarSaved,
+      ...(unitPricingFor(row) || {}),
     };
   });
 
@@ -156,6 +176,7 @@ async function main() {
     recordSeen(watchlist, row.itemId, 'cross-store', nowIso, {
       storeId: row.storeId,
       discountPercent: computeDiscountPercent(row),
+      isBigTicket: watchlist.get(String(row.itemId))?.isBigTicket === true,
     });
   }
   await saveWatchlist(watchlist);

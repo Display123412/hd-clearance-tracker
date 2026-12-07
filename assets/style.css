@@ -132,6 +132,7 @@ body {
   box-shadow: 0 1px 4px rgba(0,0,0,.25);
 }
 .badge-discount { left: .5rem; background: var(--orange); }
+.badge-bigticket { left: .5rem; top: 2.1rem; background: var(--navy); }
 .badge-new { right: .5rem; background: var(--success); }
 .badge-markdown {
   left: .5rem; bottom: .5rem; top: auto;
@@ -147,6 +148,10 @@ body {
 .item-prices { display: flex; align-items: baseline; gap: .5rem; margin-top: .15rem; }
 .price-clearance { font-size: 1.15rem; font-weight: 800; color: var(--danger); }
 .price-regular { font-size: .82rem; color: var(--muted); text-decoration: line-through; }
+.price-saved { font-size: .78rem; font-weight: 700; color: var(--success); }
+
+.item-unit-pricing { font-size: .76rem; color: var(--text); }
+.item-unit-pricing .unit-coverage { color: var(--muted); }
 
 .item-store { font-size: .78rem; color: var(--text); margin-top: .1rem; }
 .item-store .dist { color: var(--muted); }
