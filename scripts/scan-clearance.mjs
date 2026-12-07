@@ -235,6 +235,17 @@ async function main() {
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
 
+  // Dedupe by itemId+storeId before anything downstream counts rows. The
+  // per-department fallback (triggered when the sitewide call hits its cap)
+  // rescans the SAME store batch with narrower URLs, so any item whose
+  // department is one of the 14 fallback categories gets returned again --
+  // already present in the sitewide call's results, since sitewide covers
+  // every department. Without this, pulled/coverage counts and the
+  // qualifying/by-store/by-category SUMMARY numbers below were inflated
+  // (confirmed: a run with fallback triggered double-counted every
+  // overlapping item exactly once per duplicate).
+  const dedupedRows = [...new Map(allRows.map((row) => [rowKey(row), row])).values()];
+
   // Coverage, per store: how many raw rows the facet search actually
   // pulled before any discount filtering, and whether that store's batch
   // hit the actor's per-call cap (a real truncation risk). We can't get
@@ -247,7 +258,7 @@ async function main() {
   // but "X pulled, cap was Y, did we hit it".
   const storeMeta = new Map(testStores.map((s) => [String(s.storeId), s]));
   const pulledByStore = new Map();
-  for (const row of allRows) {
+  for (const row of dedupedRows) {
     const id = String(row.storeId);
     pulledByStore.set(id, (pulledByStore.get(id) || 0) + 1);
   }
@@ -267,7 +278,7 @@ async function main() {
   // department field is often blank, and when present is too granular and
   // inconsistent across stores for the same product to be useful as a
   // filter -- see classify-department.mjs.
-  const bucketedRows = backfillDepartments(allRows);
+  const bucketedRows = backfillDepartments(dedupedRows);
 
   // Our own 60%+ discount filter, applied instead of the actor's
   // onlyClearance/minDiscountPercent (see runOneCall above). Also counts,
