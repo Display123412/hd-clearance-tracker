@@ -6,6 +6,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES } from './categories.mjs';
+import { backfillDepartments } from './classify-department.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
 
@@ -177,10 +178,10 @@ async function main() {
         console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
         continue;
       }
-      // department comes from the actor's own per-product field here --
-      // there's no single category name to fall back to when the whole
-      // site was searched in one call.
-      allRows.push(...primary.rows.map((row) => ({ ...row, department: row.department || null })));
+      // department is backfilled/bucketed after the whole scan (see
+      // backfillDepartments below) -- there's no single category name to
+      // fall back to here when the whole site was searched in one call.
+      allRows.push(...primary.rows);
 
       // Safety net: if this batch's sitewide call came back at/near the
       // actor's per-call cap, some products for this store batch may have
@@ -215,8 +216,14 @@ async function main() {
   }
   const runSeconds = Math.round((Date.now() - runStarted) / 1000);
 
+  // Bucket every row into one of a fixed, small set of broad departments.
+  // The actor's own department field is often blank, and when present is
+  // too granular and inconsistent across stores for the same product to
+  // be useful as a filter -- see classify-department.mjs.
+  const bucketedRows = backfillDepartments(allRows);
+
   const storeMeta = new Map(testStores.map((s) => [String(s.storeId), s]));
-  const enriched = allRows.map((row) => {
+  const enriched = bucketedRows.map((row) => {
     const store = storeMeta.get(String(row.storeId));
     const clearancePrice = row.clearancePrice ?? row.price;
     return {
