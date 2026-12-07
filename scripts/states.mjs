@@ -15,6 +15,7 @@ export const STATE_SEEDS = {
       '47401', // Bloomington
       '47305', // Muncie
       '46410', // Merrillville
+      '47129', // Clarksville / New Albany (Louisville-adjacent corner -- missed by every other seed)
     ],
   },
   // OH: { label: 'Ohio', seedZips: [] },
