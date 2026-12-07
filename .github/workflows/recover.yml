@@ -1,0 +1,79 @@
+name: Recover Lost Run Data
+
+# Manual, emergency-use only. Pulls datasets from Apify actor runs that
+# already completed successfully within a time window (no new scraping,
+# no new cost) and merges them into data/clearance.json + data/watchlist.
+# For when a scan/check/discovery workflow's own "Commit updated data"
+# step failed to push after the real Apify run already finished -- see
+# scripts/recover-run.mjs. The data-writer concurrency group + push-retry
+# loop on the other 3 workflows should make this rare; keep this around
+# as the manual fallback if it ever happens again.
+"on":
+  workflow_dispatch:
+    inputs:
+      recover_since:
+        description: 'Recover runs that started at/after this UTC ISO timestamp, e.g. 2026-12-07T11:00:00Z'
+        required: true
+      recover_until:
+        description: 'Recover runs that started at/before this UTC ISO timestamp'
+        required: true
+      min_discount_percent:
+        description: 'Minimum % off to keep for non-Big-Ticket rows'
+        required: false
+        default: '60'
+      min_discount_percent_big_ticket:
+        description: 'Minimum % off to keep for Big Ticket rows'
+        required: false
+        default: '30'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Recover run data
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          RECOVER_SINCE: ${{ github.event.inputs.recover_since }}
+          RECOVER_UNTIL: ${{ github.event.inputs.recover_until }}
+          MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
+          MIN_DISCOUNT_PERCENT_BIG_TICKET: ${{ github.event.inputs.min_discount_percent_big_ticket || '30' }}
+        run: node scripts/recover-run.mjs
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Recover clearance data from already-completed Apify runs [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push data/ after 3 attempts."
+              exit 1
+            fi
+          fi
