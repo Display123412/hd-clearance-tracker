@@ -5,7 +5,9 @@ name: Clearance Scan
     # Daily, 6am Eastern. GitHub Actions cron is always UTC and doesn't
     # shift for daylight saving, so this runs 6am EST / 7am EDT.
     # Mon-Sat: the default local scope (8 stores within 40mi of
-    # Greenfield), cheap enough (~$0.09, under 3 min) to run every day.
+    # Greenfield), cheap enough (~$0.09, under 3 min) to run every day --
+    # hard-capped at $0.50/run (SCAN_COST_CAP_USD below) in case a
+    # department-fallback day runs unusually expensive.
     - cron: '0 11 * * 1-6'
     # Sunday: all 24 Indiana stores (radius_miles: all), once a week --
     # the "Run clearance scan" step below picks the scope based on which
@@ -51,6 +53,10 @@ name: Clearance Scan
         type: boolean
         required: false
         default: false
+      scan_cost_cap_usd:
+        description: 'Hard per-run cost ceiling (blank = uncapped). The Mon-Sat daily cron sets $0.50; the Sunday all-Indiana cron leaves this uncapped.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -87,6 +93,7 @@ jobs:
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
           STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
+          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (github.event.schedule == '0 11 * * 1-6' && '0.50') || '' }}
         run: node scripts/scan-clearance.mjs
 
       - name: Commit updated data

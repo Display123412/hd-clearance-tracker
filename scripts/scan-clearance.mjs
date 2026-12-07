@@ -47,6 +47,14 @@ const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
 // only) before committing to a full run.
 const TEST_STORE_COUNT = Number(process.env.TEST_STORE_COUNT || 5);
 
+// Optional hard per-run ceiling. Unset (the Sunday all-Indiana cron
+// doesn't set it) means uncapped, same as always. Set (the Mon-Sat daily
+// local cron sets $0.50) means: once this run's cumulative cost reaches
+// it, stop starting new calls -- including skipping the per-department
+// fallback below, which is the real cost-spike risk (confirmed: a
+// fallback-triggered 8-store run cost ~12x a clean one).
+const SCAN_COST_CAP_USD = process.env.SCAN_COST_CAP_USD ? Number(process.env.SCAN_COST_CAP_USD) : Infinity;
+
 function chunk(arr, size) {
   const out = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
@@ -95,8 +103,14 @@ async function main() {
   let pagesScanned = 0;
   let actualCostUsd = 0;
   let actualCostKnown = true;
+  let stoppedOnCostCap = false;
   const allRows = [];
   const batchCapHitStoreIds = new Set();
+  // Stores a batch was actually attempted for this run -- used for pruning
+  // instead of the full target list, so a cost-cap-triggered early stop
+  // doesn't make an un-scanned store's previously-listed items look like
+  // they've genuinely disappeared (they were just never checked).
+  const attemptedStoreIds = new Set();
   const runStarted = Date.now();
 
   // One actor call per store-batch, using the sitewide In-Store Clearance
@@ -146,10 +160,19 @@ async function main() {
     return { rows, pages };
   }
 
-  for (const [state, stateStores] of storesByState) {
+  outer: for (const [state, stateStores] of storesByState) {
     const storeChunks = chunk(stateStores, STORE_BATCH_SIZE);
     for (let b = 0; b < storeChunks.length; b += 1) {
+      if (actualCostUsd >= SCAN_COST_CAP_USD) {
+        stoppedOnCostCap = true;
+        console.warn(
+          `\n** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached (spent ${formatUsd(actualCostUsd)}) -- ` +
+            `stopping before ${STATE_SEEDS[state]?.label || state} batch ${b + 1}/${storeChunks.length}. **`
+        );
+        break outer;
+      }
       const batchStores = storeChunks[b];
+      for (const s of batchStores) attemptedStoreIds.add(String(s.storeId));
       console.log(
         `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
           `(${batchStores.length} store(s)) ==`
@@ -170,14 +193,32 @@ async function main() {
       // actor's per-call cap, some products for this store batch may have
       // been cut off. Re-scan the same stores department-by-department
       // (each department's own result count is far smaller) so nothing
-      // gets silently dropped.
+      // gets silently dropped -- unless the cost cap is already exhausted,
+      // in which case the 14-call fallback is exactly what it protects
+      // against.
       if (primary.rows.length >= maxProductsPerSearch) {
         for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
+        if (actualCostUsd >= SCAN_COST_CAP_USD) {
+          stoppedOnCostCap = true;
+          console.warn(
+            `  ** Sitewide call hit the ${maxProductsPerSearch} cap, but cost cap $${SCAN_COST_CAP_USD.toFixed(2)} ` +
+              `is already reached -- skipping the per-department fallback for this batch. **`
+          );
+          break outer;
+        }
         console.warn(
           `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
             `falling back to a per-department scan for this store batch. **`
         );
         for (const category of CLEARANCE_CATEGORIES) {
+          if (actualCostUsd >= SCAN_COST_CAP_USD) {
+            stoppedOnCostCap = true;
+            console.warn(
+              `  ** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached mid-fallback (spent ${formatUsd(actualCostUsd)}) -- ` +
+                `stopping before department "${category.department}". **`
+            );
+            break outer;
+          }
           console.log(`  -- fallback: ${category.department} --`);
           let dep;
           try {
@@ -312,10 +353,12 @@ async function main() {
   // consecutive full runs, not the first miss. Test runs only cover a
   // handful of stores and are for looking at current data, not pruning,
   // so this must not apply there.
+  // Use attemptedStoreIds, not the full testStores list: if the cost cap
+  // stopped this run early, some target stores were never actually
+  // reached, and their previously-listed items must not look stale just
+  // because they weren't checked.
   const STALE_MISS_THRESHOLD = Number(process.env.STALE_MISS_THRESHOLD || 2);
-  const prune = TEST_MODE
-    ? null
-    : { coveredStoreIds: new Set(testStores.map((s) => String(s.storeId))), staleMissThreshold: STALE_MISS_THRESHOLD };
+  const prune = TEST_MODE ? null : { coveredStoreIds: attemptedStoreIds, staleMissThreshold: STALE_MISS_THRESHOLD };
 
   const { items, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned } = await mergeClearance({
     newRows: enriched,
@@ -346,6 +389,12 @@ async function main() {
       `kept, in case it's a flaky run).`
   );
   console.log(`Snapshot saved to data/history/${path.basename(historyFile)}`);
+  if (stoppedOnCostCap) {
+    console.log(
+      `\nSUMMARY: stopped early on the $${SCAN_COST_CAP_USD.toFixed(2)} cost cap -- ` +
+        `${attemptedStoreIds.size} of ${testStores.length} store(s) actually scanned this run.`
+    );
+  }
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
   console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);
   console.log(`SUMMARY: ${pennyCount} item(s) flagged PENNY ($0.01).`);
