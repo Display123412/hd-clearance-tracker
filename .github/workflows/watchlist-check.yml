@@ -20,6 +20,10 @@ name: Watchlist Check
         description: 'ZIP code to check local stores near'
         required: false
         default: '46140'
+      cost_cap_usd:
+        description: 'Max USD to spend on this run''s stock_check call (lower-confidence national-sample-only SKUs are skipped first past this cap)'
+        required: false
+        default: '1.0'
 
 permissions:
   contents: write
@@ -41,6 +45,7 @@ jobs:
           RADIUS_MILES: ${{ github.event.inputs.radius_miles || '40' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
           ZIP_CODE: ${{ github.event.inputs.zip_code || '46140' }}
+          COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '1.0' }}
         run: node scripts/watchlist-check.mjs
 
       - name: Commit updated data
