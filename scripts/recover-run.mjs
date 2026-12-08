@@ -25,6 +25,7 @@ import { unitPricingFor } from './unit-pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
 import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
 import { formatUsd } from './pricing.mjs';
+import { pullLatestData } from './git-sync.mjs';
 
 const ACTOR = 's_actors~home-depot-scraper';
 const API = 'https://api.apify.com/v2';
@@ -138,6 +139,10 @@ async function main() {
       ...(unitPricingFor(row) || {}),
     };
   });
+
+  // Refresh data/*.json from origin right before merging -- see
+  // git-sync.mjs.
+  pullLatestData();
 
   const watchlist = await loadWatchlist();
   const nowIso = new Date().toISOString();

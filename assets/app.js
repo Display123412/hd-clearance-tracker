@@ -20,6 +20,7 @@
     budgetAmount: document.getElementById('budgetAmount'),
     budgetBarFill: document.getElementById('budgetBarFill'),
     budgetNote: document.getElementById('budgetNote'),
+    scanBlockedBanner: document.getElementById('scanBlockedBanner'),
     coverage: document.getElementById('coverage'),
     coverageTable: document.getElementById('coverageTable'),
     discoveryStat: document.getElementById('discoveryStat'),
@@ -246,6 +247,22 @@
     els.budgetNote.textContent = `Since ${periodLabel}${breakdown ? ' — ' + breakdown : ''}`;
   }
 
+  function renderScanStatus(scanStatusPayload) {
+    const jobs = ['daily-scan', 'sunday-scan', 'watchlist-check', 'discovery'];
+    const blocked = jobs
+      .map((job) => scanStatusPayload?.[job])
+      .filter((status) => status && status.blocked)
+      .sort((a, b) => new Date(b.at) - new Date(a.at))[0];
+    if (!blocked) {
+      els.scanBlockedBanner.hidden = true;
+      return;
+    }
+    const when = blocked.at ? new Date(blocked.at).toLocaleString() : '';
+    els.scanBlockedBanner.hidden = false;
+    els.scanBlockedBanner.textContent =
+      `⚠ Scan skipped: Home Depot blocking, retry next run.` + (when ? ` (as of ${when})` : '');
+  }
+
   function renderDiscovery(watchlistPayload, items) {
     const skuCount = watchlistPayload?.skuCount;
     const byFoundVia = new Map();
@@ -291,6 +308,11 @@
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
       renderBudget(costLogPayload);
+
+      const scanStatusPayload = await fetch('data/scan-status.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      renderScanStatus(scanStatusPayload);
 
       const departments = [...new Set(items.map((i) => i.department).filter(Boolean))].sort();
       const states = [...new Set(items.map((i) => i.storeState).filter(Boolean))].sort();

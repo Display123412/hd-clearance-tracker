@@ -41,6 +41,8 @@ import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
 import { appendCost } from './cost-log.mjs';
+import { setScanStatus } from './scan-status.mjs';
+import { pullLatestData } from './git-sync.mjs';
 
 const STORES_FILE = new URL('../data/stores.json', import.meta.url);
 const PROGRESS_FILE = new URL('../data/discovery-progress.json', import.meta.url);
@@ -134,6 +136,8 @@ async function main() {
   let stoppedOnCostCap = false;
   let storesProcessed = 0;
   let batchesProcessed = 0;
+  let homeDepotBlocked = false;
+  let homeDepotBlockMessage = null;
   const allRows = [];
   const runStarted = Date.now();
 
@@ -166,6 +170,13 @@ async function main() {
         { retries: 2 }
       );
     } catch (err) {
+      if (err.isHomeDepotBlock) {
+        homeDepotBlocked = true;
+        homeDepotBlockMessage = err.message;
+        console.error(`  BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further batches.`);
+        batchesProcessed += 1;
+        break;
+      }
       console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
       batchesProcessed += 1;
       continue;
@@ -207,6 +218,11 @@ async function main() {
     return d != null && d >= MIN_DISCOUNT_PERCENT;
   });
 
+  // Refresh data/*.json from origin right before merging -- see
+  // git-sync.mjs. No local changes to data/ yet at this point, so this
+  // pull is conflict-free.
+  pullLatestData();
+
   const watchlist = await loadWatchlist();
   const beforeCount = watchlist.size;
   const nowIso = new Date().toISOString();
@@ -222,6 +238,9 @@ async function main() {
   await saveWatchlist(watchlist);
 
   console.log(`\nSUMMARY: ${storesProcessed} of ${stores.length} store(s) scanned (${batchesProcessed}/${allBatches.length} batch(es), ${scopeLabel}) in ${runs} run(s).`);
+  if (homeDepotBlocked) {
+    console.log(`SUMMARY: BLOCKED by Home Depot -- ${homeDepotBlockMessage}`);
+  }
   if (stoppedOnCostCap) {
     console.log(
       `SUMMARY: stopped early on the $${DISCOVERY_COST_CAP_USD.toFixed(2)} cost cap -- next run picks up at batch ` +
@@ -244,7 +263,8 @@ async function main() {
     console.log(`SUMMARY: Apify didn't report usageTotalUsd for at least one run -- cost unknown for this run.`);
   }
 
-  await appendCost('discovery', actualCostKnown ? actualCostUsd : null);
+  await appendCost('discovery', actualCostKnown ? actualCostUsd : null, { blocked: homeDepotBlocked });
+  await setScanStatus('discovery', { blocked: homeDepotBlocked, message: homeDepotBlockMessage });
 }
 
 main().catch((err) => {

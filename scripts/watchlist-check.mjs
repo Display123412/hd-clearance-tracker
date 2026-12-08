@@ -23,6 +23,8 @@ import { computeDiscountPercent, markdownFlag, mergeClearance } from './clearanc
 import { unitPricingFor } from './unit-pricing.mjs';
 import { PRICE, formatUsd } from './pricing.mjs';
 import { appendCost } from './cost-log.mjs';
+import { setScanStatus } from './scan-status.mjs';
+import { pullLatestData } from './git-sync.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const STORES_FILE = path.join(DATA_DIR, 'stores.json');
@@ -109,17 +111,29 @@ async function main() {
   );
 
   const monitorName = `hd-watchlist-check-${Date.now()}`;
-  const result = await runActor(
-    {
-      mode: 'stock_check',
-      productIds: toCheck.map((e) => e.itemId),
-      zipCode: ZIP_CODE,
-      maxStores: localStores.length,
-      onlyChanges: false,
-      monitorName,
-    },
-    { retries: 2 }
-  );
+  let result;
+  try {
+    result = await runActor(
+      {
+        mode: 'stock_check',
+        productIds: toCheck.map((e) => e.itemId),
+        zipCode: ZIP_CODE,
+        maxStores: localStores.length,
+        onlyChanges: false,
+        monitorName,
+      },
+      { retries: 2 }
+    );
+  } catch (err) {
+    if (err.isHomeDepotBlock) {
+      console.error(`BLOCKED: ${err.message} -- stopping this run now, nothing checked.`);
+      await setScanStatus('watchlist-check', { blocked: true, message: err.message });
+      await appendCost('watchlist-check', null, { blocked: true });
+      return;
+    }
+    throw err;
+  }
+  await setScanStatus('watchlist-check', { blocked: false });
 
   const rawRows = Array.isArray(result.items) ? result.items : [];
   // Dedupe by itemId+storeId -- the search-mode scan showed the actor can
@@ -170,17 +184,26 @@ async function main() {
   // what it looked like going into this run, not what it looks like after.
   const entrySnapshot = new Map(toCheck.map((e) => [e.itemId, { ...e }]));
 
+  // Refresh data/*.json from origin right before merging -- see
+  // git-sync.mjs. No local changes to data/ yet at this point, so this
+  // pull is conflict-free. Re-load the watchlist after pulling (rather
+  // than reusing the copy loaded at the top of main, which decided what
+  // to check) so this run's recordSeen mutations land on top of whatever
+  // any other job just committed, not a stale in-memory snapshot.
+  pullLatestData();
+  const freshWatchlist = await loadWatchlist();
+
   // Refresh lastSeen for everything that's still genuinely on clearance
   // somewhere local -- a stock_check reconfirmation is itself a fresh
   // "seen on clearance" signal for the 30-day staleness clock.
   for (const row of qualifying) {
-    recordSeen(watchlist, row.itemId, 'cross-store', nowIso, {
+    recordSeen(freshWatchlist, row.itemId, 'cross-store', nowIso, {
       storeId: row.storeId,
       discountPercent: computeDiscountPercent(row),
       isBigTicket: watchlist.get(String(row.itemId))?.isBigTicket === true,
     });
   }
-  await saveWatchlist(watchlist);
+  await saveWatchlist(freshWatchlist);
 
   const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows, prune: null });
 

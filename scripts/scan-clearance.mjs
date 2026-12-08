@@ -13,6 +13,8 @@ import { estimateCost, formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
 import { appendCost } from './cost-log.mjs';
 import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
+import { setScanStatus } from './scan-status.mjs';
+import { pullLatestData } from './git-sync.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const HISTORY_DIR = path.join(DATA_DIR, 'history');
@@ -124,6 +126,13 @@ async function main() {
   // they've genuinely disappeared (they were just never checked).
   const attemptedStoreIds = new Set();
   const runStarted = Date.now();
+  // Set the instant a call's statusMessage matches Home Depot's own
+  // anti-bot block (see apify-client.mjs) -- once true, every remaining
+  // batch/category this run is skipped (hitting it again just spends more
+  // money for the same result) and staleness pruning is skipped entirely
+  // (an incomplete, blocked run can't tell "gone" from "never checked").
+  let homeDepotBlocked = false;
+  let homeDepotBlockMessage = null;
 
   // One actor call per store-batch, using the sitewide In-Store Clearance
   // URL (covers every department at once). Batches run one after another
@@ -193,6 +202,12 @@ async function main() {
       try {
         primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores);
       } catch (err) {
+        if (err.isHomeDepotBlock) {
+          homeDepotBlocked = true;
+          homeDepotBlockMessage = err.message;
+          console.error(`  BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further batches.`);
+          break outer;
+        }
         console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
         continue;
       }
@@ -236,6 +251,12 @@ async function main() {
           try {
             dep = await runOneCall(category.url, batchStores);
           } catch (err) {
+            if (err.isHomeDepotBlock) {
+              homeDepotBlocked = true;
+              homeDepotBlockMessage = err.message;
+              console.error(`    BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further categories.`);
+              break outer;
+            }
             console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this department`);
             continue;
           }
@@ -268,6 +289,12 @@ async function main() {
         try {
           bt = await runOneCall(category.url, batchStores);
         } catch (err) {
+          if (err.isHomeDepotBlock) {
+            homeDepotBlocked = true;
+            homeDepotBlockMessage = err.message;
+            console.error(`    BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further categories.`);
+            break outer;
+          }
           console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this category`);
           continue;
         }
@@ -362,6 +389,12 @@ async function main() {
     };
   });
 
+  // Refresh data/*.json from origin right before merging -- see
+  // git-sync.mjs. Working tree has no local changes to data/ yet at this
+  // point (history snapshot below is untracked/new), so this pull is
+  // conflict-free.
+  pullLatestData();
+
   // Feed the watchlist: every itemId this scan actually saw on the
   // In-Store Clearance facet (not just the ones qualifying at 60%+ off
   // here -- the watchlist is a candidate list for the twice-weekly
@@ -406,7 +439,10 @@ async function main() {
   // reached, and their previously-listed items must not look stale just
   // because they weren't checked.
   const STALE_MISS_THRESHOLD = Number(process.env.STALE_MISS_THRESHOLD || 2);
-  const prune = TEST_MODE ? null : { coveredStoreIds: attemptedStoreIds, staleMissThreshold: STALE_MISS_THRESHOLD };
+  // A blocked run never got a real look at any store it "attempted" --
+  // don't let it count as a miss toward staleness.
+  const prune =
+    TEST_MODE || homeDepotBlocked ? null : { coveredStoreIds: attemptedStoreIds, staleMissThreshold: STALE_MISS_THRESHOLD };
 
   const { items, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned } = await mergeClearance({
     newRows: enriched,
@@ -437,6 +473,9 @@ async function main() {
       `kept, in case it's a flaky run).`
   );
   console.log(`Snapshot saved to data/history/${path.basename(historyFile)}`);
+  if (homeDepotBlocked) {
+    console.log(`\nSUMMARY: BLOCKED by Home Depot -- ${homeDepotBlockMessage}`);
+  }
   if (stoppedOnCostCap) {
     console.log(
       `\nSUMMARY: stopped early on the $${SCAN_COST_CAP_USD.toFixed(2)} cost cap -- ` +
@@ -497,9 +536,16 @@ async function main() {
   // "all") -- see its definition above. Logged even for TEST_MODE runs: a
   // test dispatch still charges the real Apify account, so it still counts
   // against the real monthly budget the dashboard's Budget card tracks.
-  await appendCost(RADIUS_MILES == null ? 'sunday-scan' : 'daily-scan', actualCostKnown ? actualCostUsd : null, {
+  const jobName = RADIUS_MILES == null ? 'sunday-scan' : 'daily-scan';
+  await appendCost(jobName, actualCostKnown ? actualCostUsd : null, {
     testMode: TEST_MODE,
+    storeBatchSize: STORE_BATCH_SIZE,
+    stoppedOnCostCap,
+    storesAttempted: attemptedStoreIds.size,
+    storesTotal: testStores.length,
+    blocked: homeDepotBlocked,
   });
+  await setScanStatus(jobName, { blocked: homeDepotBlocked, message: homeDepotBlockMessage });
 }
 
 main().catch((err) => {

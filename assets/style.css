@@ -68,6 +68,17 @@ body {
 .budget-bar-fill.over { background: var(--danger); }
 .budget-note { font-size: .76rem; color: var(--muted); margin-top: .45rem; }
 
+.scan-blocked-banner {
+  background: #fff4e5;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  border-radius: var(--radius);
+  padding: .65rem 1rem;
+  margin-bottom: 1rem;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
 .filter-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

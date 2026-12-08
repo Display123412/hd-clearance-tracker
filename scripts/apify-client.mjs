@@ -16,6 +16,14 @@ const POLL_INTERVAL_MS = 5000;
 const DEFAULT_POLL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes, used only if no explicit timeoutSecs is given
 const POLL_BUFFER_MS = 2 * 60 * 1000; // give Apify's own explicit timeout a chance to end the run cleanly first
 
+// Home Depot's own anti-bot defense, not a transient Apify-side hiccup --
+// confirmed (Dec 2026) via a run's statusMessage: "All 1 request(s) failed:
+// Home Depot is refusing requests right now, or the item IDs or category
+// links are not valid. Try again in a few minutes." Retrying immediately
+// just spends more money hitting the same block, so callers get a tagged
+// error (err.isHomeDepotBlock) they can stop on instead of retrying.
+const HOMEDEPOT_BLOCK_RE = /Home Depot is refusing requests/i;
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -67,7 +75,11 @@ async function runOnce(input, token, timeoutSecs) {
   }
 
   if (run.status !== 'SUCCEEDED') {
-    throw new Error(`Apify run ${runId} ended with status ${run.status}`);
+    const err = new Error(
+      `Apify run ${runId} ended with status ${run.status}${run.statusMessage ? `: ${run.statusMessage}` : ''}`
+    );
+    if (HOMEDEPOT_BLOCK_RE.test(run.statusMessage || '')) err.isHomeDepotBlock = true;
+    throw err;
   }
 
   const items = await apiCall(`/datasets/${run.defaultDatasetId}/items?clean=true`, { token });
@@ -99,6 +111,7 @@ export async function runActor({ timeoutSecs, ...input }, { token = process.env.
       return await runOnce(input, token, timeoutSecs);
     } catch (err) {
       lastErr = err;
+      if (err.isHomeDepotBlock) break; // retrying just hits the same block again -- stop now, don't burn more cost
       if (attempt < retries) {
         const waitMs = 5000 * attempt;
         console.warn(`  Attempt ${attempt}/${retries} failed, retrying in ${waitMs / 1000}s: ${err.message.slice(0, 200)}`);

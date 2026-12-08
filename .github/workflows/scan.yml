@@ -9,6 +9,17 @@ name: Clearance Scan
     # hard-capped at $0.50/run (SCAN_COST_CAP_USD below) in case a
     # department-fallback day runs unusually expensive.
     - cron: '0 11 * * 1-6'
+    # STORE_BATCH_SIZE is currently a one-shot test on this cron (set to
+    # '1' below, instead of the usual '10') to see whether scanning one
+    # store per actor call avoids the 500-row fallback trigger entirely
+    # (the fallback costs ~12x a clean batched call). The "Evaluate
+    # store-batch-size test" step below checks this run's own result --
+    # blocked, cost-capped or not actually cheaper than the prior $1.015
+    # batched baseline reverts the default back to '10'; genuinely cheaper
+    # and complete keeps it at '1' -- and edits this file accordingly, so
+    # this comment (and the test override two lines below) may already be
+    # stale by the time you read this; the env var line is the live truth.
+    #
     # Sunday: all 24 Indiana stores (radius_miles: all), once a week --
     # the "Run clearance scan" step below picks the scope based on which
     # of these two cron strings triggered the run. Also capped at
@@ -106,16 +117,23 @@ jobs:
           TEST_STORE_COUNT: ${{ github.event.inputs.test_store_count || '5' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
-          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
+          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || (github.event.schedule == '0 11 * * 1-6' && '1') || '10' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
           SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (github.event.schedule == '0 11 * * 1-6' && '0.50') || (github.event.schedule == '0 11 * * 0' && '1.00') || '' }}
         run: node scripts/scan-clearance.mjs
+
+      # Only on the Mon-Sat daily cron, and only while the test override
+      # above is still in place (a no-op once it's been resolved either
+      # way) -- see scripts/evaluate-batch-size-test.mjs.
+      - name: Evaluate store-batch-size test
+        if: ${{ github.event.schedule == '0 11 * * 1-6' }}
+        run: node scripts/evaluate-batch-size-test.mjs
 
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/
+          git add data/ .github/workflows/scan.yml
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
