@@ -23,10 +23,11 @@ const STORES_FILE = path.join(DATA_DIR, 'stores.json');
 const TEST_MODE = String(process.env.TEST_MODE || '').toLowerCase() === 'true';
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
 
-// "Big Ticket" pass: Lawn Mowers, Water Heaters, Flooring, Tile -- a
-// separate, narrower set of category URLs run every batch alongside the
-// sitewide call, kept at a lower bar than the main scan since these are
-// expensive-enough items that 30%+ off is still worth a trip for. Rows
+// "Big Ticket" pass: Lawn Mowers, Riding Lawn Mowers, Water Heaters,
+// Flooring, Tile -- a separate, narrower set of category URLs run every
+// batch alongside the sitewide call, kept at a lower bar than the main
+// scan since these are expensive-enough items that 30%+ off is still
+// worth a trip for. Rows
 // from this pass are tagged isBigTicket:true (see runOneCall callers
 // below) so the discount filter applies this threshold instead of
 // MIN_DISCOUNT_PERCENT, regardless of what department they land in.
@@ -485,7 +486,7 @@ async function main() {
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
   const bigTicketCount = activeEnriched.filter((r) => r.isBigTicket).length;
   console.log(
-    `SUMMARY: ${bigTicketCount} of those are Big Ticket item(s) (Lawn Mowers/Water Heaters/Flooring/Tile, ` +
+    `SUMMARY: ${bigTicketCount} of those are Big Ticket item(s) (Lawn Mowers/Riding Lawn Mowers/Water Heaters/Flooring/Tile, ` +
       `${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off bar).`
   );
   console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);
