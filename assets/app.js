@@ -30,9 +30,119 @@
     discoveryStat: document.getElementById('discoveryStat'),
     discoveryDetail: document.getElementById('discoveryDetail'),
     discoveryTable: document.getElementById('discoveryTable'),
+    starredCount: document.getElementById('starredCount'),
+    starredList: document.getElementById('starredList'),
+    btnExportStarred: document.getElementById('btnExportStarred'),
+    btnCopyStarred: document.getElementById('btnCopyStarred'),
   };
 
   let items = [];
+  let resaleEstimates = {}; // keyed by upc, then storeSku -- see loadResaleEstimates()
+
+  // Starred items (for the ntfy phone-alert checker -- see
+  // scripts/check-alerts.mjs). Kept in localStorage for live star/unstar
+  // on the dashboard; the checker itself reads data/starred.json, which
+  // this page can only ever propose an updated copy of (GitHub Pages is
+  // static) -- export + commit is how a star here reaches the checker.
+  const STARRED_KEY = 'hd-starred-v1';
+
+  function loadStarred() {
+    try {
+      const raw = localStorage.getItem(STARRED_KEY);
+      const parsed = raw ? JSON.parse(raw) : { items: [] };
+      if (!Array.isArray(parsed.items)) parsed.items = [];
+      return parsed;
+    } catch {
+      return { items: [] };
+    }
+  }
+
+  function saveStarred(starred) {
+    localStorage.setItem(STARRED_KEY, JSON.stringify(starred));
+  }
+
+  let starred = loadStarred();
+
+  function starKeyFor(it) {
+    return it.storeSku || it.itemId || it.upc || null;
+  }
+
+  function isStarred(key) {
+    return starred.items.some((s) => s.key === key);
+  }
+
+  function toggleStar(it) {
+    const key = starKeyFor(it);
+    if (!key) return;
+    const idx = starred.items.findIndex((s) => s.key === key);
+    if (idx >= 0) {
+      starred.items.splice(idx, 1);
+    } else {
+      starred.items.push({
+        key,
+        label: it.title || key,
+        priceDropAlert: true,
+        pennyAlert: true,
+        lowStockThreshold: 2,
+        addedAt: new Date().toISOString(),
+      });
+    }
+    saveStarred(starred);
+    renderStarredPanel();
+    render();
+  }
+
+  function renderStarredPanel() {
+    els.starredCount.textContent = starred.items.length ? `(${starred.items.length})` : '';
+    els.starredList.innerHTML = starred.items.length
+      ? starred.items
+          .map(
+            (s) => `
+        <div class="starred-row">
+          <span>${esc(s.label)}</span>
+          <span class="starred-row-opts">
+            <button type="button" class="btn-link danger" data-unstar="${esc(s.key)}">Remove</button>
+          </span>
+        </div>`
+          )
+          .join('')
+      : '<p class="inv-no-sales">Nothing starred yet -- click the ☆ on any card.</p>';
+  }
+
+  els.starredList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-unstar]');
+    if (!btn) return;
+    starred.items = starred.items.filter((s) => s.key !== btn.dataset.unstar);
+    saveStarred(starred);
+    renderStarredPanel();
+    render();
+  });
+
+  function starredExportJson() {
+    return JSON.stringify({ items: starred.items }, null, 2);
+  }
+
+  els.btnExportStarred.addEventListener('click', () => {
+    const blob = new Blob([starredExportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'starred.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  els.btnCopyStarred.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(starredExportJson());
+      els.btnCopyStarred.textContent = 'Copied!';
+      setTimeout(() => (els.btnCopyStarred.textContent = 'Copy JSON'), 1500);
+    } catch {
+      alert('Clipboard access was blocked -- use Download instead.');
+    }
+  });
 
   function fmtMoney(n) {
     return n == null ? '—' : `$${Number(n).toFixed(2)}`;
@@ -141,8 +251,29 @@
     els.staleGrid.innerHTML = stale.map(cardHtml).join('');
   }
 
+  // scripts/resale-estimates.mjs caches by UPC first (most reliable match
+  // across stores/titles for the same physical product), falling back to
+  // storeSku when an item has no UPC.
+  function resaleEstimateFor(it) {
+    if (it.upc && resaleEstimates[it.upc]) return resaleEstimates[it.upc];
+    if (it.storeSku && resaleEstimates[it.storeSku]) return resaleEstimates[it.storeSku];
+    return null;
+  }
+
+  function resaleHtml(it) {
+    const est = resaleEstimateFor(it);
+    if (!est || est.estResalePrice == null) return '';
+    const profitClass = (est.estProfit ?? 0) >= 0 ? 'resale-profit-pos' : 'resale-profit-neg';
+    return `<div class="item-resale">Est. resale ${fmtMoney(est.estResalePrice)} /
+      <span class="${profitClass}">Est. profit ${fmtMoney(est.estProfit)}</span></div>`;
+  }
+
   function cardHtml(it) {
     const clearancePrice = it.clearancePrice ?? it.price;
+    const key = starKeyFor(it);
+    const starBtn = key
+      ? `<button type="button" class="item-star${isStarred(key) ? ' starred' : ''}" data-star-key="${esc(key)}" title="${isStarred(key) ? 'Unstar' : 'Star for phone alerts'}">${isStarred(key) ? '★' : '☆'}</button>`
+      : '';
     const badges = [];
     if (it.discountPercent != null) badges.push(`<span class="badge badge-discount">${Math.round(it.discountPercent)}% off</span>`);
     if (it.isBigTicket) badges.push(`<span class="badge badge-bigticket">Big Ticket</span>`);
@@ -160,7 +291,7 @@
 
     return `
       <article class="item-card">
-        <div class="item-thumb">${img}${badges.join('')}</div>
+        <div class="item-thumb">${img}${badges.join('')}${starBtn}</div>
         <div class="item-body">
           <div class="item-title">${esc(it.title || 'Untitled item')}</div>
           <div class="item-meta">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}</div>
@@ -170,6 +301,7 @@
             ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
             ${dollarSaved(it) != null ? `<span class="price-saved">Save ${fmtMoney(dollarSaved(it))}</span>` : ''}
           </div>
+          ${resaleHtml(it)}
           ${unitPricingHtml(it)}
           <div class="item-store">
             ${esc(it.storeName || 'Store ' + it.storeId)}, ${esc(it.storeCity || '')}
@@ -373,6 +505,11 @@
         .catch(() => null);
       renderScanStatus(scanStatusPayload);
 
+      const resalePayload = await fetch('data/resale-estimates.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      resaleEstimates = resalePayload?.items || {};
+
       const departments = [...new Set(items.map((i) => i.department).filter(Boolean))].sort();
       const states = [...new Set(items.map((i) => i.storeState).filter(Boolean))].sort();
       const stores = [...new Map(items.map((i) => [String(i.storeId), i.storeName])).entries()]
@@ -407,6 +544,15 @@
     }
   }
 
+  for (const grid of [els.grid, els.staleGrid]) {
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-star-key]');
+      if (!btn) return;
+      const it = items.find((x) => starKeyFor(x) === btn.dataset.starKey);
+      if (it) toggleStar(it);
+    });
+  }
+
   els.sortTabs.addEventListener('click', (e) => {
     const btn = e.target.closest('.sort-tab');
     if (!btn) return;
@@ -428,6 +574,7 @@
     el.addEventListener('change', () => { syncActiveTab(); render(); });
   }
   syncActiveTab();
+  renderStarredPanel();
 
   init();
 })();

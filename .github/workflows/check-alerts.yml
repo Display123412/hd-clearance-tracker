@@ -1,0 +1,65 @@
+name: Phone Alerts (ntfy.sh)
+
+# Manual only, deliberately: NOT on a schedule, and NOT triggered by
+# scan.yml completing (no workflow_run trigger) -- see check-alerts.mjs.
+# dry_run defaults to true, so a manual run is safe to try before wiring
+# up anything automatic. Needs an NTFY_TOPIC repo secret (see
+# docs/ntfy-setup.md) to actually push a notification.
+"on":
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'true = log what would be sent, do not call ntfy.sh. Set false to actually send.'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+# Shared across all 3 data-writing workflows -- see scan.yml for why.
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check starred items
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
+        run: node scripts/check-alerts.mjs
+
+      - name: Commit updated alert state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/alert-state.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update alert state [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push data/alert-state.json after 3 attempts."
+              exit 1
+            fi
+          fi

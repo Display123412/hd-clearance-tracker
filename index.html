@@ -12,6 +12,7 @@
   <header class="header">
     <div class="header-inner">
       <div class="logo"><span class="logo-icon">🧰</span>HD Clearance Tracker</div>
+      <nav class="header-nav"><a href="inventory.html">📦 Flip Inventory →</a></nav>
       <div class="updated" id="lastUpdated">Loading…</div>
     </div>
   </header>
@@ -109,6 +110,20 @@
       <p class="stale-note">Not reconfirmed by any scan in the last 7+ days — may be gone, but we haven't checked recently.</p>
       <section class="grid" id="staleGrid"></section>
     </section>
+
+    <details class="card starred-panel" id="starredPanel">
+      <summary>⭐ Starred items <span id="starredCount"></span></summary>
+      <p class="starred-panel-note">
+        Star an item's card to track it here. Phone alerts (price drop, hits $0.03, stock down to
+        1-2) are sent for whatever is in <code>data/starred.json</code> in the repo — star items
+        here, then export and commit to make the alert checker watch them.
+      </p>
+      <div class="starred-list" id="starredList"></div>
+      <div class="inv-save-actions">
+        <button type="button" id="btnExportStarred" class="btn btn-primary">⬇ Download starred.json</button>
+        <button type="button" id="btnCopyStarred" class="btn">Copy JSON</button>
+      </div>
+    </details>
 
     <details class="card coverage" id="coverage" hidden>
       <summary>Scan coverage by store</summary>

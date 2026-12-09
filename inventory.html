@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flip Inventory — HD Clearance Tracker</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><span class="logo-icon">📦</span>Flip Inventory</div>
+      <nav class="header-nav"><a href="index.html">← Clearance dashboard</a></nav>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <section class="card inv-totals" id="invTotals">
+      <div class="inv-totals-grid">
+        <div class="inv-total">
+          <div class="inv-total-label">Spent</div>
+          <div class="inv-total-value" id="totSpent">—</div>
+        </div>
+        <div class="inv-total">
+          <div class="inv-total-label">Sold</div>
+          <div class="inv-total-value" id="totSold">—</div>
+        </div>
+        <div class="inv-total">
+          <div class="inv-total-label">Profit</div>
+          <div class="inv-total-value" id="totProfit">—</div>
+        </div>
+        <div class="inv-total">
+          <div class="inv-total-label">Unsold inventory (at cost)</div>
+          <div class="inv-total-value" id="totUnsold">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card inv-save" id="invSave">
+      <p class="inv-save-note">
+        This page is static (GitHub Pages) — it can't write back to the repo by itself. Edits here
+        live in your browser (auto-saved as a draft) until you export and commit them.
+      </p>
+      <div class="inv-save-actions">
+        <button type="button" id="btnExport" class="btn btn-primary">⬇ Download updated inventory.json</button>
+        <button type="button" id="btnCopy" class="btn">Copy JSON</button>
+        <button type="button" id="btnDiscardDraft" class="btn btn-ghost" hidden>Discard unsaved draft</button>
+        <span class="inv-draft-note" id="draftNote" hidden></span>
+      </div>
+      <p class="inv-save-note">
+        To make changes permanent: download (or copy) the JSON above, replace
+        <code>data/inventory.json</code> in the repo with it, then commit &amp; push — or paste it to
+        Claude and ask it to save it.
+      </p>
+    </section>
+
+    <section class="card" id="invAddCard">
+      <h2 class="inv-section-title">Add item</h2>
+      <form id="addItemForm" class="inv-form">
+        <div class="inv-form-row">
+          <div class="field"><label>Name</label><input type="text" name="name" required /></div>
+          <div class="field"><label>SKU</label><input type="text" name="sku" /></div>
+          <div class="field"><label>Store</label><input type="text" name="store" /></div>
+        </div>
+        <div class="inv-form-row">
+          <div class="field"><label>Cost / unit</label><input type="number" name="cost" step="0.01" min="0" required /></div>
+          <div class="field"><label>Qty bought</label><input type="number" name="qtyBought" step="1" min="1" required /></div>
+          <div class="field checkbox-field"><label><input type="checkbox" name="listedEbay" /> Listed on eBay</label></div>
+          <div class="field checkbox-field"><label><input type="checkbox" name="listedFb" /> Listed on FB</label></div>
+        </div>
+        <div class="inv-form-row">
+          <div class="field"><label>eBay list price</label><input type="number" name="ebayListPrice" step="0.01" min="0" /></div>
+          <div class="field"><label>eBay qty listed</label><input type="number" name="ebayListedQty" step="1" min="0" /></div>
+          <div class="field"><label>FB list price</label><input type="number" name="fbListPrice" step="0.01" min="0" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add item</button>
+      </form>
+    </section>
+
+    <section class="inv-items" id="invItems"></section>
+
+  </main>
+
+  <footer class="footer">
+    Flip inventory tracker — data stored in data/inventory.json, edited in-browser.
+  </footer>
+
+</div>
+<script src="assets/inventory.js"></script>
+</body>
+</html>

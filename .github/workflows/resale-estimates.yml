@@ -1,0 +1,84 @@
+name: Resale Estimates (eBay)
+
+# Manual only for now -- deliberately NOT on a schedule and NOT triggered
+# by scan.yml completing. Needs EBAY_CLIENT_ID + EBAY_CLIENT_SECRET repo
+# secrets (see docs/ebay-setup.md) before it can do anything useful; add
+# a schedule once you're happy with the results from a manual run.
+"on":
+  workflow_dispatch:
+    inputs:
+      cache_days:
+        description: 'Re-look-up an item after its cache entry is this many days old'
+        required: false
+        default: '7'
+      max_lookups_per_run:
+        description: 'Cap on new eBay lookups this run (stays well inside free-tier rate limits)'
+        required: false
+        default: '60'
+      fee_rate:
+        description: 'eBay + payment processing fee rate, as a decimal (0.13 = 13%)'
+        required: false
+        default: '0.13'
+      shipping_default:
+        description: 'Flat estimated seller-paid shipping cost, regular items'
+        required: false
+        default: '6'
+      shipping_big_ticket:
+        description: 'Flat estimated seller-paid shipping cost, Big Ticket items'
+        required: false
+        default: '15'
+
+permissions:
+  contents: write
+
+# Shared across all 3 data-writing workflows -- see scan.yml for why.
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch resale estimates
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          RESALE_CACHE_DAYS: ${{ github.event.inputs.cache_days || '7' }}
+          RESALE_MAX_LOOKUPS_PER_RUN: ${{ github.event.inputs.max_lookups_per_run || '60' }}
+          RESALE_FEE_RATE: ${{ github.event.inputs.fee_rate || '0.13' }}
+          RESALE_SHIPPING_DEFAULT: ${{ github.event.inputs.shipping_default || '6' }}
+          RESALE_SHIPPING_BIG_TICKET: ${{ github.event.inputs.shipping_big_ticket || '15' }}
+        run: node scripts/resale-estimates.mjs
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/resale-estimates.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update resale estimates [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push data/resale-estimates.json after 3 attempts."
+              exit 1
+            fi
+          fi

@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "id": "ryobi-ezclean-brush-ry3112sb",
+      "name": "Ryobi EZClean Spinning Brush",
+      "sku": "RY3112SB",
+      "store": "Greenfield",
+      "cost": 4.99,
+      "qtyBought": 7,
+      "listedOn": ["ebay", "fb"],
+      "ebayListPrice": 11.99,
+      "ebayListedQty": 3,
+      "ebayShippingPaidBy": "buyer",
+      "fbListPrice": 20,
+      "notes": "",
+      "sales": []
+    },
+    {
+      "id": "husky-dual-mode-grease-gun-00473",
+      "name": "Husky Dual Mode Grease Gun",
+      "sku": "00473",
+      "store": "Greenfield",
+      "cost": 3.5,
+      "qtyBought": 6,
+      "listedOn": ["ebay", "fb"],
+      "ebayListPrice": 21.99,
+      "ebayListedQty": 3,
+      "ebayShippingPaidBy": "buyer",
+      "fbListPrice": 22,
+      "notes": "",
+      "sales": []
+    },
+    {
+      "id": "husky-adjustable-pistol-grease-gun-00472",
+      "name": "Husky Adjustable Pistol Grease Gun",
+      "sku": "00472",
+      "store": "Greenfield",
+      "cost": 2.5,
+      "qtyBought": 6,
+      "listedOn": ["ebay", "fb"],
+      "ebayListPrice": 17.99,
+      "ebayListedQty": 3,
+      "ebayShippingPaidBy": "buyer",
+      "fbListPrice": 15,
+      "notes": "",
+      "sales": []
+    }
+  ]
+}
