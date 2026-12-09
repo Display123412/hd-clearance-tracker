@@ -101,7 +101,7 @@ async function main() {
         onlyChanges: false,
         monitorName,
       },
-      { retries: 2 }
+      { retries: 1 } // no automatic retry -- a block on any call should surface immediately, not spend a second attempt on the same block
     );
     const rows = Array.isArray(result.items) ? result.items : [];
     if (typeof result.usageTotalUsd === 'number') totalCostUsd += result.usageTotalUsd;

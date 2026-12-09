@@ -17,12 +17,18 @@ const DEFAULT_POLL_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes, used only if no e
 const POLL_BUFFER_MS = 2 * 60 * 1000; // give Apify's own explicit timeout a chance to end the run cleanly first
 
 // Home Depot's own anti-bot defense, not a transient Apify-side hiccup --
-// confirmed (Dec 2026) via a run's statusMessage: "All 1 request(s) failed:
-// Home Depot is refusing requests right now, or the item IDs or category
-// links are not valid. Try again in a few minutes." Retrying immediately
-// just spends more money hitting the same block, so callers get a tagged
-// error (err.isHomeDepotBlock) they can stop on instead of retrying.
-const HOMEDEPOT_BLOCK_RE = /Home Depot is refusing requests/i;
+// confirmed (Dec 2026) via two different run statusMessage wordings so
+// far: "All 1 request(s) failed: Home Depot is refusing requests right
+// now, or the item IDs or category links are not valid. Try again in a
+// few minutes." and, from the benchmark stock_check test on 2026-12-09,
+// "Home Depot is not answering right now (store lookup failed). Try
+// again in a few minutes." -- the actor's own wording for this clearly
+// varies by call mode/failure path, so this matches on the stable
+// "Home Depot is ... right now" core rather than one exact phrase.
+// Retrying immediately just spends more money hitting the same block, so
+// callers get a tagged error (err.isHomeDepotBlock) they can stop on
+// instead of retrying.
+const HOMEDEPOT_BLOCK_RE = /Home Depot is (?:refusing requests|not answering) right now/i;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
