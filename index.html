@@ -18,6 +18,13 @@
 
   <main class="main">
 
+    <div class="sort-tabs" id="sortTabs">
+      <button type="button" class="sort-tab" data-tab="all">All Deals</button>
+      <button type="button" class="sort-tab" data-tab="discount">Highest % Off</button>
+      <button type="button" class="sort-tab" data-tab="price">Lowest $</button>
+      <button type="button" class="sort-tab" data-tab="saved">Biggest $ Saved</button>
+    </div>
+
     <section class="scan-blocked-banner" id="scanBlockedBanner" hidden></section>
 
     <section class="card budget" id="budget" hidden>
@@ -51,7 +58,13 @@
       <div class="filter-row">
         <div class="field">
           <label for="fDistance">Max distance from Greenfield (mi)</label>
-          <input type="number" id="fDistance" min="0" placeholder="Any" />
+          <select id="fDistance">
+            <option value="">Any</option>
+            <option value="10">10 mi</option>
+            <option value="25">25 mi</option>
+            <option value="40" selected>40 mi</option>
+            <option value="61">60 mi</option>
+          </select>
         </div>
         <div class="field">
           <label for="fMinDiscount">Min % off</label>
@@ -90,6 +103,12 @@
     <section class="grid" id="grid"></section>
     <p class="empty" id="emptyMsg" hidden>No items match your filters.</p>
     <p class="empty" id="loadError" hidden></p>
+
+    <section class="stale-section" id="staleSection" hidden>
+      <h2 class="stale-heading">Unavailable / stale <span class="stale-count" id="staleCount"></span></h2>
+      <p class="stale-note">Not reconfirmed by any scan in the last 7+ days — may be gone, but we haven't checked recently.</p>
+      <section class="grid" id="staleGrid"></section>
+    </section>
 
     <details class="card coverage" id="coverage" hidden>
       <summary>Scan coverage by store</summary>

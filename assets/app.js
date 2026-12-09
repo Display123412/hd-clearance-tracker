@@ -16,6 +16,10 @@
     resultCount: document.getElementById('resultCount'),
     emptyMsg: document.getElementById('emptyMsg'),
     loadError: document.getElementById('loadError'),
+    sortTabs: document.getElementById('sortTabs'),
+    staleSection: document.getElementById('staleSection'),
+    staleGrid: document.getElementById('staleGrid'),
+    staleCount: document.getElementById('staleCount'),
     budget: document.getElementById('budget'),
     budgetAmount: document.getElementById('budgetAmount'),
     budgetBarFill: document.getElementById('budgetBarFill'),
@@ -44,6 +48,34 @@
     const clearancePrice = it.clearancePrice ?? it.price;
     if (it.regularPrice == null || clearancePrice == null) return null;
     return Math.round((it.regularPrice - clearancePrice) * 100) / 100;
+  }
+
+  // An item not reconfirmed by any scan in this many days or more is
+  // split into the "Unavailable / stale" section at the bottom instead
+  // of the main grid -- it may just be gone, but we haven't re-checked.
+  const STALE_DAYS = 7;
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+  function daysAgo(isoDate) {
+    if (!isoDate) return null;
+    const diff = Date.now() - new Date(isoDate).getTime();
+    if (!Number.isFinite(diff)) return null;
+    return Math.max(0, Math.floor(diff / MS_PER_DAY));
+  }
+
+  // No checkedAt at all is treated as stale (never positively reconfirmed),
+  // same as an item that's aged past STALE_DAYS.
+  function isStale(it) {
+    const d = daysAgo(it.checkedAt);
+    return d == null || d >= STALE_DAYS;
+  }
+
+  function verifiedLabel(it) {
+    const d = daysAgo(it.checkedAt);
+    if (d == null) return 'Verified: unknown';
+    if (d === 0) return 'Verified today';
+    if (d === 1) return 'Verified 1 day ago';
+    return `Verified ${d} days ago`;
   }
 
   function populateSelect(select, values) {
@@ -97,9 +129,16 @@
       return (b.discountPercent ?? 0) - (a.discountPercent ?? 0); // default: % off
     });
 
-    els.resultCount.textContent = `${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
-    els.emptyMsg.hidden = filtered.length !== 0;
-    els.grid.innerHTML = filtered.map(cardHtml).join('');
+    const fresh = filtered.filter((it) => !isStale(it));
+    const stale = filtered.filter((it) => isStale(it));
+
+    els.resultCount.textContent = `${fresh.length} item${fresh.length === 1 ? '' : 's'}`;
+    els.emptyMsg.hidden = fresh.length !== 0;
+    els.grid.innerHTML = fresh.map(cardHtml).join('');
+
+    els.staleSection.hidden = stale.length === 0;
+    els.staleCount.textContent = stale.length ? `(${stale.length})` : '';
+    els.staleGrid.innerHTML = stale.map(cardHtml).join('');
   }
 
   function cardHtml(it) {
@@ -125,6 +164,7 @@
         <div class="item-body">
           <div class="item-title">${esc(it.title || 'Untitled item')}</div>
           <div class="item-meta">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}</div>
+          ${it.storeSku ? `<div class="item-sku">SKU ${esc(it.storeSku)}</div>` : ''}
           <div class="item-prices">
             <span class="price-clearance">${fmtMoney(clearancePrice)}</span>
             ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
@@ -136,6 +176,7 @@
             ${it.storeDistanceMiles != null ? `<span class="dist"> · ${it.storeDistanceMiles} mi</span>` : ''}
           </div>
           <div class="item-qty">${qtyLabel(it)}</div>
+          <div class="item-verified${isStale(it) ? ' stale' : ''}">${esc(verifiedLabel(it))}</div>
           ${it.url ? `<a class="item-link" href="${esc(it.url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
@@ -163,8 +204,8 @@
     // Flooring/tile is sold by the case -- a parseable case-coverage
     // figure means storeQuantity is the store's case count, not a
     // per-piece count.
-    if (caseCoverageSqFt(it) != null) return `${q} case${q === 1 ? '' : 's'} in stock`;
-    return `Qty: ${q}`;
+    if (caseCoverageSqFt(it) != null) return `${q} case${q === 1 ? '' : 's'} left`;
+    return `${q} left`;
   }
 
   // Price per sq. ft. / per case, flooring and tile only.
@@ -336,10 +377,39 @@
     }
   }
 
-  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.bigTicketOnly, els.sortBy]) {
-    el.addEventListener('input', render);
-    el.addEventListener('change', render);
+  // Simple sort tabs -- a quicker, one-click alternative to the full sort
+  // dropdown below (which stays, for the two sorts (distance/quantity)
+  // these tabs don't cover). "All Deals" is the reset tab: back to the
+  // default sort plus clearing the narrowing checkboxes, not just a sort.
+  function syncActiveTab() {
+    const sortBy = els.sortBy.value;
+    const tabForSort = sortBy === 'discount' ? 'discount' : sortBy === 'price' ? 'price' : sortBy === 'saved' ? 'saved' : null;
+    for (const btn of els.sortTabs.querySelectorAll('.sort-tab')) {
+      btn.classList.toggle('active', btn.dataset.tab === tabForSort);
+    }
   }
+
+  els.sortTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.sort-tab');
+    if (!btn) return;
+    const tab = btn.dataset.tab;
+    if (tab === 'all') {
+      els.sortBy.value = 'discount';
+      els.finalOnly.checked = false;
+      els.pennyOnly.checked = false;
+      els.bigTicketOnly.checked = false;
+    } else {
+      els.sortBy.value = tab;
+    }
+    syncActiveTab();
+    render();
+  });
+
+  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.bigTicketOnly, els.sortBy]) {
+    el.addEventListener('input', () => { syncActiveTab(); render(); });
+    el.addEventListener('change', () => { syncActiveTab(); render(); });
+  }
+  syncActiveTab();
 
   init();
 })();

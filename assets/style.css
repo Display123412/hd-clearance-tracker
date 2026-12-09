@@ -68,6 +68,16 @@ body {
 .budget-bar-fill.over { background: var(--danger); }
 .budget-note { font-size: .76rem; color: var(--muted); margin-top: .45rem; }
 
+/* ── Sort tabs ── */
+.sort-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.sort-tab {
+  font-size: .82rem; font-weight: 600; color: var(--navy);
+  background: var(--white); border: 1px solid var(--border); border-radius: 999px;
+  padding: .45rem 1rem; cursor: pointer; transition: var(--transition);
+}
+.sort-tab:hover { border-color: var(--accent); }
+.sort-tab.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
+
 .scan-blocked-banner {
   background: #fff4e5;
   border: 1px solid var(--danger);
@@ -172,9 +182,12 @@ body {
 .item-unit-pricing { font-size: .76rem; color: var(--text); }
 .item-unit-pricing .unit-coverage { color: var(--muted); }
 
+.item-sku { font-size: .72rem; color: var(--muted); }
 .item-store { font-size: .78rem; color: var(--text); margin-top: .1rem; }
 .item-store .dist { color: var(--muted); }
 .item-qty { font-size: .76rem; color: var(--muted); }
+.item-verified { font-size: .72rem; color: var(--success); }
+.item-verified.stale { color: var(--danger); font-weight: 600; }
 
 .item-link {
   margin-top: auto;
@@ -188,6 +201,13 @@ body {
 .item-link:hover { background: var(--blue); }
 
 .empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; font-size: .95rem; }
+
+/* ── Stale section ── */
+.stale-section { margin-top: 2rem; padding-top: 1.25rem; border-top: 2px dashed var(--border); }
+.stale-heading { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.stale-count { font-weight: 500; }
+.stale-note { font-size: .78rem; color: var(--muted); margin: .35rem 0 .9rem; }
+.stale-section .item-card { opacity: .7; }
 
 /* ── Coverage ── */
 .coverage { margin-top: 1.25rem; }
