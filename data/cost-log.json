@@ -32,6 +32,17 @@
       "job": "daily-scan",
       "costUsd": 0,
       "testMode": false
+    },
+    {
+      "date": "2026-12-09T18:56:21.476Z",
+      "job": "daily-scan",
+      "costUsd": 0,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": true
     }
   ]
 }
