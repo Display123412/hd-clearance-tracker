@@ -1,80 +1,46 @@
 name: Clearance Scan
 
-# Restructured 2026-12-09 after Home Depot's anti-bot protection blocked a
-# run: instead of one job hitting every local/Indiana store back to back,
-# each store now gets its OWN scheduled fire, spread across an overnight
-# window so Home Depot never sees more than one store's worth of traffic
-# from us in any given hour. Every cron entry below fires the SAME job;
-# `github.event.schedule` (an exact string match against the entries
-# here) tells the "Resolve store + job name" step which single store this
-# particular fire covers.
+# Restructured 2026-12-09 (second pass) after discovering the first
+# restructuring's 40 separate cron entries were unreliable: GitHub's
+# scheduler fired only 1 of 8 expected daily-scan slots on 2026-12-09,
+# 13h44m late. Too many cron entries on one workflow file is a known
+# cause of dropped/delayed schedule events. Down to 2 cron entries now;
+# each one fires a single job that loops through its own store list
+# itself (sleeping a real random 30-40 min between stores, inside the
+# job), instead of relying on GitHub to fire a separate event per store.
 #
-# Daily (Mon-Sat): the 8 local stores (within 40mi of Greenfield), one
-# per hour, midnight-7am Eastern, sitewide clearance only (so the last
-# one finishes comfortably before 8am). Sunday: the 24 Indiana stores
-# (sitewide only, same as daily) PLUS a once-a-week Big Ticket pass
-# (Lawn Mowers, Riding Lawn Mowers, Water Heaters, Flooring, Tile) for
-# the 8 local stores only -- 32 fires total, one every 15 min, same
-# midnight-8am Eastern window. Big Ticket was bundled into every single
-# run until 2026-12-09: that priced out to ~$30-45/month against a
-# $19/month Apify cap, so it's now sitewide-every-night (cheap) + Big
-# Ticket-once-a-week-locally (the expensive part, now rare). See
-# INCLUDE_SITEWIDE/INCLUDE_BIG_TICKET in scan-clearance.mjs. Every cron's
-# minute is offset off the hour/15-min mark (so this isn't literally on
-# the mark), and the "Overnight jitter" step below adds a genuine random
-# sleep on top of that each night.
+# Daily (Mon-Sat): one job loops the 8 local stores (within 40mi of
+# Greenfield), sitewide clearance only. Sunday: three jobs split the 24
+# Indiana stores (8 each, sitewide only) and run in PARALLEL -- each job
+# keeps the same one-at-a-time pacing internally, but with 3 jobs
+# running at once, Home Depot sees up to 3 stores' worth of traffic at
+# any given moment on Sundays (more than the daily night's always-one),
+# a necessary tradeoff to fit 24 stores under GitHub's 6-hour-per-job
+# ceiling without an unreasonable number of jobs. A 4th job then runs
+# the Big Ticket pass (Lawn Mowers, Riding Lawn Mowers, Water Heaters,
+# Flooring, Tile) for the local 8 only, once ALL THREE sitewide jobs have
+# finished. Big Ticket was bundled into every run until 2026-12-09: that
+# priced out to ~$30-45/month against a $19/month Apify cap, so it's
+# sitewide-every-night (cheap) + Big Ticket-once-a-week-locally (the
+# expensive part, now rare). See INCLUDE_SITEWIDE/INCLUDE_BIG_TICKET in
+# scan-clearance.mjs.
+#
+# Each store is scanned, committed AND pushed before the loop pauses for
+# the next one (see scripts/run-store-loop.sh) -- not batched to the end
+# -- so a job hitting its own timeout or Home Depot's block mid-loop only
+# ever risks losing the one store that was in flight, never the stores
+# already done that night. Every job also re-checks data/scan-status.json
+# before each store (see check-blocked-tonight.mjs): a block recorded by
+# ANY job tonight (this one or one of its siblings) stops the rest of
+# that job's loop too.
 #
 # GitHub Actions cron is always UTC and doesn't shift for daylight saving
 # -- these times are Eastern Standard (EST); they'll run an hour earlier
 # by the clock during EDT.
 "on":
   schedule:
-    # Daily, one store/hour, midnight-7am EST (05:00-12:00 UTC), Mon-Sat,
-    # sitewide only.
-    - cron: '7 5 * * 1-6'    # Greenfield (2026)
-    - cron: '13 6 * * 1-6'   # Post Road (2011)
-    - cron: '22 7 * * 1-6'   # Castleton (2018)
-    - cron: '34 8 * * 1-6'   # Southport (2012)
-    - cron: '41 9 * * 1-6'   # Carmel (2037)
-    - cron: '52 10 * * 1-6'  # Noblesville (2017)
-    - cron: '3 11 * * 1-6'   # Greenwood (2019)
-    - cron: '18 12 * * 1-6'  # Eagle Creek (2014)
-    # Sunday sitewide, all 24 Indiana stores, one every 15 min, midnight-
-    # 5:51am EST (05:06-10:51 UTC), nearest-to-Greenfield first.
-    - cron: '6 5 * * 0'      # Greenfield (2026) -- sitewide
-    - cron: '21 5 * * 0'     # Post Road (2011) -- sitewide
-    - cron: '36 5 * * 0'     # Castleton (2018) -- sitewide
-    - cron: '51 5 * * 0'     # Southport (2012) -- sitewide
-    - cron: '6 6 * * 0'      # Carmel (2037) -- sitewide
-    - cron: '21 6 * * 0'     # Noblesville (2017) -- sitewide
-    - cron: '36 6 * * 0'     # Greenwood (2019) -- sitewide
-    - cron: '51 6 * * 0'     # Eagle Creek (2014) -- sitewide
-    - cron: '6 7 * * 0'      # Seymour (2021) -- sitewide
-    - cron: '21 7 * * 0'     # Crawfordsville (8918) -- sitewide
-    - cron: '36 7 * * 0'     # Lafayette (2034) -- sitewide
-    - cron: '51 7 * * 0'     # Logansport (2023) -- sitewide
-    - cron: '6 8 * * 0'      # Ft Wayne (2009) -- sitewide
-    - cron: '21 8 * * 0'     # Clarksville (2002) -- sitewide
-    - cron: '36 8 * * 0'     # New Albany (2016) -- sitewide
-    - cron: '51 8 * * 0'     # Jasper (2025) -- sitewide
-    - cron: '6 9 * * 0'      # Auburn (2024) -- sitewide
-    - cron: '21 9 * * 0'     # Mishawaka (2033) -- sitewide
-    - cron: '36 9 * * 0'     # Valparaiso (2030) -- sitewide
-    - cron: '51 9 * * 0'     # Southlake (2001) -- sitewide
-    - cron: '6 10 * * 0'     # Schererville (1937) -- sitewide
-    - cron: '21 10 * * 0'    # Hammond (2036) -- sitewide
-    - cron: '36 10 * * 0'    # Evansville (2003) -- sitewide
-    - cron: '51 10 * * 0'    # West Evansville (2010) -- sitewide
-    # Sunday Big Ticket, local 8 stores only, continuing the same 15-min
-    # cadence, 6:06-7:51am EST (11:06-12:51 UTC).
-    - cron: '6 11 * * 0'     # Greenfield (2026) -- big ticket
-    - cron: '21 11 * * 0'    # Post Road (2011) -- big ticket
-    - cron: '36 11 * * 0'    # Castleton (2018) -- big ticket
-    - cron: '51 11 * * 0'    # Southport (2012) -- big ticket
-    - cron: '6 12 * * 0'     # Carmel (2037) -- big ticket
-    - cron: '21 12 * * 0'    # Noblesville (2017) -- big ticket
-    - cron: '36 12 * * 0'    # Greenwood (2019) -- big ticket
-    - cron: '51 12 * * 0'    # Eagle Creek (2014) -- big ticket
+    - cron: '7 5 * * 1-6'  # Mon-Sat ~midnight EST: loop the 8 local stores, sitewide only
+    - cron: '6 5 * * 0'    # Sunday ~midnight EST: loop all 24 Indiana stores (3 parallel groups), then Big Ticket locally
   workflow_dispatch:
     inputs:
       states:
@@ -129,12 +95,11 @@ permissions:
 
 # Shared across all 3 data-writing workflows (this one, Watchlist Check,
 # SKU Discovery) so two of them never race to push data/ at the same
-# time -- a concurrent push from another workflow was confirmed (Dec
-# 2026) to make this one's own "Commit updated data" step fail outright,
-# silently dropping a real, already-paid-for scan's results. With up to
-# 32 scheduled fires a night now instead of 1 (Sunday: 24 sitewide + 8
-# Big Ticket), this also naturally serializes them: a store's fire queues
-# behind the previous store's still-running job instead of overlapping it.
+# time. Applies per WORKFLOW RUN, not per job -- the 3 parallel Sunday
+# sitewide jobs below still run concurrently with each other (that's the
+# point), this only stops a second whole workflow run (e.g. a manual
+# dispatch, or watchlist-check.yml) from starting mid-scan and racing the
+# commit/push step.
 # cancel-in-progress: false -- queue behind the running one, don't kill a
 # scan that's already mid-run and has already spent real Apify money.
 concurrency:
@@ -142,32 +107,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  scan:
+  # Manual dispatch keeps the old single-run behavior exactly: one store,
+  # a radius of stores, or a full state, driven directly by the form
+  # inputs. The scheduled jobs below never run for this event.
+  manual-scan:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       # Gentleness rule: Home Depot only ever sees the spread-out,
       # one-store-at-a-time overnight schedule. A manual dispatch during
       # that same window would double up traffic right when the point is
-      # to go easy -- refuse it outright instead.
+      # to go easy -- refuse it outright instead. Widened to 05:00-17:00
+      # UTC: the Sunday chain (3 parallel sitewide jobs, up to 350 min
+      # each, THEN Big Ticket, up to another 350 min) can run that long
+      # in the worst case.
       - name: Block manual dispatch during the overnight scan window
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           hour=$(date -u +%H)
-          # 05:00-13:00 UTC = midnight-8am Eastern (EST) -- the whole
-          # overnight per-store window, both the daily and Sunday one.
-          if [ "$hour" -ge 5 ] && [ "$hour" -lt 13 ]; then
-            echo "::error::Manual dispatch blocked: it's currently within the overnight scan window (midnight-8am Eastern / 05:00-13:00 UTC), when Home Depot only gets the gentle, spread-out per-store scans. Try again after 8am Eastern (13:00 UTC)."
+          if [ "$hour" -ge 5 ] && [ "$hour" -lt 17 ]; then
+            echo "::error::Manual dispatch blocked: it's currently within the overnight scan window (05:00-17:00 UTC), when Home Depot only gets the gentle, spread-out per-store scans. Try again after 17:00 UTC."
             exit 1
           fi
-
-      # Real per-night randomness on top of each cron's own off-the-mark
-      # minute -- daily slots are 1h apart, Sunday slots are 15min apart,
-      # so this comfortably fits inside either gap without risking two
-      # stores' runs overlapping.
-      - name: Overnight jitter
-        if: ${{ github.event_name == 'schedule' }}
-        run: sleep $(( RANDOM % 180 ))
 
       - uses: actions/checkout@v4
 
@@ -182,94 +143,20 @@ jobs:
           STATES: ${{ github.event.inputs.states || 'IN' }}
         run: node scripts/build-stores.mjs
 
-      # Maps this fire's exact cron string to the one store it covers and
-      # which scan-status.json/cost-log.mjs job name it reports under.
-      # Manual dispatch doesn't match any case here -- store_id/radius
-      # inputs drive it directly in the next step instead.
-      - name: Resolve store + job name
-        id: resolve
-        run: |
-          case "${{ github.event.schedule }}" in
-            '7 5 * * 1-6')   echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '13 6 * * 1-6')  echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '22 7 * * 1-6')  echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '34 8 * * 1-6')  echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '41 9 * * 1-6')  echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '52 10 * * 1-6') echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '3 11 * * 1-6')  echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '18 12 * * 1-6') echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 5 * * 0')     echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 5 * * 0')    echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 5 * * 0')    echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 5 * * 0')    echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 6 * * 0')     echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 6 * * 0')    echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 6 * * 0')    echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 6 * * 0')    echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 7 * * 0')     echo "store_id=2021" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 7 * * 0')    echo "store_id=8918" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 7 * * 0')    echo "store_id=2034" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 7 * * 0')    echo "store_id=2023" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 8 * * 0')     echo "store_id=2009" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 8 * * 0')    echo "store_id=2002" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 8 * * 0')    echo "store_id=2016" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 8 * * 0')    echo "store_id=2025" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 9 * * 0')     echo "store_id=2024" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 9 * * 0')    echo "store_id=2033" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 9 * * 0')    echo "store_id=2030" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 9 * * 0')    echo "store_id=2001" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 10 * * 0')    echo "store_id=1937" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 10 * * 0')   echo "store_id=2036" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 10 * * 0')   echo "store_id=2003" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 10 * * 0')   echo "store_id=2010" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 11 * * 0')    echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 11 * * 0')   echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 11 * * 0')   echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 11 * * 0')   echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 12 * * 0')    echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '21 12 * * 0')   echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '36 12 * * 0')   echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            '51 12 * * 0')   echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
-            *) echo "store_id=" >> "$GITHUB_OUTPUT"; echo "job_name=" >> "$GITHUB_OUTPUT" ;;
-          esac
-
-      # Only meaningful for a scheduled (per-store) fire -- a manual
-      # dispatch always proceeds (it already can't land in the overnight
-      # window at all, per the guard above).
-      - name: Check whether tonight already hit the block
-        id: blockcheck
-        if: ${{ github.event_name == 'schedule' }}
-        env:
-          JOB_NAME: ${{ steps.resolve.outputs.job_name }}
-        run: node scripts/check-blocked-tonight.mjs
-
       - name: Run clearance scan
-        if: ${{ steps.blockcheck.outputs.skip != 'true' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           STATES: ${{ github.event.inputs.states || 'IN' }}
-          STORE_ID: ${{ github.event.inputs.store_id || steps.resolve.outputs.store_id || '' }}
-          SCAN_JOB_NAME: ${{ steps.resolve.outputs.job_name || '' }}
+          STORE_ID: ${{ github.event.inputs.store_id || '' }}
+          SCAN_JOB_NAME: manual-scan
           RADIUS_MILES: ${{ github.event.inputs.radius_miles || '40' }}
           TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
           TEST_STORE_COUNT: ${{ github.event.inputs.test_store_count || '5' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
-          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '1' }}
+          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '10' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
-          # big-ticket-scan (weekly, local 8, Sunday) runs ONLY the 5 Big
-          # Ticket categories, no sitewide call -- see scan-clearance.mjs.
-          # Every other fire (daily-scan, sunday-scan, manual dispatch)
-          # keeps the cheap sitewide-only default.
-          INCLUDE_SITEWIDE: ${{ steps.resolve.outputs.job_name != 'big-ticket-scan' }}
-          INCLUDE_BIG_TICKET: ${{ steps.resolve.outputs.job_name == 'big-ticket-scan' }}
-          # Expected cost: sitewide-only ~$0.015-0.02/store, big-ticket-only
-          # (5 categories) ~$0.07-0.08/store (see data/cost-log.json and
-          # the 2026-12-09 budget fix). These caps give ~5x headroom above
-          # that without the old multi-store caps' room for a 12x fallback
-          # blowup. A manual multi-store dispatch (no resolved store_id)
-          # stays uncapped by default, same as always.
-          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (steps.resolve.outputs.job_name == 'big-ticket-scan' && '0.35') || (steps.resolve.outputs.store_id != '' && '0.10') || '' }}
+          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || '' }}
         run: node scripts/scan-clearance.mjs
 
       - name: Commit updated data
@@ -296,3 +183,171 @@ jobs:
               exit 1
             fi
           fi
+
+  daily-scan:
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '7 5 * * 1-6' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Overnight jitter
+        run: sleep $(( RANDOM % 180 ))
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Scan the 8 local stores, one at a time
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: IN
+          RADIUS_MILES: '40'
+          TEST_MODE: 'false'
+          MAX_PRODUCTS_PER_SEARCH: '500'
+          MIN_DISCOUNT_PERCENT: '60'
+          STORE_BATCH_SIZE: '1'
+          ACTOR_TIMEOUT_SECS: '900'
+          SCAN_JOB_NAME: daily-scan
+          INCLUDE_SITEWIDE: 'true'
+          INCLUDE_BIG_TICKET: 'false'
+          SCAN_COST_CAP_USD: '0.10'
+          STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
+          MIN_PAUSE_MIN: '30'
+          MAX_PAUSE_MIN: '40'
+          SOFT_BUDGET_MIN: '270'
+        run: bash scripts/run-store-loop.sh
+
+  sunday-sitewide-1:
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '6 5 * * 0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Overnight jitter
+        run: sleep $(( RANDOM % 180 ))
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Scan Indiana stores (group 1 of 3), one at a time
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: IN
+          RADIUS_MILES: '40'
+          TEST_MODE: 'false'
+          MAX_PRODUCTS_PER_SEARCH: '500'
+          MIN_DISCOUNT_PERCENT: '60'
+          STORE_BATCH_SIZE: '1'
+          ACTOR_TIMEOUT_SECS: '900'
+          SCAN_JOB_NAME: sunday-scan
+          INCLUDE_SITEWIDE: 'true'
+          INCLUDE_BIG_TICKET: 'false'
+          SCAN_COST_CAP_USD: '0.10'
+          STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
+          MIN_PAUSE_MIN: '30'
+          MAX_PAUSE_MIN: '40'
+          SOFT_BUDGET_MIN: '270'
+        run: bash scripts/run-store-loop.sh
+
+  sunday-sitewide-2:
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '6 5 * * 0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Overnight jitter
+        run: sleep $(( RANDOM % 180 ))
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Scan Indiana stores (group 2 of 3), one at a time
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: IN
+          RADIUS_MILES: '40'
+          TEST_MODE: 'false'
+          MAX_PRODUCTS_PER_SEARCH: '500'
+          MIN_DISCOUNT_PERCENT: '60'
+          STORE_BATCH_SIZE: '1'
+          ACTOR_TIMEOUT_SECS: '900'
+          SCAN_JOB_NAME: sunday-scan
+          INCLUDE_SITEWIDE: 'true'
+          INCLUDE_BIG_TICKET: 'false'
+          SCAN_COST_CAP_USD: '0.10'
+          STORES: '2021 8918 2034 2023 2009 2002 2016 2025'
+          MIN_PAUSE_MIN: '30'
+          MAX_PAUSE_MIN: '40'
+          SOFT_BUDGET_MIN: '270'
+        run: bash scripts/run-store-loop.sh
+
+  sunday-sitewide-3:
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '6 5 * * 0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Overnight jitter
+        run: sleep $(( RANDOM % 180 ))
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Scan Indiana stores (group 3 of 3), one at a time
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: IN
+          RADIUS_MILES: '40'
+          TEST_MODE: 'false'
+          MAX_PRODUCTS_PER_SEARCH: '500'
+          MIN_DISCOUNT_PERCENT: '60'
+          STORE_BATCH_SIZE: '1'
+          ACTOR_TIMEOUT_SECS: '900'
+          SCAN_JOB_NAME: sunday-scan
+          INCLUDE_SITEWIDE: 'true'
+          INCLUDE_BIG_TICKET: 'false'
+          SCAN_COST_CAP_USD: '0.10'
+          STORES: '2024 2033 2030 2001 1937 2036 2003 2010'
+          MIN_PAUSE_MIN: '30'
+          MAX_PAUSE_MIN: '40'
+          SOFT_BUDGET_MIN: '270'
+        run: bash scripts/run-store-loop.sh
+
+  sunday-big-ticket:
+    needs: [sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3]
+    if: ${{ always() && github.event_name == 'schedule' && github.event.schedule == '6 5 * * 0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Scan the 8 local stores for Big Ticket categories, one at a time
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STATES: IN
+          RADIUS_MILES: '40'
+          TEST_MODE: 'false'
+          MAX_PRODUCTS_PER_SEARCH: '500'
+          MIN_DISCOUNT_PERCENT: '60'
+          STORE_BATCH_SIZE: '1'
+          ACTOR_TIMEOUT_SECS: '900'
+          SCAN_JOB_NAME: big-ticket-scan
+          INCLUDE_SITEWIDE: 'false'
+          INCLUDE_BIG_TICKET: 'true'
+          SCAN_COST_CAP_USD: '0.35'
+          STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
+          MIN_PAUSE_MIN: '30'
+          MAX_PAUSE_MIN: '40'
+          SOFT_BUDGET_MIN: '270'
+        run: bash scripts/run-store-loop.sh
