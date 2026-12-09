@@ -10,19 +10,27 @@ name: Clearance Scan
 # particular fire covers.
 #
 # Daily (Mon-Sat): the 8 local stores (within 40mi of Greenfield), one
-# per hour, midnight-7am Eastern (so the last one finishes comfortably
-# before 8am). Sunday: all 24 Indiana stores, one every 20 minutes,
-# midnight-7:46am Eastern (same 8-hour window, more stores). Every cron's
-# minute is offset a few minutes off the hour/20-min mark (so this isn't
-# literally on the hour), and the "Overnight jitter" step below adds a
-# genuine random sleep on top of that each night.
+# per hour, midnight-7am Eastern, sitewide clearance only (so the last
+# one finishes comfortably before 8am). Sunday: the 24 Indiana stores
+# (sitewide only, same as daily) PLUS a once-a-week Big Ticket pass
+# (Lawn Mowers, Riding Lawn Mowers, Water Heaters, Flooring, Tile) for
+# the 8 local stores only -- 32 fires total, one every 15 min, same
+# midnight-8am Eastern window. Big Ticket was bundled into every single
+# run until 2026-12-09: that priced out to ~$30-45/month against a
+# $19/month Apify cap, so it's now sitewide-every-night (cheap) + Big
+# Ticket-once-a-week-locally (the expensive part, now rare). See
+# INCLUDE_SITEWIDE/INCLUDE_BIG_TICKET in scan-clearance.mjs. Every cron's
+# minute is offset off the hour/15-min mark (so this isn't literally on
+# the mark), and the "Overnight jitter" step below adds a genuine random
+# sleep on top of that each night.
 #
 # GitHub Actions cron is always UTC and doesn't shift for daylight saving
 # -- these times are Eastern Standard (EST); they'll run an hour earlier
 # by the clock during EDT.
 "on":
   schedule:
-    # Daily, one store/hour, midnight-7am EST (05:00-12:00 UTC), Mon-Sat.
+    # Daily, one store/hour, midnight-7am EST (05:00-12:00 UTC), Mon-Sat,
+    # sitewide only.
     - cron: '7 5 * * 1-6'    # Greenfield (2026)
     - cron: '13 6 * * 1-6'   # Post Road (2011)
     - cron: '22 7 * * 1-6'   # Castleton (2018)
@@ -31,32 +39,42 @@ name: Clearance Scan
     - cron: '52 10 * * 1-6'  # Noblesville (2017)
     - cron: '3 11 * * 1-6'   # Greenwood (2019)
     - cron: '18 12 * * 1-6'  # Eagle Creek (2014)
-    # Sunday, all 24 Indiana stores, one every 20 min, midnight-7:46am EST
-    # (05:06-12:46 UTC), nearest-to-Greenfield first.
-    - cron: '6 5 * * 0'      # Greenfield (2026)
-    - cron: '26 5 * * 0'     # Post Road (2011)
-    - cron: '46 5 * * 0'     # Castleton (2018)
-    - cron: '6 6 * * 0'      # Southport (2012)
-    - cron: '26 6 * * 0'     # Carmel (2037)
-    - cron: '46 6 * * 0'     # Noblesville (2017)
-    - cron: '6 7 * * 0'      # Greenwood (2019)
-    - cron: '26 7 * * 0'     # Eagle Creek (2014)
-    - cron: '46 7 * * 0'     # Seymour (2021)
-    - cron: '6 8 * * 0'      # Crawfordsville (8918)
-    - cron: '26 8 * * 0'     # Lafayette (2034)
-    - cron: '46 8 * * 0'     # Logansport (2023)
-    - cron: '6 9 * * 0'      # Ft Wayne (2009)
-    - cron: '26 9 * * 0'     # Clarksville (2002)
-    - cron: '46 9 * * 0'     # New Albany (2016)
-    - cron: '6 10 * * 0'     # Jasper (2025)
-    - cron: '26 10 * * 0'    # Auburn (2024)
-    - cron: '46 10 * * 0'    # Mishawaka (2033)
-    - cron: '6 11 * * 0'     # Valparaiso (2030)
-    - cron: '26 11 * * 0'    # Southlake (2001)
-    - cron: '46 11 * * 0'    # Schererville (1937)
-    - cron: '6 12 * * 0'     # Hammond (2036)
-    - cron: '26 12 * * 0'    # Evansville (2003)
-    - cron: '46 12 * * 0'    # West Evansville (2010)
+    # Sunday sitewide, all 24 Indiana stores, one every 15 min, midnight-
+    # 5:51am EST (05:06-10:51 UTC), nearest-to-Greenfield first.
+    - cron: '6 5 * * 0'      # Greenfield (2026) -- sitewide
+    - cron: '21 5 * * 0'     # Post Road (2011) -- sitewide
+    - cron: '36 5 * * 0'     # Castleton (2018) -- sitewide
+    - cron: '51 5 * * 0'     # Southport (2012) -- sitewide
+    - cron: '6 6 * * 0'      # Carmel (2037) -- sitewide
+    - cron: '21 6 * * 0'     # Noblesville (2017) -- sitewide
+    - cron: '36 6 * * 0'     # Greenwood (2019) -- sitewide
+    - cron: '51 6 * * 0'     # Eagle Creek (2014) -- sitewide
+    - cron: '6 7 * * 0'      # Seymour (2021) -- sitewide
+    - cron: '21 7 * * 0'     # Crawfordsville (8918) -- sitewide
+    - cron: '36 7 * * 0'     # Lafayette (2034) -- sitewide
+    - cron: '51 7 * * 0'     # Logansport (2023) -- sitewide
+    - cron: '6 8 * * 0'      # Ft Wayne (2009) -- sitewide
+    - cron: '21 8 * * 0'     # Clarksville (2002) -- sitewide
+    - cron: '36 8 * * 0'     # New Albany (2016) -- sitewide
+    - cron: '51 8 * * 0'     # Jasper (2025) -- sitewide
+    - cron: '6 9 * * 0'      # Auburn (2024) -- sitewide
+    - cron: '21 9 * * 0'     # Mishawaka (2033) -- sitewide
+    - cron: '36 9 * * 0'     # Valparaiso (2030) -- sitewide
+    - cron: '51 9 * * 0'     # Southlake (2001) -- sitewide
+    - cron: '6 10 * * 0'     # Schererville (1937) -- sitewide
+    - cron: '21 10 * * 0'    # Hammond (2036) -- sitewide
+    - cron: '36 10 * * 0'    # Evansville (2003) -- sitewide
+    - cron: '51 10 * * 0'    # West Evansville (2010) -- sitewide
+    # Sunday Big Ticket, local 8 stores only, continuing the same 15-min
+    # cadence, 6:06-7:51am EST (11:06-12:51 UTC).
+    - cron: '6 11 * * 0'     # Greenfield (2026) -- big ticket
+    - cron: '21 11 * * 0'    # Post Road (2011) -- big ticket
+    - cron: '36 11 * * 0'    # Castleton (2018) -- big ticket
+    - cron: '51 11 * * 0'    # Southport (2012) -- big ticket
+    - cron: '6 12 * * 0'     # Carmel (2037) -- big ticket
+    - cron: '21 12 * * 0'    # Noblesville (2017) -- big ticket
+    - cron: '36 12 * * 0'    # Greenwood (2019) -- big ticket
+    - cron: '51 12 * * 0'    # Eagle Creek (2014) -- big ticket
   workflow_dispatch:
     inputs:
       states:
@@ -113,10 +131,10 @@ permissions:
 # SKU Discovery) so two of them never race to push data/ at the same
 # time -- a concurrent push from another workflow was confirmed (Dec
 # 2026) to make this one's own "Commit updated data" step fail outright,
-# silently dropping a real, already-paid-for scan's results. With 32
-# scheduled fires a night now instead of 1, this also naturally serializes
-# them: a store's fire queues behind the previous store's still-running
-# job instead of overlapping it.
+# silently dropping a real, already-paid-for scan's results. With up to
+# 32 scheduled fires a night now instead of 1 (Sunday: 24 sitewide + 8
+# Big Ticket), this also naturally serializes them: a store's fire queues
+# behind the previous store's still-running job instead of overlapping it.
 # cancel-in-progress: false -- queue behind the running one, don't kill a
 # scan that's already mid-run and has already spent real Apify money.
 concurrency:
@@ -144,7 +162,7 @@ jobs:
           fi
 
       # Real per-night randomness on top of each cron's own off-the-mark
-      # minute -- daily slots are 1h apart, Sunday slots are 20min apart,
+      # minute -- daily slots are 1h apart, Sunday slots are 15min apart,
       # so this comfortably fits inside either gap without risking two
       # stores' runs overlapping.
       - name: Overnight jitter
@@ -181,29 +199,37 @@ jobs:
             '3 11 * * 1-6')  echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
             '18 12 * * 1-6') echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
             '6 5 * * 0')     echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 5 * * 0')    echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 5 * * 0')    echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 6 * * 0')     echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 6 * * 0')    echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 6 * * 0')    echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 7 * * 0')     echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 7 * * 0')    echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 7 * * 0')    echo "store_id=2021" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 8 * * 0')     echo "store_id=8918" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 8 * * 0')    echo "store_id=2034" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 8 * * 0')    echo "store_id=2023" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 9 * * 0')     echo "store_id=2009" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 9 * * 0')    echo "store_id=2002" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 9 * * 0')    echo "store_id=2016" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 10 * * 0')    echo "store_id=2025" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 10 * * 0')   echo "store_id=2024" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 10 * * 0')   echo "store_id=2033" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 11 * * 0')    echo "store_id=2030" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 11 * * 0')   echo "store_id=2001" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 11 * * 0')   echo "store_id=1937" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '6 12 * * 0')    echo "store_id=2036" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '26 12 * * 0')   echo "store_id=2003" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
-            '46 12 * * 0')   echo "store_id=2010" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 5 * * 0')    echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 5 * * 0')    echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 5 * * 0')    echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 6 * * 0')     echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 6 * * 0')    echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 6 * * 0')    echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 6 * * 0')    echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 7 * * 0')     echo "store_id=2021" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 7 * * 0')    echo "store_id=8918" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 7 * * 0')    echo "store_id=2034" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 7 * * 0')    echo "store_id=2023" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 8 * * 0')     echo "store_id=2009" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 8 * * 0')    echo "store_id=2002" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 8 * * 0')    echo "store_id=2016" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 8 * * 0')    echo "store_id=2025" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 9 * * 0')     echo "store_id=2024" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 9 * * 0')    echo "store_id=2033" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 9 * * 0')    echo "store_id=2030" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 9 * * 0')    echo "store_id=2001" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 10 * * 0')    echo "store_id=1937" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 10 * * 0')   echo "store_id=2036" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 10 * * 0')   echo "store_id=2003" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 10 * * 0')   echo "store_id=2010" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 11 * * 0')    echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 11 * * 0')   echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 11 * * 0')   echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 11 * * 0')   echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 12 * * 0')    echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '21 12 * * 0')   echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '36 12 * * 0')   echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
+            '51 12 * * 0')   echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=big-ticket-scan" >> "$GITHUB_OUTPUT" ;;
             *) echo "store_id=" >> "$GITHUB_OUTPUT"; echo "job_name=" >> "$GITHUB_OUTPUT" ;;
           esac
 
@@ -231,10 +257,19 @@ jobs:
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
           STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '1' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
-          # A single store's expected cost is ~$0.12-0.17 (see
-          # data/cost-log.json) -- $0.25 gives headroom above that without
-          # the old multi-store caps' room for a 12x fallback blowup.
-          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (steps.resolve.outputs.store_id != '' && '0.25') || '' }}
+          # big-ticket-scan (weekly, local 8, Sunday) runs ONLY the 5 Big
+          # Ticket categories, no sitewide call -- see scan-clearance.mjs.
+          # Every other fire (daily-scan, sunday-scan, manual dispatch)
+          # keeps the cheap sitewide-only default.
+          INCLUDE_SITEWIDE: ${{ steps.resolve.outputs.job_name != 'big-ticket-scan' }}
+          INCLUDE_BIG_TICKET: ${{ steps.resolve.outputs.job_name == 'big-ticket-scan' }}
+          # Expected cost: sitewide-only ~$0.015-0.02/store, big-ticket-only
+          # (5 categories) ~$0.07-0.08/store (see data/cost-log.json and
+          # the 2026-12-09 budget fix). These caps give ~5x headroom above
+          # that without the old multi-store caps' room for a 12x fallback
+          # blowup. A manual multi-store dispatch (no resolved store_id)
+          # stays uncapped by default, same as always.
+          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (steps.resolve.outputs.job_name == 'big-ticket-scan' && '0.35') || (steps.resolve.outputs.store_id != '' && '0.10') || '' }}
         run: node scripts/scan-clearance.mjs
 
       - name: Commit updated data

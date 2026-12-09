@@ -251,6 +251,7 @@
   const JOB_LABELS = {
     'daily-scan': 'Daily local',
     'sunday-scan': 'Sunday all-Indiana',
+    'big-ticket-scan': 'Big Ticket (weekly)',
     'watchlist-check': 'Watchlist check',
     discovery: 'Discovery',
   };

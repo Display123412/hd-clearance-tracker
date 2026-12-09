@@ -38,14 +38,24 @@ const STORE_ID = (process.env.STORE_ID || '').trim();
 const SCAN_JOB_NAME = (process.env.SCAN_JOB_NAME || '').trim() || null;
 
 // "Big Ticket" pass: Lawn Mowers, Riding Lawn Mowers, Water Heaters,
-// Flooring, Tile -- a separate, narrower set of category URLs run every
-// batch alongside the sitewide call, kept at a lower bar than the main
-// scan since these are expensive-enough items that 30%+ off is still
-// worth a trip for. Rows
-// from this pass are tagged isBigTicket:true (see runOneCall callers
-// below) so the discount filter applies this threshold instead of
-// MIN_DISCOUNT_PERCENT, regardless of what department they land in.
+// Flooring, Tile -- a separate, narrower set of category URLs, kept at a
+// lower bar than the main scan since these are expensive-enough items
+// that 30%+ off is still worth a trip for. Rows from this pass are
+// tagged isBigTicket:true (see runOneCall callers below) so the discount
+// filter applies this threshold instead of MIN_DISCOUNT_PERCENT,
+// regardless of what department they land in.
 const MIN_DISCOUNT_PERCENT_BIG_TICKET = Number(process.env.MIN_DISCOUNT_PERCENT_BIG_TICKET || 30);
+
+// Added 2026-12-09: running the sitewide call AND all 5 Big Ticket
+// category calls for every single store, every night, priced out to
+// ~$30-45/month -- way over the $19/month Apify cap. Split them so each
+// runs on its own cadence instead: sitewide every night (cheap, ~$0.015/
+// store), Big Ticket once a week on Sunday for the local 8 stores only
+// (set by the workflow's job_name, see scan.yml). Independent flags (not
+// derived from one "mode" value) so a manual dispatch can still default
+// to the old sitewide-only single-store test behavior.
+const INCLUDE_SITEWIDE = String(process.env.INCLUDE_SITEWIDE ?? 'true').toLowerCase() !== 'false';
+const INCLUDE_BIG_TICKET = String(process.env.INCLUDE_BIG_TICKET || 'false').toLowerCase() === 'true';
 
 // Default scan radius is 40 miles from Greenfield, IN 46140. Scanning every
 // store in a state is a deliberate manual choice, not the default: set
@@ -119,9 +129,12 @@ async function main() {
   const maxProductsPerSearch = TEST_MODE ? Math.min(MAX_PRODUCTS_PER_SEARCH, 744) : MAX_PRODUCTS_PER_SEARCH;
 
   console.log(
-    `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'} — sitewide In-Store Clearance URL (all departments at once), ` +
-      `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby, ` +
-      `${BIG_TICKET_CATEGORIES.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off) every batch, ` +
+    `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'}` +
+      `${INCLUDE_SITEWIDE ? ' — sitewide In-Store Clearance URL (all departments at once), ' +
+        `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby` : ' — sitewide call SKIPPED (big-ticket-only run)'}, ` +
+      `${INCLUDE_BIG_TICKET
+        ? `${BIG_TICKET_CATEGORIES.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off)`
+        : 'Big Ticket categories SKIPPED'}, ` +
       `${testStores.length} store(s)${STORE_ID ? ` (STORE_ID=${STORE_ID})` : ''}, storeBatchSize=${STORE_BATCH_SIZE}, ` +
       `actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, maxProductsPerSearch=${maxProductsPerSearch}, ` +
       `minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${STORE_ID ? 'n/a' : RADIUS_MILES ?? 'all'}`
@@ -217,62 +230,106 @@ async function main() {
       }
       const batchStores = storeChunks[b];
       for (const s of batchStores) attemptedStoreIds.add(String(s.storeId));
-      console.log(
-        `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
-          `(${batchStores.length} store(s)) ==`
-      );
-      let primary;
-      try {
-        primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores);
-      } catch (err) {
-        if (err.isHomeDepotBlock) {
-          homeDepotBlocked = true;
-          homeDepotBlockMessage = err.message;
-          console.error(`  BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further batches.`);
-          break outer;
-        }
-        console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
-        continue;
-      }
-      // department is backfilled/bucketed after the whole scan (see
-      // backfillDepartments below) -- there's no single category name to
-      // fall back to here when the whole site was searched in one call.
-      allRows.push(...primary.rows);
 
-      // Safety net: if this batch's sitewide call came back at/near the
-      // actor's per-call cap, some products for this store batch may have
-      // been cut off. Re-scan the same stores department-by-department
-      // (each department's own result count is far smaller) so nothing
-      // gets silently dropped -- unless the cost cap is already exhausted,
-      // in which case the 14-call fallback is exactly what it protects
-      // against.
-      if (primary.rows.length >= maxProductsPerSearch) {
-        for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
-        if (actualCostUsd >= SCAN_COST_CAP_USD) {
-          stoppedOnCostCap = true;
-          console.warn(
-            `  ** Sitewide call hit the ${maxProductsPerSearch} cap, but cost cap $${SCAN_COST_CAP_USD.toFixed(2)} ` +
-              `is already reached -- skipping the per-department fallback for this batch. **`
-          );
-          break outer;
-        }
-        console.warn(
-          `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
-            `falling back to a per-department scan for this store batch. **`
+      if (INCLUDE_SITEWIDE) {
+        console.log(
+          `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
+            `(${batchStores.length} store(s)) ==`
         );
-        for (const category of CLEARANCE_CATEGORIES) {
+        let primary;
+        try {
+          primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores);
+        } catch (err) {
+          if (err.isHomeDepotBlock) {
+            homeDepotBlocked = true;
+            homeDepotBlockMessage = err.message;
+            console.error(`  BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further batches.`);
+            break outer;
+          }
+          console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
+          continue;
+        }
+        // department is backfilled/bucketed after the whole scan (see
+        // backfillDepartments below) -- there's no single category name to
+        // fall back to here when the whole site was searched in one call.
+        allRows.push(...primary.rows);
+
+        // Safety net: if this batch's sitewide call came back at/near the
+        // actor's per-call cap, some products for this store batch may have
+        // been cut off. Re-scan the same stores department-by-department
+        // (each department's own result count is far smaller) so nothing
+        // gets silently dropped -- unless the cost cap is already exhausted,
+        // in which case the 14-call fallback is exactly what it protects
+        // against.
+        if (primary.rows.length >= maxProductsPerSearch) {
+          for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
           if (actualCostUsd >= SCAN_COST_CAP_USD) {
             stoppedOnCostCap = true;
             console.warn(
-              `  ** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached mid-fallback (spent ${formatUsd(actualCostUsd)}) -- ` +
-                `stopping before department "${category.department}". **`
+              `  ** Sitewide call hit the ${maxProductsPerSearch} cap, but cost cap $${SCAN_COST_CAP_USD.toFixed(2)} ` +
+                `is already reached -- skipping the per-department fallback for this batch. **`
             );
             break outer;
           }
-          console.log(`  -- fallback: ${category.department} --`);
-          let dep;
+          console.warn(
+            `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
+              `falling back to a per-department scan for this store batch. **`
+          );
+          for (const category of CLEARANCE_CATEGORIES) {
+            if (actualCostUsd >= SCAN_COST_CAP_USD) {
+              stoppedOnCostCap = true;
+              console.warn(
+                `  ** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached mid-fallback (spent ${formatUsd(actualCostUsd)}) -- ` +
+                  `stopping before department "${category.department}". **`
+              );
+              break outer;
+            }
+            console.log(`  -- fallback: ${category.department} --`);
+            let dep;
+            try {
+              dep = await runOneCall(category.url, batchStores);
+            } catch (err) {
+              if (err.isHomeDepotBlock) {
+                homeDepotBlocked = true;
+                homeDepotBlockMessage = err.message;
+                console.error(`    BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further categories.`);
+                break outer;
+              }
+              console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this department`);
+              continue;
+            }
+            if (dep.rows.length >= maxProductsPerSearch) {
+              console.warn(
+                `  ** ${category.department} ALSO hit the ${maxProductsPerSearch} cap for this store batch -- ` +
+                  `it needs subcategory-level URLs to avoid missing items, which aren't auto-discoverable here. ` +
+                  `Flagging for manual follow-up. **`
+              );
+            }
+            allRows.push(...dep.rows.map((row) => ({ ...row, department: row.department || category.department })));
+          }
+        }
+      }
+
+      // Big Ticket pass: independent of whether the sitewide call above hit
+      // its cap, since these are separate, narrow category URLs, not a
+      // fallback for it. Only runs when INCLUDE_BIG_TICKET is set (the
+      // weekly Sunday big-ticket-scan job for the 8 local stores) -- see
+      // its definition above for why this isn't bundled into every run
+      // anymore.
+      if (INCLUDE_BIG_TICKET) {
+        for (const category of BIG_TICKET_CATEGORIES) {
+          if (actualCostUsd >= SCAN_COST_CAP_USD) {
+            stoppedOnCostCap = true;
+            console.warn(
+              `  ** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached (spent ${formatUsd(actualCostUsd)}) -- ` +
+                `stopping before Big Ticket category "${category.department}". **`
+            );
+            break outer;
+          }
+          console.log(`  -- big ticket: ${category.department} --`);
+          let bt;
           try {
-            dep = await runOneCall(category.url, batchStores);
+            bt = await runOneCall(category.url, batchStores);
           } catch (err) {
             if (err.isHomeDepotBlock) {
               homeDepotBlocked = true;
@@ -280,50 +337,13 @@ async function main() {
               console.error(`    BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further categories.`);
               break outer;
             }
-            console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this department`);
+            console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this category`);
             continue;
           }
-          if (dep.rows.length >= maxProductsPerSearch) {
-            console.warn(
-              `  ** ${category.department} ALSO hit the ${maxProductsPerSearch} cap for this store batch -- ` +
-                `it needs subcategory-level URLs to avoid missing items, which aren't auto-discoverable here. ` +
-                `Flagging for manual follow-up. **`
-            );
-          }
-          allRows.push(...dep.rows.map((row) => ({ ...row, department: row.department || category.department })));
-        }
-      }
-
-      // Big Ticket pass: independent of whether the sitewide call above
-      // hit its cap, since these are separate, narrow category URLs, not
-      // a fallback for it. Runs every batch (daily local AND the Sunday
-      // all-Indiana scan both include it, same as the sitewide call).
-      for (const category of BIG_TICKET_CATEGORIES) {
-        if (actualCostUsd >= SCAN_COST_CAP_USD) {
-          stoppedOnCostCap = true;
-          console.warn(
-            `  ** Cost cap $${SCAN_COST_CAP_USD.toFixed(2)} reached (spent ${formatUsd(actualCostUsd)}) -- ` +
-              `stopping before Big Ticket category "${category.department}". **`
+          allRows.push(
+            ...bt.rows.map((row) => ({ ...row, department: row.department || category.department, isBigTicket: true }))
           );
-          break outer;
         }
-        console.log(`  -- big ticket: ${category.department} --`);
-        let bt;
-        try {
-          bt = await runOneCall(category.url, batchStores);
-        } catch (err) {
-          if (err.isHomeDepotBlock) {
-            homeDepotBlocked = true;
-            homeDepotBlockMessage = err.message;
-            console.error(`    BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further categories.`);
-            break outer;
-          }
-          console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this category`);
-          continue;
-        }
-        allRows.push(
-          ...bt.rows.map((row) => ({ ...row, department: row.department || category.department, isBigTicket: true }))
-        );
       }
     }
   }
@@ -463,9 +483,15 @@ async function main() {
   // because they weren't checked.
   const STALE_MISS_THRESHOLD = Number(process.env.STALE_MISS_THRESHOLD || 2);
   // A blocked run never got a real look at any store it "attempted" --
-  // don't let it count as a miss toward staleness.
+  // don't let it count as a miss toward staleness. Same for a
+  // Big-Ticket-only run (INCLUDE_SITEWIDE false): it only ever fetches 5
+  // narrow categories, not a store's full clearance listing, so it must
+  // never be allowed to age out that store's non-Big-Ticket items as
+  // "missing" -- they were simply never checked by this run.
   const prune =
-    TEST_MODE || homeDepotBlocked ? null : { coveredStoreIds: attemptedStoreIds, staleMissThreshold: STALE_MISS_THRESHOLD };
+    TEST_MODE || homeDepotBlocked || !INCLUDE_SITEWIDE
+      ? null
+      : { coveredStoreIds: attemptedStoreIds, staleMissThreshold: STALE_MISS_THRESHOLD };
 
   const { items, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned } = await mergeClearance({
     newRows: enriched,
