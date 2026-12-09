@@ -62,6 +62,7 @@ async function main() {
     zipCode: ZIP_CODE,
     maxStores: localStores.length,
     onlyChanges: false,
+    maxConcurrency: 1,
     monitorName,
   });
 

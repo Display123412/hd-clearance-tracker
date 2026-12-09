@@ -75,7 +75,7 @@ async function main() {
         onlyClearance: true,
         minDiscountPercent: MIN_DISCOUNT_PERCENT,
         onlyChanges: false,
-        maxConcurrency: 5,
+        maxConcurrency: 1,
         timeoutSecs: 900,
       },
       { retries: 2 }

@@ -99,6 +99,7 @@ async function main() {
         zipCode,
         maxStores: 1,
         onlyChanges: false,
+        maxConcurrency: 1,
         monitorName,
       },
       { retries: 1 } // no automatic retry -- a block on any call should surface immediately, not spend a second attempt on the same block

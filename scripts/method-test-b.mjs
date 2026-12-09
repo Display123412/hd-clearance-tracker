@@ -109,6 +109,7 @@ async function main() {
       zipCode: GREENFIELD_ZIP,
       maxStores: 1,
       onlyChanges: false,
+      maxConcurrency: 1,
       timeoutSecs: 900,
     },
     { retries: 2 }

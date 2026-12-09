@@ -164,7 +164,7 @@ async function main() {
           maxProductsPerSearch: MAX_PRODUCTS_PER_SEARCH,
           onlyClearance: false,
           onlyChanges: false,
-          maxConcurrency: 5,
+          maxConcurrency: 1,
           timeoutSecs: ACTOR_TIMEOUT_SECS,
         },
         { retries: 2 }

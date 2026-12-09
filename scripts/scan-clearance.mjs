@@ -23,6 +23,20 @@ const STORES_FILE = path.join(DATA_DIR, 'stores.json');
 const TEST_MODE = String(process.env.TEST_MODE || '').toLowerCase() === 'true';
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
 
+// Single-store mode (added 2026-12-09, after a block triggered by the
+// full multi-store batched runs): the overnight schedule now fires one
+// store at a time, spread across hours instead of one job hitting every
+// store back to back. When set, this bypasses STATES/RADIUS_MILES
+// entirely -- find exactly that one store in data/stores.json and scan
+// nothing else, regardless of what those are set to.
+const STORE_ID = (process.env.STORE_ID || '').trim();
+
+// Explicit job name for scan-status.json/cost-log.mjs, set by the
+// workflow based on which cron fired. Falls back to the old
+// RADIUS_MILES-based inference below for an ad-hoc manual dispatch that
+// doesn't set it.
+const SCAN_JOB_NAME = (process.env.SCAN_JOB_NAME || '').trim() || null;
+
 // "Big Ticket" pass: Lawn Mowers, Riding Lawn Mowers, Water Heaters,
 // Flooring, Tile -- a separate, narrower set of category URLs run every
 // batch alongside the sitewide call, kept at a lower bar than the main
@@ -81,17 +95,24 @@ async function main() {
     throw new Error('data/stores.json is missing or empty — run build-stores.mjs first.');
   }
 
-  const { known: requestedStates } = parseStatesArg(process.env.STATES);
-  let stores = storesPayload.stores.filter((s) => requestedStates.includes(s.state));
-  if (RADIUS_MILES != null) {
-    stores = stores.filter(
-      (s) => s.distanceFromGreenfieldMiles != null && s.distanceFromGreenfieldMiles <= RADIUS_MILES
-    );
-  }
-  stores.sort((a, b) => (a.distanceFromGreenfieldMiles ?? Infinity) - (b.distanceFromGreenfieldMiles ?? Infinity));
-
-  if (!stores.length) {
-    throw new Error('No stores matched the requested states/radius — nothing to scan.');
+  let stores;
+  if (STORE_ID) {
+    stores = storesPayload.stores.filter((s) => String(s.storeId) === STORE_ID);
+    if (!stores.length) {
+      throw new Error(`STORE_ID=${STORE_ID} not found in data/stores.json — nothing to scan.`);
+    }
+  } else {
+    const { known: requestedStates } = parseStatesArg(process.env.STATES);
+    stores = storesPayload.stores.filter((s) => requestedStates.includes(s.state));
+    if (RADIUS_MILES != null) {
+      stores = stores.filter(
+        (s) => s.distanceFromGreenfieldMiles != null && s.distanceFromGreenfieldMiles <= RADIUS_MILES
+      );
+    }
+    stores.sort((a, b) => (a.distanceFromGreenfieldMiles ?? Infinity) - (b.distanceFromGreenfieldMiles ?? Infinity));
+    if (!stores.length) {
+      throw new Error('No stores matched the requested states/radius — nothing to scan.');
+    }
   }
 
   const testStores = TEST_MODE ? stores.slice(0, TEST_STORE_COUNT) : stores;
@@ -101,8 +122,9 @@ async function main() {
     `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'} — sitewide In-Store Clearance URL (all departments at once), ` +
       `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby, ` +
       `${BIG_TICKET_CATEGORIES.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off) every batch, ` +
-      `${testStores.length} store(s), storeBatchSize=${STORE_BATCH_SIZE}, actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, ` +
-      `maxProductsPerSearch=${maxProductsPerSearch}, minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${RADIUS_MILES ?? 'all'}`
+      `${testStores.length} store(s)${STORE_ID ? ` (STORE_ID=${STORE_ID})` : ''}, storeBatchSize=${STORE_BATCH_SIZE}, ` +
+      `actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, maxProductsPerSearch=${maxProductsPerSearch}, ` +
+      `minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${STORE_ID ? 'n/a' : RADIUS_MILES ?? 'all'}`
   );
 
   // Group stores by state so the console log / history file can label each
@@ -163,7 +185,7 @@ async function main() {
         maxProductsPerSearch,
         onlyClearance: false,
         onlyChanges: false,
-        maxConcurrency: 5,
+        maxConcurrency: 1,
         timeoutSecs: ACTOR_TIMEOUT_SECS,
       },
       { retries: 2 } // explicit per-batch timeout is intentional now, not a transient hiccup -- don't triple it
@@ -533,11 +555,10 @@ async function main() {
     );
   }
 
-  // RADIUS_MILES is null only for the Sunday all-Indiana scope (radius_miles:
-  // "all") -- see its definition above. Logged even for TEST_MODE runs: a
-  // test dispatch still charges the real Apify account, so it still counts
-  // against the real monthly budget the dashboard's Budget card tracks.
-  const jobName = RADIUS_MILES == null ? 'sunday-scan' : 'daily-scan';
+  // Logged even for TEST_MODE runs: a test dispatch still charges the real
+  // Apify account, so it still counts against the real monthly budget the
+  // dashboard's Budget card tracks.
+  const jobName = SCAN_JOB_NAME || (RADIUS_MILES == null ? 'sunday-scan' : 'daily-scan');
   await appendCost(jobName, actualCostKnown ? actualCostUsd : null, {
     testMode: TEST_MODE,
     storeBatchSize: STORE_BATCH_SIZE,

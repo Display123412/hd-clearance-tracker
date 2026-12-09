@@ -1,41 +1,74 @@
 name: Clearance Scan
 
+# Restructured 2026-12-09 after Home Depot's anti-bot protection blocked a
+# run: instead of one job hitting every local/Indiana store back to back,
+# each store now gets its OWN scheduled fire, spread across an overnight
+# window so Home Depot never sees more than one store's worth of traffic
+# from us in any given hour. Every cron entry below fires the SAME job;
+# `github.event.schedule` (an exact string match against the entries
+# here) tells the "Resolve store + job name" step which single store this
+# particular fire covers.
+#
+# Daily (Mon-Sat): the 8 local stores (within 40mi of Greenfield), one
+# per hour, midnight-7am Eastern (so the last one finishes comfortably
+# before 8am). Sunday: all 24 Indiana stores, one every 20 minutes,
+# midnight-7:46am Eastern (same 8-hour window, more stores). Every cron's
+# minute is offset a few minutes off the hour/20-min mark (so this isn't
+# literally on the hour), and the "Overnight jitter" step below adds a
+# genuine random sleep on top of that each night.
+#
+# GitHub Actions cron is always UTC and doesn't shift for daylight saving
+# -- these times are Eastern Standard (EST); they'll run an hour earlier
+# by the clock during EDT.
 "on":
   schedule:
-    # Daily, 6am Eastern. GitHub Actions cron is always UTC and doesn't
-    # shift for daylight saving, so this runs 6am EST / 7am EDT.
-    # Mon-Sat: the default local scope (8 stores within 40mi of
-    # Greenfield), cheap enough (~$0.09, under 3 min) to run every day --
-    # hard-capped at $0.50/run (SCAN_COST_CAP_USD below) in case a
-    # department-fallback day runs unusually expensive.
-    - cron: '0 11 * * 1-6'
-    # STORE_BATCH_SIZE is currently a one-shot test on this cron (set to
-    # '1' below, instead of the usual '10') to see whether scanning one
-    # store per actor call avoids the 500-row fallback trigger entirely
-    # (the fallback costs ~12x a clean batched call). The "Evaluate
-    # store-batch-size test" step below checks this run's own result --
-    # blocked, cost-capped or not actually cheaper than the prior $1.015
-    # batched baseline reverts the default back to '10'; genuinely cheaper
-    # and complete keeps it at '1' -- and edits this file accordingly, so
-    # this comment (and the test override two lines below) may already be
-    # stale by the time you read this; the env var line is the live truth.
-    #
-    # Sunday: all 24 Indiana stores (radius_miles: all), once a week --
-    # the "Run clearance scan" step below picks the scope based on which
-    # of these two cron strings triggered the run. Also capped at
-    # $1.00/run (SCAN_COST_CAP_USD below) -- the sitewide call has shown
-    # it can hit its result cap and fall back to a much pricier
-    # per-department sweep even at small scale, and this run now also
-    # includes the Big Ticket category pass (see categories.mjs).
-    - cron: '0 11 * * 0'
+    # Daily, one store/hour, midnight-7am EST (05:00-12:00 UTC), Mon-Sat.
+    - cron: '7 5 * * 1-6'    # Greenfield (2026)
+    - cron: '13 6 * * 1-6'   # Post Road (2011)
+    - cron: '22 7 * * 1-6'   # Castleton (2018)
+    - cron: '34 8 * * 1-6'   # Southport (2012)
+    - cron: '41 9 * * 1-6'   # Carmel (2037)
+    - cron: '52 10 * * 1-6'  # Noblesville (2017)
+    - cron: '3 11 * * 1-6'   # Greenwood (2019)
+    - cron: '18 12 * * 1-6'  # Eagle Creek (2014)
+    # Sunday, all 24 Indiana stores, one every 20 min, midnight-7:46am EST
+    # (05:06-12:46 UTC), nearest-to-Greenfield first.
+    - cron: '6 5 * * 0'      # Greenfield (2026)
+    - cron: '26 5 * * 0'     # Post Road (2011)
+    - cron: '46 5 * * 0'     # Castleton (2018)
+    - cron: '6 6 * * 0'      # Southport (2012)
+    - cron: '26 6 * * 0'     # Carmel (2037)
+    - cron: '46 6 * * 0'     # Noblesville (2017)
+    - cron: '6 7 * * 0'      # Greenwood (2019)
+    - cron: '26 7 * * 0'     # Eagle Creek (2014)
+    - cron: '46 7 * * 0'     # Seymour (2021)
+    - cron: '6 8 * * 0'      # Crawfordsville (8918)
+    - cron: '26 8 * * 0'     # Lafayette (2034)
+    - cron: '46 8 * * 0'     # Logansport (2023)
+    - cron: '6 9 * * 0'      # Ft Wayne (2009)
+    - cron: '26 9 * * 0'     # Clarksville (2002)
+    - cron: '46 9 * * 0'     # New Albany (2016)
+    - cron: '6 10 * * 0'     # Jasper (2025)
+    - cron: '26 10 * * 0'    # Auburn (2024)
+    - cron: '46 10 * * 0'    # Mishawaka (2033)
+    - cron: '6 11 * * 0'     # Valparaiso (2030)
+    - cron: '26 11 * * 0'    # Southlake (2001)
+    - cron: '46 11 * * 0'    # Schererville (1937)
+    - cron: '6 12 * * 0'     # Hammond (2036)
+    - cron: '26 12 * * 0'    # Evansville (2003)
+    - cron: '46 12 * * 0'    # West Evansville (2010)
   workflow_dispatch:
     inputs:
       states:
         description: 'Comma-separated states to scan (configured: IN)'
         required: false
         default: 'IN'
+      store_id:
+        description: 'Scan just this one storeId (leave blank to use radius_miles/states instead, like before)'
+        required: false
+        default: ''
       radius_miles:
-        description: 'Only stores within this many miles of Greenfield, IN. Type "all" to scan every store in the selected state(s) instead. (The Sunday 6am schedule already does this automatically -- this input is for a manual run.)'
+        description: 'Only stores within this many miles of Greenfield, IN. Type "all" to scan every store in the selected state(s) instead. Ignored if store_id is set.'
         required: false
         default: '40'
       store_batch_size:
@@ -69,7 +102,7 @@ name: Clearance Scan
         required: false
         default: false
       scan_cost_cap_usd:
-        description: 'Hard per-run cost ceiling (blank = uncapped). The Mon-Sat daily cron sets $0.50; the Sunday all-Indiana cron sets $1.00.'
+        description: 'Hard per-run cost ceiling (blank = uncapped).'
         required: false
         default: ''
 
@@ -80,7 +113,10 @@ permissions:
 # SKU Discovery) so two of them never race to push data/ at the same
 # time -- a concurrent push from another workflow was confirmed (Dec
 # 2026) to make this one's own "Commit updated data" step fail outright,
-# silently dropping a real, already-paid-for scan's results.
+# silently dropping a real, already-paid-for scan's results. With 32
+# scheduled fires a night now instead of 1, this also naturally serializes
+# them: a store's fire queues behind the previous store's still-running
+# job instead of overlapping it.
 # cancel-in-progress: false -- queue behind the running one, don't kill a
 # scan that's already mid-run and has already spent real Apify money.
 concurrency:
@@ -90,11 +126,31 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    # Batches run one after another, not in parallel, so this needs enough
-    # headroom for every category/store-batch combination -- a safety
-    # ceiling, not an expected duration.
-    timeout-minutes: 180
+    timeout-minutes: 30
     steps:
+      # Gentleness rule: Home Depot only ever sees the spread-out,
+      # one-store-at-a-time overnight schedule. A manual dispatch during
+      # that same window would double up traffic right when the point is
+      # to go easy -- refuse it outright instead.
+      - name: Block manual dispatch during the overnight scan window
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          hour=$(date -u +%H)
+          # 05:00-13:00 UTC = midnight-8am Eastern (EST) -- the whole
+          # overnight per-store window, both the daily and Sunday one.
+          if [ "$hour" -ge 5 ] && [ "$hour" -lt 13 ]; then
+            echo "::error::Manual dispatch blocked: it's currently within the overnight scan window (midnight-8am Eastern / 05:00-13:00 UTC), when Home Depot only gets the gentle, spread-out per-store scans. Try again after 8am Eastern (13:00 UTC)."
+            exit 1
+          fi
+
+      # Real per-night randomness on top of each cron's own off-the-mark
+      # minute -- daily slots are 1h apart, Sunday slots are 20min apart,
+      # so this comfortably fits inside either gap without risking two
+      # stores' runs overlapping.
+      - name: Overnight jitter
+        if: ${{ github.event_name == 'schedule' }}
+        run: sleep $(( RANDOM % 180 ))
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -108,32 +164,84 @@ jobs:
           STATES: ${{ github.event.inputs.states || 'IN' }}
         run: node scripts/build-stores.mjs
 
+      # Maps this fire's exact cron string to the one store it covers and
+      # which scan-status.json/cost-log.mjs job name it reports under.
+      # Manual dispatch doesn't match any case here -- store_id/radius
+      # inputs drive it directly in the next step instead.
+      - name: Resolve store + job name
+        id: resolve
+        run: |
+          case "${{ github.event.schedule }}" in
+            '7 5 * * 1-6')   echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '13 6 * * 1-6')  echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '22 7 * * 1-6')  echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '34 8 * * 1-6')  echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '41 9 * * 1-6')  echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '52 10 * * 1-6') echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '3 11 * * 1-6')  echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '18 12 * * 1-6') echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=daily-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 5 * * 0')     echo "store_id=2026" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 5 * * 0')    echo "store_id=2011" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 5 * * 0')    echo "store_id=2018" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 6 * * 0')     echo "store_id=2012" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 6 * * 0')    echo "store_id=2037" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 6 * * 0')    echo "store_id=2017" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 7 * * 0')     echo "store_id=2019" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 7 * * 0')    echo "store_id=2014" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 7 * * 0')    echo "store_id=2021" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 8 * * 0')     echo "store_id=8918" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 8 * * 0')    echo "store_id=2034" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 8 * * 0')    echo "store_id=2023" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 9 * * 0')     echo "store_id=2009" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 9 * * 0')    echo "store_id=2002" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 9 * * 0')    echo "store_id=2016" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 10 * * 0')    echo "store_id=2025" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 10 * * 0')   echo "store_id=2024" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 10 * * 0')   echo "store_id=2033" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 11 * * 0')    echo "store_id=2030" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 11 * * 0')   echo "store_id=2001" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 11 * * 0')   echo "store_id=1937" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '6 12 * * 0')    echo "store_id=2036" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '26 12 * * 0')   echo "store_id=2003" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            '46 12 * * 0')   echo "store_id=2010" >> "$GITHUB_OUTPUT"; echo "job_name=sunday-scan" >> "$GITHUB_OUTPUT" ;;
+            *) echo "store_id=" >> "$GITHUB_OUTPUT"; echo "job_name=" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      # Only meaningful for a scheduled (per-store) fire -- a manual
+      # dispatch always proceeds (it already can't land in the overnight
+      # window at all, per the guard above).
+      - name: Check whether tonight already hit the block
+        id: blockcheck
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          JOB_NAME: ${{ steps.resolve.outputs.job_name }}
+        run: node scripts/check-blocked-tonight.mjs
+
       - name: Run clearance scan
+        if: ${{ steps.blockcheck.outputs.skip != 'true' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           STATES: ${{ github.event.inputs.states || 'IN' }}
-          RADIUS_MILES: ${{ github.event.inputs.radius_miles || (github.event.schedule == '0 11 * * 0' && 'all') || '40' }}
+          STORE_ID: ${{ github.event.inputs.store_id || steps.resolve.outputs.store_id || '' }}
+          SCAN_JOB_NAME: ${{ steps.resolve.outputs.job_name || '' }}
+          RADIUS_MILES: ${{ github.event.inputs.radius_miles || '40' }}
           TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
           TEST_STORE_COUNT: ${{ github.event.inputs.test_store_count || '5' }}
           MAX_PRODUCTS_PER_SEARCH: ${{ github.event.inputs.max_products_per_search || '500' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
-          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || (github.event.schedule == '0 11 * * 1-6' && '1') || '10' }}
+          STORE_BATCH_SIZE: ${{ github.event.inputs.store_batch_size || '1' }}
           ACTOR_TIMEOUT_SECS: ${{ github.event.inputs.actor_timeout_secs || '900' }}
-          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (github.event.schedule == '0 11 * * 1-6' && '0.50') || (github.event.schedule == '0 11 * * 0' && '1.00') || '' }}
+          # A single store's expected cost is ~$0.12-0.17 (see
+          # data/cost-log.json) -- $0.25 gives headroom above that without
+          # the old multi-store caps' room for a 12x fallback blowup.
+          SCAN_COST_CAP_USD: ${{ github.event.inputs.scan_cost_cap_usd || (steps.resolve.outputs.store_id != '' && '0.25') || '' }}
         run: node scripts/scan-clearance.mjs
-
-      # Only on the Mon-Sat daily cron, and only while the test override
-      # above is still in place (a no-op once it's been resolved either
-      # way) -- see scripts/evaluate-batch-size-test.mjs.
-      - name: Evaluate store-batch-size test
-        if: ${{ github.event.schedule == '0 11 * * 1-6' }}
-        run: node scripts/evaluate-batch-size-test.mjs
 
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ .github/workflows/scan.yml
+          git add data/
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

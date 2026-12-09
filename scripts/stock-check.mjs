@@ -28,6 +28,7 @@ async function main() {
     zipCode,
     maxStores,
     onlyChanges: false,
+    maxConcurrency: 1,
     monitorName,
   });
 

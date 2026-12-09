@@ -27,7 +27,7 @@ async function main() {
       minDiscountPercent: 0,
       onlyChanges: false,
       monitorName,
-      maxConcurrency: 5,
+      maxConcurrency: 1,
       timeoutSecs: 600,
     },
     { retries: 2 }

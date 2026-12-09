@@ -334,7 +334,24 @@
       const payload = await res.json();
       items = payload.items || [];
 
-      els.lastUpdated.textContent = payload.lastUpdated
+      // Mirrors the 8 local stores scan-clearance.mjs's daily per-store
+      // schedule covers (within 40mi of Greenfield, data/stores.json) --
+      // since 2026-12-09 each one updates on its own overnight schedule
+      // instead of all 8 landing in one run, so "last updated" is now the
+      // newest per-store result, not one single scan's timestamp.
+      const LOCAL_STORE_IDS = ['2026', '2011', '2018', '2012', '2037', '2017', '2019', '2014'];
+      const coverage = payload.storeCoverage || [];
+      const newestCheckedAt = coverage.reduce(
+        (max, c) => (c.checkedAt && (!max || c.checkedAt > max) ? c.checkedAt : max),
+        null
+      );
+      const todayStr = new Date().toDateString();
+      const localUpdatedToday = coverage.filter(
+        (c) => LOCAL_STORE_IDS.includes(String(c.storeId)) && c.checkedAt && new Date(c.checkedAt).toDateString() === todayStr
+      ).length;
+      els.lastUpdated.textContent = newestCheckedAt
+        ? `Last updated ${new Date(newestCheckedAt).toLocaleString()} — ${localUpdatedToday}/${LOCAL_STORE_IDS.length} local stores updated today`
+        : payload.lastUpdated
         ? `Last updated ${new Date(payload.lastUpdated).toLocaleString()}`
         : 'No scan data yet';
 
