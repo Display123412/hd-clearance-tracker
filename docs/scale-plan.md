@@ -11,6 +11,57 @@ anything is built around it.
 
 ---
 
+## Step 0 — benchmark decisive test (run before Step 1)
+
+Added 2026-12-08, ahead of Method A/B: a faster, more targeted question than either
+method test. This session's own diagnosis (see the main dashboard work this session)
+found that none of the 14 Scavenger-benchmark store SKUs show their deep in-store
+clearance price anywhere on Home Depot's **public website** — not the clearance facet,
+not general search, not even a product page's own "Check Nearby Stores" panel. But
+that's the *website*. The Apify actor's `stock_check` mode hits a different endpoint
+than the website's own search/PDP rendering, and it already proved this session that it
+can see clearance prices the website hides (the Ryobi brush: `stock_check` returned its
+real in-store clearance price even though the public PDP didn't show one).
+
+So before trusting either method test's results, find out directly: does `stock_check`
+see these 14 items' real clearance prices at the exact stores Scavenger listed them at?
+
+- **If yes** (stock_check returns `clearancePrice`/`isClearance` matching or close to
+  Scavenger's prices): the website gap stops mattering entirely. The fix for the
+  benchmark misses isn't a smarter facet search — it's a big enough SKU list fed into
+  `stock_check`. **This makes Method B (sitemap-sourced SKU list + stock_check) the
+  main plan**, not just one of two options to compare — Method A's facet-free search is
+  still worth running for comparison, but Method B's approach is very likely the actual
+  path forward regardless of which one "wins" on raw item count.
+- **If no** (stock_check returns only the regular/online price, same as the website):
+  Scavenger's own data source isn't reachable through this actor at all, through either
+  method. The next thing worth investigating is whatever the **Home Depot mobile app**
+  uses when a customer scans a barcode in-store — that's a different, in-store-only API
+  surface (likely tied to store-level POS/inventory data, not the public catalog
+  service), and genuinely reverse-engineering it is a materially bigger, riskier
+  undertaking than anything in this plan (mobile API traffic inspection, no public
+  schema, probably store-network-scoped) — worth a short separate research spike before
+  committing to it, not something to fold into Method A/B's scope.
+
+The 14 items' store SKUs were hand-resolved to Home Depot's own Internet # (item ID) via
+live PDP lookups 2026-12-08 (not guessed), and grouped by the store(s) Scavenger
+reported each at. `scripts/stock-check-benchmark.mjs` (staged, not yet run) calls
+`stock_check` once per distinct store (8 calls, ~20 item/store checks total, each
+store's own zip + `maxStores: 1` to pin the check to exactly that store — `stock_check`
+takes `zipCode`+`maxStores`, not `storeIds`, which is `search`-mode-only) and reports
+each item's `price`, `clearancePrice`, `isClearance`, and `storeQuantity` side by side
+with Scavenger's reported price, plus a verdict line.
+
+One open item from the live lookups: 13 of 14 item IDs were confirmed cleanly (an exact
+"Store SKU #" match on the resulting PDP); the 14th (Rubbermaid swing-top can) hit
+repeated HTTP 403s on the direct `/s/{sku}` URL specifically, while the homepage and
+every other lookup loaded normally throughout, including immediately before and after —
+worked fine going through the on-site search box instead. Read as a flaky,
+query-specific glitch rather than a renewed sitewide block, but worth a quick recheck
+before trusting it push-button.
+
+---
+
 ## Step 1 — method test (Greenfield, Flooring only)
 
 **Gate: do not run until (a) tomorrow's scheduled scan has completed and (b) its
@@ -32,13 +83,15 @@ the actor's own flag disagrees with ours — see the SUMMARY line in
 dropped), `minDiscountPercent: 30`, split across calls so no single call's result count
 approaches the 744 cap.
 
-This requires first enumerating Flooring's subcategories the same way Riding Lawn
+Flooring's subcategories were hand-enumerated live 2026-12-08 the same way Riding Lawn
 Mowers was found under Outdoor Power Equipment this session (breadcrumb + subcategory
-panel, not assumed) — Flooring likely has on the order of 8-15 subcategories (Tile,
-Hardwood, Laminate, Vinyl, Carpet, Flooring Tools, Flooring Adhesives &amp; Supplies,
-Area Rugs, etc.). `scripts/method-test-a.mjs` (staged, not yet run) does this
-enumeration itself at the start of the run and logs the URL list it used, so the
-report isn't just "trust me" — it's reproducible from the log.
+panel, not assumed) — **9 subcategories**, hardcoded with their URLs into
+`scripts/method-test-a.mjs` (staged, not yet run): Vinyl Flooring, Tile, Laminate
+Flooring, Hardwood Flooring, Hybrid Resilient Flooring, Carpet, Gym Flooring, Garage
+Flooring, and **Flooring Supplies** — the 9th one, not shown in the main swatch panel
+(found lower on the page via a targeted search), and the one that matters most: it
+nests Grout, exactly the department the Polyblend grout SKU from the Scavenger
+benchmark (below) lives under.
 
 ### Method B — sitemap crawl + stock_check
 

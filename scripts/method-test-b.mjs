@@ -36,7 +36,7 @@ import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance,
 import { formatUsd } from './pricing.mjs';
 import { pullLatestData } from './git-sync.mjs';
 
-const GREENFIELD_STORE_ID = '2026';
+const GREENFIELD_ZIP = '46140'; // stock_check mode takes zipCode+maxStores, not storeIds (that's search-mode only -- see stock-check.mjs/watchlist-check.mjs)
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 30);
 const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES || 500);
 const SHARD_COUNT = 97; // verified live 2026-12-08 -- PIP-0.xml .. PIP-96.xml
@@ -106,7 +106,9 @@ async function main() {
     {
       mode: 'stock_check',
       productIds: candidateIds,
-      storeIds: [GREENFIELD_STORE_ID],
+      zipCode: GREENFIELD_ZIP,
+      maxStores: 1,
+      onlyChanges: false,
       timeoutSecs: 900,
     },
     { retries: 2 }
