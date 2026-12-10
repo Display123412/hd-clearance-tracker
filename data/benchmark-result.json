@@ -1,0 +1,83 @@
+{
+  "ranAt": "2026-12-10T16:00:56.746Z",
+  "itemsTotal": 14,
+  "itemsPassed": 14,
+  "passThresholdItems": 8,
+  "passed": true,
+  "pairsSawClearance": 19,
+  "pairsRegularOnly": 1,
+  "pairsNoRow": 0,
+  "totalCostUsd": 0.024499999999999997,
+  "perItem": [
+    {
+      "label": "Vigoro Weed & Feed",
+      "itemId": "204750010",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Polyblend #381 grout",
+      "itemId": "313291666",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "HDX spray paint",
+      "itemId": "320161374",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "DeWalt hedge sweep",
+      "itemId": "331965408",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "KHD degreaser",
+      "itemId": "316351120",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Polyblend #640 grout",
+      "itemId": "313027611",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Rubbermaid 14 gal bin",
+      "itemId": "303656324",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Core Gear grease gun",
+      "itemId": "320272711",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Henry bond enhancer",
+      "itemId": "100115771",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Rubbermaid deskside bin",
+      "itemId": "309841363",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Hampton Bay lantern",
+      "itemId": "317431809",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Pennzoil 5W-30 1 Qt.",
+      "itemId": "204786793",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Pennzoil 10W-30 5 Qt.",
+      "itemId": "300646487",
+      "sawClearancePrice": true
+    },
+    {
+      "label": "Rubbermaid swing-top can",
+      "itemId": "321942409",
+      "sawClearancePrice": true
+    }
+  ]
+}
