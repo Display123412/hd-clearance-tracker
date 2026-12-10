@@ -220,6 +220,8 @@ body {
 .store-row-place .dist { color: var(--muted); }
 .store-row-price { font-size: .88rem; font-weight: 700; color: var(--danger); grid-column: 2; text-align: right; }
 .store-row-qty { font-size: .72rem; color: var(--muted); grid-column: 1; }
+.store-row-link { color: var(--blue); text-decoration: none; }
+.store-row-link:hover { text-decoration: underline; }
 .store-row-verified { font-size: .7rem; color: var(--success); grid-column: 2; text-align: right; }
 .store-row-verified.stale { color: var(--danger); font-weight: 600; }
 .store-row .item-unit-pricing { grid-column: 1 / -1; font-size: .7rem; }

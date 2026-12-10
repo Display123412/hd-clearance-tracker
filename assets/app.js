@@ -366,22 +366,39 @@
       <span class="${profitClass}">Est. profit ${fmtMoney(est.estProfit)}</span></div>`;
   }
 
+  // Home Depot's own store-locator URL pattern, e.g.
+  // /l/Post-Road/IN/Indianapolis/46219/2011 -- confirmed live that only
+  // the state/city/zip/storeId segments are authoritative (the name slug
+  // can be wrong and the page still resolves to the right store), and
+  // that there is no URL param a product page itself honors to switch
+  // its displayed store (tried ?storeId=; store stayed whatever the
+  // browser's own cookie already had). So per-store product links aren't
+  // possible -- this is the fallback: a link to that store's own page,
+  // where "Set as My Store" / "Shop This Store" is one tap away.
+  function storePageUrl(row) {
+    if (!row.storeId || !row.storeState || !row.storeCity || !row.storeZip) return null;
+    const nameSlug = encodeURIComponent(String(row.storeName || 'store').trim().replace(/\s+/g, '-'));
+    const citySlug = encodeURIComponent(row.storeCity);
+    return `https://www.homedepot.com/l/${nameSlug}/${encodeURIComponent(row.storeState)}/${citySlug}/${encodeURIComponent(row.storeZip)}/${encodeURIComponent(row.storeId)}`;
+  }
+
   // One row per store inside a grouped card -- sorted by distance (see
   // buildGroup), each with its own price/qty/verified-at since those are
   // genuinely per-store, not per-item.
   function storeRowHtml(row, isCheapest) {
     const rowPrice = row.clearancePrice ?? row.price;
+    const storeUrl = storePageUrl(row);
     return `
       <div class="store-row${isStale(row) ? ' stale' : ''}${isCheapest ? ' cheapest' : ''}">
         <div class="store-row-place">
-          ${isCheapest ? '<span class="store-row-best" title="Lowest price">★</span> ' : ''}${esc(row.storeName || 'Store ' + row.storeId)}, ${esc(row.storeCity || '')}
+          ${isCheapest ? '<span class="store-row-best" title="Lowest price">★</span> ' : ''}${esc(row.storeName || 'Store ' + row.storeId)} #${esc(row.storeId)}, ${esc(row.storeCity || '')}
           ${row.storeDistanceMiles != null ? `<span class="dist"> · ${row.storeDistanceMiles} mi</span>` : ''}
         </div>
         <div class="store-row-price">
           ${fmtMoney(rowPrice)}
           ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''}
         </div>
-        <div class="store-row-qty">${qtyLabel(row)}</div>
+        <div class="store-row-qty">${qtyLabel(row)}${storeUrl ? ` · <a class="store-row-link" href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}</div>
         <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}</div>
         ${unitPricingHtml(row)}
       </div>`;
