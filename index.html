@@ -98,11 +98,15 @@
     <p class="empty" id="emptyMsg" hidden>No items match your filters.</p>
     <p class="empty" id="loadError" hidden></p>
 
-    <section class="stale-section" id="staleSection" hidden>
-      <h2 class="stale-heading">Unavailable / stale <span class="stale-count" id="staleCount"></span></h2>
-      <p class="stale-note">Not reconfirmed by any scan in the last 7+ days — may be gone, but we haven't checked recently.</p>
-      <section class="grid" id="staleGrid"></section>
-    </section>
+    <details class="unconfirmed-section" id="unconfirmedSection" hidden>
+      <summary class="unconfirmed-heading">🔍 Unconfirmed — check before going <span class="unconfirmed-count" id="unconfirmedCount"></span></summary>
+      <p class="unconfirmed-note">
+        Not counted above. Unknown quantity, backup-data-only, or not reconfirmed by the
+        primary scanner in the last 72 hours — call the store or check the Home Depot app
+        before driving out.
+      </p>
+      <section class="grid" id="unconfirmedGrid"></section>
+    </details>
 
     <details class="card starred-panel" id="starredPanel">
       <summary>⭐ Starred items <span id="starredCount"></span></summary>

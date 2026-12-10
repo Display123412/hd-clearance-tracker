@@ -249,12 +249,12 @@ body {
 
 .empty { text-align: center; color: var(--muted); padding: 2.5rem 1rem; font-size: .95rem; }
 
-/* ── Stale section ── */
-.stale-section { margin-top: 2rem; padding-top: 1.25rem; border-top: 2px dashed var(--border); }
-.stale-heading { font-size: 1rem; font-weight: 700; color: var(--muted); }
-.stale-count { font-weight: 500; }
-.stale-note { font-size: .78rem; color: var(--muted); margin: .35rem 0 .9rem; }
-.stale-section .item-card { opacity: .7; }
+/* ── Unconfirmed section (collapsed by default) ── */
+.unconfirmed-section { margin-top: 2rem; padding-top: 1.25rem; border-top: 2px dashed var(--border); }
+.unconfirmed-heading { font-size: 1rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+.unconfirmed-count { font-weight: 500; }
+.unconfirmed-note { font-size: .78rem; color: var(--muted); margin: .6rem 0 .9rem; line-height: 1.45; }
+.unconfirmed-section .item-card { opacity: .7; }
 
 /* ── Coverage ── */
 .coverage { margin-top: 1.25rem; }

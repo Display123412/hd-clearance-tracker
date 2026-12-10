@@ -17,9 +17,9 @@
     emptyMsg: document.getElementById('emptyMsg'),
     loadError: document.getElementById('loadError'),
     sortTabs: document.getElementById('sortTabs'),
-    staleSection: document.getElementById('staleSection'),
-    staleGrid: document.getElementById('staleGrid'),
-    staleCount: document.getElementById('staleCount'),
+    unconfirmedSection: document.getElementById('unconfirmedSection'),
+    unconfirmedGrid: document.getElementById('unconfirmedGrid'),
+    unconfirmedCount: document.getElementById('unconfirmedCount'),
     scanBlockedBanner: document.getElementById('scanBlockedBanner'),
     benchmarkBanner: document.getElementById('benchmarkBanner'),
     coverage: document.getElementById('coverage'),
@@ -179,32 +179,72 @@
     return Math.round((it.regularPrice - clearancePrice) * 100) / 100;
   }
 
-  // An item not reconfirmed by any scan in this many days or more is
-  // split into the "Unavailable / stale" section at the bottom instead
-  // of the main grid -- it may just be gone, but we haven't re-checked.
-  const STALE_DAYS = 7;
-  const MS_PER_DAY = 24 * 60 * 60 * 1000;
+  // A row isn't trusted as a confirmed, available deal unless it's been
+  // reconfirmed by the primary scanner (s_actors, not fallback/monthly-
+  // full-pull) within this many hours -- a manual spot-check (2026-12-11)
+  // found rows well inside the old 7-day "stale" window that were already
+  // wrong on the live site (unavailable, no in-store clearance line). 72h
+  // replaces the old day-based staleness window everywhere in this file.
+  const AVAILABILITY_FRESH_HOURS = 72;
+  const MS_PER_HOUR = 60 * 60 * 1000;
 
-  function daysAgo(isoDate) {
+  function hoursAgo(isoDate) {
     if (!isoDate) return null;
     const diff = Date.now() - new Date(isoDate).getTime();
     if (!Number.isFinite(diff)) return null;
-    return Math.max(0, Math.floor(diff / MS_PER_DAY));
+    return Math.max(0, diff / MS_PER_HOUR);
   }
 
   // No checkedAt at all is treated as stale (never positively reconfirmed),
-  // same as an item that's aged past STALE_DAYS.
+  // same as a row that's aged past AVAILABILITY_FRESH_HOURS.
   function isStale(it) {
-    const d = daysAgo(it.checkedAt);
-    return d == null || d >= STALE_DAYS;
+    const h = hoursAgo(it.checkedAt);
+    return h == null || h >= AVAILABILITY_FRESH_HOURS;
   }
 
   function verifiedLabel(it) {
-    const d = daysAgo(it.checkedAt);
-    if (d == null) return 'Verified: unknown';
-    if (d === 0) return 'Verified today';
-    if (d === 1) return 'Verified 1 day ago';
-    return `Verified ${d} days ago`;
+    const h = hoursAgo(it.checkedAt);
+    if (h == null) return 'Verified: unknown';
+    if (h < 1) return 'Verified <1 hour ago';
+    if (h < 24) {
+      const whole = Math.floor(h);
+      return `Verified ${whole} hour${whole === 1 ? '' : 's'} ago`;
+    }
+    const d = Math.floor(h / 24);
+    return `Verified ${d} day${d === 1 ? '' : 's'} ago`;
+  }
+
+  // Sources considered lower-trust than the primary s_actors actor --
+  // mirrors scripts/clearance-store.mjs's LOW_TRUST_SOURCES (duplicated
+  // here, not imported, for the same reason as the unit-pricing parser
+  // below: this is a plain <script>, not a module).
+  const LOW_TRUST_SOURCES = new Set(['fallback', 'monthly-full-pull']);
+  function isLowTrust(row) {
+    return LOW_TRUST_SOURCES.has(row.source);
+  }
+
+  // The bar for showing a row as an available deal in the main grid: a
+  // real (>0) quantity, actually flagged isClearance, from a trusted
+  // source, reconfirmed within AVAILABILITY_FRESH_HOURS. Anything short of
+  // that is "unconfirmed" -- still real data, just not trusted enough to
+  // claim it's there right now.
+  function isConfirmedAvailable(row) {
+    return (
+      typeof row.storeQuantity === 'number' &&
+      row.storeQuantity > 0 &&
+      row.isClearance === true &&
+      !isLowTrust(row) &&
+      !isStale(row)
+    );
+  }
+
+  // storeQuantity === 0 is its own bucket (a CONFIRMED fact: not
+  // available), never "unconfirmed" -- unknown/stale/low-trust/not-
+  // actually-clearance rows are what "unconfirmed" means.
+  function rowStatus(row) {
+    if (row.storeQuantity === 0) return 'out-of-stock';
+    if (isConfirmedAvailable(row)) return 'available';
+    return 'unconfirmed';
   }
 
   // Priority for picking the single worst/most-urgent markdownFlag across
@@ -317,11 +357,6 @@
       if (finalOnly && it.markdownFlag !== 'FINAL MARKDOWN, may go to penny') return false;
       if (pennyOnly && it.markdownFlag !== 'PENNY') return false;
       if (bigTicketOnly && it.isBigTicket !== true) return false;
-      // Hidden by default: genuinely out of stock (storeQuantity === 0).
-      // Unknown quantity (null/undefined) always stays visible -- some
-      // real in-stock items (e.g. the Ryobi brush at Greenfield) come
-      // back from the actor with no quantity at all.
-      if (!showOOS && it.storeQuantity === 0) return false;
       if (q) {
         const hay = `${it.title || ''} ${it.brand || ''} ${it.model || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -329,15 +364,22 @@
       return true;
     });
 
-    // Group by itemId AFTER filtering -- a group only ever lists stores
-    // that passed the filters above (so e.g. the Store filter naturally
-    // collapses a group down to just that store), then split fresh vs.
-    // stale: a group counts as fresh if ANY of its (already-filtered)
-    // rows is fresh, since the item is still confirmed somewhere local.
-    const freshRows = filtered.filter((it) => !isStale(it));
-    const staleRows = filtered.filter((it) => isStale(it));
-    const fresh = groupByItemId(freshRows);
-    const stale = groupByItemId(staleRows);
+    // Three buckets per row, not two -- see rowStatus/isConfirmedAvailable
+    // above. "available" is the only one that counts as a real deal;
+    // "out-of-stock" is hidden by default (existing showOOS toggle, a
+    // confirmed negative, not an unconfirmed one); "unconfirmed" (unknown
+    // qty, low-trust source, or not rechecked within 72h) never lands in
+    // the main grid however in-stock it might look, and is grouped
+    // separately below so one store's confirmed availability for an item
+    // doesn't let another store's unconfirmed row ride along on the same
+    // card.
+    const availableRows = filtered.filter((it) => rowStatus(it) === 'available');
+    const oosRows = filtered.filter((it) => rowStatus(it) === 'out-of-stock');
+    const unconfirmedRows = filtered.filter((it) => rowStatus(it) === 'unconfirmed');
+
+    const mainRows = showOOS ? [...availableRows, ...oosRows] : availableRows;
+    const main = groupByItemId(mainRows);
+    const unconfirmed = groupByItemId(unconfirmedRows);
 
     const sortBy = els.sortBy.value;
     const sortGroups = (list) =>
@@ -348,21 +390,24 @@
         if (sortBy === 'quantity') return (b.storeQuantityMax ?? 0) - (a.storeQuantityMax ?? 0);
         return (b.discountPercent ?? 0) - (a.discountPercent ?? 0); // default: % off
       });
-    sortGroups(fresh);
-    sortGroups(stale);
+    sortGroups(main);
+    sortGroups(unconfirmed);
 
+    // Keyed by bucket + itemId, not itemId alone -- the same item can have
+    // a card in the main grid (its confirmed-available stores) AND a
+    // separate card in Unconfirmed (its other, not-yet-confirmed stores),
+    // and a detail-panel tap needs to open the same rows that card shows.
     groupsByItemId = new Map();
-    for (const g of [...fresh, ...stale]) {
-      if (g.itemId) groupsByItemId.set(String(g.itemId), g);
-    }
+    for (const g of main) if (g.itemId) groupsByItemId.set(`main|${g.itemId}`, g);
+    for (const g of unconfirmed) if (g.itemId) groupsByItemId.set(`unconfirmed|${g.itemId}`, g);
 
-    els.resultCount.textContent = `${fresh.length} item${fresh.length === 1 ? '' : 's'}`;
-    els.emptyMsg.hidden = fresh.length !== 0;
-    els.grid.innerHTML = fresh.map(cardHtml).join('');
+    els.resultCount.textContent = `${main.length} item${main.length === 1 ? '' : 's'}`;
+    els.emptyMsg.hidden = main.length !== 0;
+    els.grid.innerHTML = main.map((g) => cardHtml(g, 'main')).join('');
 
-    els.staleSection.hidden = stale.length === 0;
-    els.staleCount.textContent = stale.length ? `(${stale.length})` : '';
-    els.staleGrid.innerHTML = stale.map(cardHtml).join('');
+    els.unconfirmedSection.hidden = unconfirmed.length === 0;
+    els.unconfirmedCount.textContent = unconfirmed.length ? `(${unconfirmed.length})` : '';
+    els.unconfirmedGrid.innerHTML = unconfirmed.map((g) => cardHtml(g, 'unconfirmed')).join('');
   }
 
   // scripts/resale-estimates.mjs caches by UPC first (most reliable match
@@ -415,12 +460,12 @@
           ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''}
         </div>
         <div class="store-row-qty">${qtyLabel(row)}${storeUrl ? ` · <a class="store-row-link" href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}</div>
-        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}${row.source === 'fallback' ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}</div>
+        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}${isLowTrust(row) ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}</div>
         ${unitPricingHtml(row)}
       </div>`;
   }
 
-  function cardHtml(group) {
+  function cardHtml(group, bucket) {
     const it = group;
     const clearancePrice = it.clearancePrice;
     const key = groupStarKeyFor(group);
@@ -455,7 +500,7 @@
     const storeCountLabel = storeCount > 1 ? `<div class="item-store-count">${storeCount} stores</div>` : '';
 
     return `
-      <article class="item-card"${it.itemId ? ` data-detail-key="${esc(it.itemId)}"` : ''}>
+      <article class="item-card"${it.itemId ? ` data-detail-key="${esc(bucket + '|' + it.itemId)}"` : ''}>
         <div class="item-thumb">${img}${badges.join('')}${starBtn}</div>
         <div class="item-body">
           <div class="item-title">${titleHtml}</div>
@@ -551,7 +596,7 @@
       <div class="detail-store-row${isStale(row) ? ' stale' : ''}${isCheapest ? ' cheapest' : ''}">
         <div class="detail-store-name">
           ${isCheapest ? '<span class="store-row-best" title="Lowest price">★</span> ' : ''}${esc(row.storeName || 'Store ' + row.storeId)} #${esc(row.storeId)}
-          ${row.source === 'fallback' ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}
+          ${isLowTrust(row) ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}
         </div>
         ${addressLine ? `<div class="detail-store-address">${esc(addressLine)}</div>` : ''}
         ${store && store.phone ? `<div class="detail-store-phone"><a href="tel:${esc(store.phone.replace(/[^\d+]/g, ''))}">${esc(store.phone)}</a></div>` : ''}
@@ -631,8 +676,8 @@
     return perDate.filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
   }
 
-  function openItemDetail(itemId) {
-    const group = groupsByItemId.get(String(itemId));
+  function openItemDetail(detailKey) {
+    const group = groupsByItemId.get(String(detailKey));
     if (!group) return;
     els.itemDetailBody.innerHTML = detailHtml(group);
     els.itemDetailOverlay.hidden = false;
@@ -898,7 +943,7 @@
   // button/store-page links), which the detail panel itself offers a
   // fuller version of, so preventDefault() here stops them navigating
   // away instead of opening the panel.
-  for (const grid of [els.grid, els.staleGrid]) {
+  for (const grid of [els.grid, els.unconfirmedGrid]) {
     grid.addEventListener('click', (e) => {
       const starBtn = e.target.closest('[data-star-key]');
       if (starBtn) {

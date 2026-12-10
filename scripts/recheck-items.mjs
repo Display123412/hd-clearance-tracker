@@ -143,6 +143,7 @@ async function main() {
     row.price = raw.price ?? row.price;
     row.clearancePrice = raw.clearancePrice ?? null;
     row.isClearance = true;
+    row.url = row.url || raw.url || row.url; // backfill only -- never overwrite an existing url
     row.storeQuantity = raw.storeQuantity ?? null;
     row.inStockAtStore = raw.storeQuantity != null ? raw.storeQuantity > 0 : raw.inStockAtStore ?? row.inStockAtStore;
     row.checkedAt = new Date().toISOString();
