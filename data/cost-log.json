@@ -61,6 +61,15 @@
       "storeName": "Post Road",
       "itemsReturned": 96,
       "blocked": false
+    },
+    {
+      "date": "2026-12-10T05:36:39.547Z",
+      "job": "fallback-scan",
+      "costUsd": 0,
+      "storeId": "2018",
+      "storeName": "Castleton",
+      "itemsReturned": 94,
+      "blocked": false
     }
   ]
 }
