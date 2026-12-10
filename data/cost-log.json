@@ -115,6 +115,13 @@
       "storeName": "Eagle Creek",
       "itemsReturned": 96,
       "blocked": false
+    },
+    {
+      "date": "2026-12-10T16:51:01.127Z",
+      "job": "image-backfill",
+      "costUsd": 0.062,
+      "itemIdsRequested": 58,
+      "itemsReturned": 58
     }
   ]
 }
