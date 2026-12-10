@@ -20,13 +20,6 @@
     staleSection: document.getElementById('staleSection'),
     staleGrid: document.getElementById('staleGrid'),
     staleCount: document.getElementById('staleCount'),
-    budget: document.getElementById('budget'),
-    budgetAmount: document.getElementById('budgetAmount'),
-    budgetBarFill: document.getElementById('budgetBarFill'),
-    budgetNote: document.getElementById('budgetNote'),
-    budgetProjection: document.getElementById('budgetProjection'),
-    budgetProjectedAmount: document.getElementById('budgetProjectedAmount'),
-    budgetProjectedNote: document.getElementById('budgetProjectedNote'),
     scanBlockedBanner: document.getElementById('scanBlockedBanner'),
     benchmarkBanner: document.getElementById('benchmarkBanner'),
     coverage: document.getElementById('coverage'),
@@ -71,12 +64,19 @@
     return it.storeSku || it.itemId || it.upc || null;
   }
 
+  // Grouped cards (see groupByItemId) show one star button per item, not
+  // per store -- itemId first (not storeSku) so starring it watches the
+  // item at every store, matching how scripts/check-alerts.mjs already
+  // matches a starred key against EITHER field (see its matchesStarred).
+  function groupStarKeyFor(group) {
+    return group.itemId || (group.rows[0] && starKeyFor(group.rows[0])) || null;
+  }
+
   function isStarred(key) {
     return starred.items.some((s) => s.key === key);
   }
 
-  function toggleStar(it) {
-    const key = starKeyFor(it);
+  function toggleStarByKey(key, label) {
     if (!key) return;
     const idx = starred.items.findIndex((s) => s.key === key);
     if (idx >= 0) {
@@ -84,7 +84,7 @@
     } else {
       starred.items.push({
         key,
-        label: it.title || key,
+        label: label || key,
         priceDropAlert: true,
         pennyAlert: true,
         lowStockThreshold: 2,
@@ -94,6 +94,10 @@
     saveStarred(starred);
     renderStarredPanel();
     render();
+  }
+
+  function toggleStar(it) {
+    toggleStarByKey(starKeyFor(it), it.title);
   }
 
   function renderStarredPanel() {
@@ -192,6 +196,80 @@
     return `Verified ${d} days ago`;
   }
 
+  // Priority for picking the single worst/most-urgent markdownFlag across
+  // a group's stores (PENNY beats FINAL MARKDOWN beats first markdown).
+  const MARKDOWN_PRIORITY = { PENNY: 3, 'FINAL MARKDOWN, may go to penny': 2 };
+
+  // Same itemId at several stores used to render as one card per store;
+  // now it's one card with a per-store list (sorted by distance) instead.
+  // Rows that fail the current filters never reach this function (render()
+  // filters first, groups what survives), so a group here only ever lists
+  // stores that match whatever's currently filtered.
+  function buildGroup(rows) {
+    const byDistance = [...rows].sort((a, b) => (a.storeDistanceMiles ?? Infinity) - (b.storeDistanceMiles ?? Infinity));
+    const byPrice = [...rows].sort(
+      (a, b) => (a.clearancePrice ?? a.price ?? Infinity) - (b.clearancePrice ?? b.price ?? Infinity)
+    );
+    const cheapest = byPrice[0];
+
+    let worstMarkdownFlag = null;
+    let priceDroppedRow = null;
+    let newestCheckedAt = null;
+    let image = null;
+    let discountPercentMax = -Infinity;
+    let dollarSavedMax = -Infinity;
+    let quantityMax = -Infinity;
+    for (const r of rows) {
+      if (r.markdownFlag) {
+        const p = MARKDOWN_PRIORITY[r.markdownFlag] ?? 1;
+        const cur = worstMarkdownFlag ? MARKDOWN_PRIORITY[worstMarkdownFlag] ?? 1 : -1;
+        if (p > cur) worstMarkdownFlag = r.markdownFlag;
+      }
+      if (r.priceDropped && !priceDroppedRow) priceDroppedRow = r;
+      if (r.checkedAt && (!newestCheckedAt || r.checkedAt > newestCheckedAt)) newestCheckedAt = r.checkedAt;
+      if (!image && r.image) image = r.image;
+      if ((r.discountPercent ?? -Infinity) > discountPercentMax) discountPercentMax = r.discountPercent ?? -Infinity;
+      const saved = dollarSaved(r);
+      if (saved != null && saved > dollarSavedMax) dollarSavedMax = saved;
+      if ((r.storeQuantity ?? -Infinity) > quantityMax) quantityMax = r.storeQuantity ?? -Infinity;
+    }
+
+    return {
+      itemId: cheapest.itemId,
+      title: cheapest.title,
+      brand: cheapest.brand,
+      model: cheapest.model,
+      department: cheapest.department,
+      url: cheapest.url,
+      upc: rows.find((r) => r.upc)?.upc ?? null,
+      image,
+      clearancePrice: cheapest.clearancePrice ?? cheapest.price,
+      regularPrice: cheapest.regularPrice,
+      storeSku: cheapest.storeSku,
+      isBigTicket: rows.some((r) => r.isBigTicket),
+      isNewThisWeek: rows.some((r) => r.isNewThisWeek),
+      priceDropped: priceDroppedRow != null,
+      previousClearancePrice: priceDroppedRow?.previousClearancePrice ?? null,
+      markdownFlag: worstMarkdownFlag,
+      discountPercent: discountPercentMax === -Infinity ? null : discountPercentMax,
+      dollarSavedMax: dollarSavedMax === -Infinity ? null : dollarSavedMax,
+      storeQuantityMax: quantityMax === -Infinity ? null : quantityMax,
+      storeDistanceMilesMin: byDistance[0].storeDistanceMiles ?? null,
+      newestCheckedAt,
+      rows: byDistance,
+    };
+  }
+
+  function groupByItemId(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+      const key = row.itemId || row.storeSku || row.upc;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    return [...groups.values()].map(buildGroup);
+  }
+
   function populateSelect(select, values) {
     for (const v of values) {
       const opt = document.createElement('option');
@@ -234,17 +312,27 @@
       return true;
     });
 
-    const sortBy = els.sortBy.value;
-    filtered.sort((a, b) => {
-      if (sortBy === 'saved') return (dollarSaved(b) ?? -Infinity) - (dollarSaved(a) ?? -Infinity);
-      if (sortBy === 'price') return (a.clearancePrice ?? a.price ?? Infinity) - (b.clearancePrice ?? b.price ?? Infinity);
-      if (sortBy === 'distance') return (a.storeDistanceMiles ?? Infinity) - (b.storeDistanceMiles ?? Infinity);
-      if (sortBy === 'quantity') return (b.storeQuantity ?? 0) - (a.storeQuantity ?? 0);
-      return (b.discountPercent ?? 0) - (a.discountPercent ?? 0); // default: % off
-    });
+    // Group by itemId AFTER filtering -- a group only ever lists stores
+    // that passed the filters above (so e.g. the Store filter naturally
+    // collapses a group down to just that store), then split fresh vs.
+    // stale: a group counts as fresh if ANY of its (already-filtered)
+    // rows is fresh, since the item is still confirmed somewhere local.
+    const freshRows = filtered.filter((it) => !isStale(it));
+    const staleRows = filtered.filter((it) => isStale(it));
+    const fresh = groupByItemId(freshRows);
+    const stale = groupByItemId(staleRows);
 
-    const fresh = filtered.filter((it) => !isStale(it));
-    const stale = filtered.filter((it) => isStale(it));
+    const sortBy = els.sortBy.value;
+    const sortGroups = (list) =>
+      list.sort((a, b) => {
+        if (sortBy === 'saved') return (b.dollarSavedMax ?? -Infinity) - (a.dollarSavedMax ?? -Infinity);
+        if (sortBy === 'price') return (a.clearancePrice ?? Infinity) - (b.clearancePrice ?? Infinity);
+        if (sortBy === 'distance') return (a.storeDistanceMilesMin ?? Infinity) - (b.storeDistanceMilesMin ?? Infinity);
+        if (sortBy === 'quantity') return (b.storeQuantityMax ?? 0) - (a.storeQuantityMax ?? 0);
+        return (b.discountPercent ?? 0) - (a.discountPercent ?? 0); // default: % off
+      });
+    sortGroups(fresh);
+    sortGroups(stale);
 
     els.resultCount.textContent = `${fresh.length} item${fresh.length === 1 ? '' : 's'}`;
     els.emptyMsg.hidden = fresh.length !== 0;
@@ -272,11 +360,33 @@
       <span class="${profitClass}">Est. profit ${fmtMoney(est.estProfit)}</span></div>`;
   }
 
-  function cardHtml(it) {
-    const clearancePrice = it.clearancePrice ?? it.price;
-    const key = starKeyFor(it);
+  // One row per store inside a grouped card -- sorted by distance (see
+  // buildGroup), each with its own price/qty/verified-at since those are
+  // genuinely per-store, not per-item.
+  function storeRowHtml(row) {
+    const rowPrice = row.clearancePrice ?? row.price;
+    return `
+      <div class="store-row${isStale(row) ? ' stale' : ''}">
+        <div class="store-row-place">
+          ${esc(row.storeName || 'Store ' + row.storeId)}, ${esc(row.storeCity || '')}
+          ${row.storeDistanceMiles != null ? `<span class="dist"> · ${row.storeDistanceMiles} mi</span>` : ''}
+        </div>
+        <div class="store-row-price">
+          ${fmtMoney(rowPrice)}
+          ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''}
+        </div>
+        <div class="store-row-qty">${qtyLabel(row)}</div>
+        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}</div>
+        ${unitPricingHtml(row)}
+      </div>`;
+  }
+
+  function cardHtml(group) {
+    const it = group;
+    const clearancePrice = it.clearancePrice;
+    const key = groupStarKeyFor(group);
     const starBtn = key
-      ? `<button type="button" class="item-star${isStarred(key) ? ' starred' : ''}" data-star-key="${esc(key)}" title="${isStarred(key) ? 'Unstar' : 'Star for phone alerts'}">${isStarred(key) ? '★' : '☆'}</button>`
+      ? `<button type="button" class="item-star${isStarred(key) ? ' starred' : ''}" data-star-key="${esc(key)}" data-star-label="${esc(it.title || key)}" title="${isStarred(key) ? 'Unstar' : 'Star for phone alerts'}">${isStarred(key) ? '★' : '☆'}</button>`
       : '';
     const badges = [];
     if (it.discountPercent != null) badges.push(`<span class="badge badge-discount">${Math.round(it.discountPercent)}% off</span>`);
@@ -291,7 +401,10 @@
 
     const img = it.image
       ? `<img src="${esc(it.image)}" alt="${esc(it.title || '')}" loading="lazy" />`
-      : '';
+      : `<div class="item-thumb-placeholder" aria-hidden="true">🧰</div>`;
+
+    const storeCount = it.rows.length;
+    const storeCountLabel = storeCount > 1 ? `<div class="item-store-count">${storeCount} stores</div>` : '';
 
     return `
       <article class="item-card">
@@ -299,20 +412,14 @@
         <div class="item-body">
           <div class="item-title">${esc(it.title || 'Untitled item')}</div>
           <div class="item-meta">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}</div>
-          ${it.storeSku ? `<div class="item-sku">SKU ${esc(it.storeSku)}</div>` : ''}
           <div class="item-prices">
-            <span class="price-clearance">${fmtMoney(clearancePrice)}</span>
+            <span class="price-clearance">From ${fmtMoney(clearancePrice)}</span>
             ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
-            ${dollarSaved(it) != null ? `<span class="price-saved">Save ${fmtMoney(dollarSaved(it))}</span>` : ''}
+            ${it.dollarSavedMax != null ? `<span class="price-saved">Save up to ${fmtMoney(it.dollarSavedMax)}</span>` : ''}
           </div>
           ${resaleHtml(it)}
-          ${unitPricingHtml(it)}
-          <div class="item-store">
-            ${esc(it.storeName || 'Store ' + it.storeId)}, ${esc(it.storeCity || '')}
-            ${it.storeDistanceMiles != null ? `<span class="dist"> · ${it.storeDistanceMiles} mi</span>` : ''}
-          </div>
-          <div class="item-qty">${qtyLabel(it)}</div>
-          <div class="item-verified${isStale(it) ? ' stale' : ''}">${esc(verifiedLabel(it))}</div>
+          ${storeCountLabel}
+          <div class="item-stores">${it.rows.map(storeRowHtml).join('')}</div>
           ${it.url ? `<a class="item-link" href="${esc(it.url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
@@ -377,114 +484,6 @@
       </tr>`
       )
       .join('');
-  }
-
-  // Mirrors scripts/cost-log.mjs's constants -- duplicated here for the
-  // same reason as the unit-pricing fallbacks above (plain <script>, no
-  // build step, no module to import from).
-  const BILLING_RENEWAL_DAY = 6;
-  const MONTHLY_BUDGET_USD = 19;
-  const JOB_LABELS = {
-    'daily-scan': 'Daily local',
-    'sunday-scan': 'Sunday all-Indiana',
-    'big-ticket-scan': 'Big Ticket (weekly)',
-    'watchlist-check': 'Watchlist check',
-    discovery: 'Discovery',
-    'fallback-scan': 'sian.agency fallback',
-    'sku-check': 'Per-item sku-check',
-  };
-
-  // Mirrors scripts/sku-check.mjs's COST_CAP_USD default -- the one real
-  // config knob scripts/sku-check.mjs exposes for this (see its header
-  // comment). Used ONLY as a projection fallback for a job with no real
-  // cost-log history yet (see projectedMonthlyByJob below); once
-  // sku-check has actually run a few nights, its real recent spend rate
-  // takes over automatically and this constant stops being consulted.
-  const SKU_CHECK_COST_CAP_USD = 0.25;
-  const DAYS_PER_MONTH = 30.44; // 365.25 / 12
-  // Jobs with no cost-log history yet fall back to configured-cap x
-  // expected-runs-per-month instead of a real recent-spend rate. Only
-  // sku-check needs this (every other scheduled job has real history);
-  // a CONDITIONAL job like fallback-scan is deliberately left out --
-  // $0 real recent spend for a job that only fires when actually needed
-  // is correct, not a gap to paper over with an invented estimate.
-  const JOB_PROJECTION_FALLBACK = {
-    'sku-check': SKU_CHECK_COST_CAP_USD * DAYS_PER_MONTH, // nightly, 7x/week
-  };
-  const PROJECTION_TRAILING_DAYS = 30;
-
-  // Projects each job's monthly cost from its own real trailing-30-day
-  // spend (scaled to a 30.44-day month) -- not a theoretical "runs x cap"
-  // estimate, since caps here are per-store/per-run CEILINGS, not typical
-  // costs (a store rarely spends its full cap). Falls back to
-  // JOB_PROJECTION_FALLBACK only for a job with zero entries in that
-  // window. Returns a Map<job, {usd, estimated}>.
-  function projectedMonthlyByJob(entries) {
-    const cutoff = Date.now() - PROJECTION_TRAILING_DAYS * 24 * 60 * 60 * 1000;
-    const recent = entries.filter((e) => new Date(e.date).getTime() >= cutoff);
-    const sums = new Map();
-    for (const e of recent) sums.set(e.job, (sums.get(e.job) || 0) + (e.costUsd || 0));
-
-    const projected = new Map();
-    for (const [job, sum] of sums) {
-      projected.set(job, { usd: (sum / PROJECTION_TRAILING_DAYS) * DAYS_PER_MONTH, estimated: false });
-    }
-    for (const [job, estimateUsd] of Object.entries(JOB_PROJECTION_FALLBACK)) {
-      if (!projected.has(job)) projected.set(job, { usd: estimateUsd, estimated: true });
-    }
-    return projected;
-  }
-
-  function renderBudgetProjection(costLogPayload) {
-    const entries = costLogPayload?.entries || [];
-    const projected = projectedMonthlyByJob(entries);
-    if (!projected.size) {
-      els.budgetProjection.hidden = true;
-      return;
-    }
-    const total = [...projected.values()].reduce((sum, p) => sum + p.usd, 0);
-    els.budgetProjection.hidden = false;
-    els.budgetProjectedAmount.textContent = `${fmtMoney(total)}/mo of ${fmtMoney(MONTHLY_BUDGET_USD)}`;
-    els.budgetProjectedAmount.classList.toggle('over', total > MONTHLY_BUDGET_USD);
-
-    const breakdown = [...projected.entries()]
-      .sort((a, b) => b[1].usd - a[1].usd)
-      .map(([job, p]) => `${JOB_LABELS[job] || job}: ${fmtMoney(p.usd)}${p.estimated ? ' (est.)' : ''}`)
-      .join(' · ');
-    els.budgetProjectedNote.textContent = `Based on the last ${PROJECTION_TRAILING_DAYS} days, scaled to a month — ${breakdown}`;
-  }
-
-  // The most recent occurrence of the Apify plan's renewal day -- today's
-  // date if today IS that day, otherwise the closest one before it.
-  function currentPeriodStart(now) {
-    const day = now.getDate();
-    const start = day >= BILLING_RENEWAL_DAY
-      ? new Date(now.getFullYear(), now.getMonth(), BILLING_RENEWAL_DAY)
-      : new Date(now.getFullYear(), now.getMonth() - 1, BILLING_RENEWAL_DAY);
-    return start;
-  }
-
-  function renderBudget(costLogPayload) {
-    const entries = costLogPayload?.entries || [];
-    if (!entries.length) return;
-    const periodStart = currentPeriodStart(new Date());
-    const inPeriod = entries.filter((e) => new Date(e.date) >= periodStart);
-    const spend = inPeriod.reduce((sum, e) => sum + (e.costUsd || 0), 0);
-    const pct = Math.min(100, (spend / MONTHLY_BUDGET_USD) * 100);
-
-    els.budget.hidden = false;
-    els.budgetAmount.textContent = `${fmtMoney(spend)} of ${fmtMoney(MONTHLY_BUDGET_USD)}`;
-    els.budgetBarFill.style.width = `${pct}%`;
-    els.budgetBarFill.classList.toggle('over', spend > MONTHLY_BUDGET_USD);
-
-    const byJob = new Map();
-    for (const e of inPeriod) byJob.set(e.job, (byJob.get(e.job) || 0) + (e.costUsd || 0));
-    const breakdown = [...byJob.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([job, cost]) => `${JOB_LABELS[job] || job}: ${fmtMoney(cost)}`)
-      .join(' · ');
-    const periodLabel = periodStart.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    els.budgetNote.textContent = `Since ${periodLabel}${breakdown ? ' — ' + breakdown : ''}`;
   }
 
   function renderScanStatus(scanStatusPayload) {
@@ -579,12 +578,6 @@
         .catch(() => null);
       renderDiscovery(watchlistPayload, items);
 
-      const costLogPayload = await fetch('data/cost-log.json', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
-      renderBudget(costLogPayload);
-      renderBudgetProjection(costLogPayload);
-
       const scanStatusPayload = await fetch('data/scan-status.json', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
@@ -638,8 +631,7 @@
     grid.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-star-key]');
       if (!btn) return;
-      const it = items.find((x) => starKeyFor(x) === btn.dataset.starKey);
-      if (it) toggleStar(it);
+      toggleStarByKey(btn.dataset.starKey, btn.dataset.starLabel);
     });
   }
 

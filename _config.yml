@@ -1,0 +1,7 @@
+# GitHub Pages (legacy Jekyll build, branch master, path /) processes the
+# whole repo by default. data/cost-log.json holds real Apify spend
+# numbers -- owner-only info (see scripts/cost-log.mjs's writeCostSummary,
+# which puts spend/projection in the GitHub Actions job summary instead)
+# -- so it's excluded here rather than served to every dashboard visitor.
+exclude:
+  - data/cost-log.json
