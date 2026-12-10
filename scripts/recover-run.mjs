@@ -19,7 +19,7 @@
 // gets the right (lower) discount bar applied, not the main scan's 60%.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, BIG_TICKET_CATEGORIES } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, getBigTicketCategories } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { unitPricingFor } from './unit-pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
@@ -47,6 +47,8 @@ async function apiCall(p) {
   }
   return res.json();
 }
+
+const BIG_TICKET_CATEGORIES = getBigTicketCategories();
 
 function categoryForUrl(url) {
   if (!url || url === SITEWIDE_CLEARANCE_URL) return { department: null, isBigTicket: false };

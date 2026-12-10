@@ -19,7 +19,8 @@ import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, priorityRank } from './watchlist.mjs';
-import { computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
+import { computeDiscountPercent, markdownFlag, mergeClearance, loadJson as loadClearanceJson } from './clearance-store.mjs';
+import { loadExcludeMatcher } from './exclude-filter.mjs';
 import { unitPricingFor } from './unit-pricing.mjs';
 import { PRICE, formatUsd } from './pricing.mjs';
 import { appendCost } from './cost-log.mjs';
@@ -28,6 +29,7 @@ import { pullLatestData } from './git-sync.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const STORES_FILE = path.join(DATA_DIR, 'stores.json');
+const CLEARANCE_FILE = path.join(DATA_DIR, 'clearance.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'discovery-history.json');
 const HISTORY_KEEP = 104; // ~2 years at twice a week -- plenty to judge a 2-3 week trend, bounded growth
 
@@ -77,7 +79,19 @@ async function main() {
     throw new Error('data/watchlist.json is empty -- run scan-clearance.mjs or discover-skus.mjs first.');
   }
 
-  const candidates = [...watchlist.values()];
+  // Exclude list (data/exclude.json) -- fasteners etc. never get a
+  // cross-store stock_check call. Watchlist entries carry no title, so
+  // this can only key off a candidate's CURRENT clearance.json row; a
+  // fastener-tagged itemId that has since dropped off clearance.json
+  // isn't caught here (no title left to check against) -- see
+  // build-sku-list.mjs's buildHighTier() for the same limitation.
+  const isExcludedRow = await loadExcludeMatcher();
+  const clearanceForExclude = await loadClearanceJson(CLEARANCE_FILE, { items: [] });
+  const excludedIds = new Set(
+    (clearanceForExclude.items || []).filter((row) => isExcludedRow(row)).map((row) => String(row.itemId))
+  );
+
+  const candidates = [...watchlist.values()].filter((entry) => !excludedIds.has(String(entry.itemId)));
   candidates.sort((a, b) => {
     const pa = priorityRank(a);
     const pb = priorityRank(b);
@@ -206,7 +220,17 @@ async function main() {
   }
   await saveWatchlist(freshWatchlist);
 
-  const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows, prune: null });
+  // Defense in depth: a stock_check row carries its own real title, so a
+  // fastener itemId that slipped past the pre-call filter (no title was
+  // available for it at selection time -- see above) still gets caught
+  // here, before it ever reaches clearance.json.
+  const newRowsFiltered = newRows.filter((row) => !isExcludedRow(row));
+  const excludedAfterCheck = newRows.length - newRowsFiltered.length;
+  if (excludedAfterCheck > 0) {
+    console.log(`Excluded ${excludedAfterCheck} row(s) matching data/exclude.json (fasteners etc.), post-check.`);
+  }
+
+  const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows: newRowsFiltered, prune: null });
 
   console.log(
     `\nMerged ${newRows.length} qualifying row(s) into data/clearance.json (now ${items.length} total active item(s)).`

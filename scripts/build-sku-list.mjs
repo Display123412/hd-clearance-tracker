@@ -54,6 +54,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadJson } from './clearance-store.mjs';
 import { loadWatchlist } from './watchlist.mjs';
+import { loadExcludeMatcher } from './exclude-filter.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 export const SKU_LIST_FILE = path.join(DATA_DIR, 'sku-list.json');
@@ -206,11 +207,25 @@ async function buildHighTier() {
   const clearance = await loadJson(CLEARANCE_FILE, { items: [] });
   const high = new Map(); // itemId -> { isBigTicket }
 
+  // Exclude list (data/exclude.json) -- fasteners etc. never enter the
+  // HIGH tier, so sku-check.mjs never spends a stock_check call on them.
+  // Watchlist entries carry no title, so this can only key off itemIds
+  // whose CURRENT clearance.json row is a known match; an itemId that is
+  // fastener-tagged but has since dropped off clearance.json (so we have
+  // no title to check) isn't caught here -- a smaller, inherent gap given
+  // the data model, not something build-sku-list.mjs can see around.
+  const isExcludedRow = await loadExcludeMatcher();
+  const excludedIds = new Set(
+    (clearance.items || []).filter((row) => isExcludedRow(row)).map((row) => String(row.itemId))
+  );
+
   for (const [itemId, entry] of watchlist) {
+    if (excludedIds.has(itemId)) continue;
     high.set(itemId, { isBigTicket: entry.isBigTicket === true });
   }
   for (const row of clearance.items || []) {
     const id = String(row.itemId);
+    if (excludedIds.has(id)) continue;
     const existing = high.get(id);
     high.set(id, { isBigTicket: existing?.isBigTicket === true || row.isBigTicket === true });
   }

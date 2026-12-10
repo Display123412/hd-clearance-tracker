@@ -1,0 +1,24 @@
+{
+  "fasteners": [
+    "nail",
+    "screw",
+    "spike",
+    "bolt",
+    "nut",
+    "anchor",
+    "staple",
+    "rivet",
+    "brad",
+    "tack"
+  ],
+  "fastenerPhrases": [
+    "flat washer",
+    "lock washer",
+    "fender washer",
+    "split washer",
+    "spring washer",
+    "star washer",
+    "wave washer",
+    "belleville washer"
+  ]
+}

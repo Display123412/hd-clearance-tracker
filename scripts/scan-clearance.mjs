@@ -5,12 +5,13 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
-import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, BIG_TICKET_CATEGORIES } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, getBigTicketCategories } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { unitPricingFor } from './unit-pricing.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
+import { loadExcludeMatcher } from './exclude-filter.mjs';
 import { appendCost } from './cost-log.mjs';
 import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
 import { setScanStatus } from './scan-status.mjs';
@@ -127,13 +128,14 @@ async function main() {
 
   const testStores = TEST_MODE ? stores.slice(0, TEST_STORE_COUNT) : stores;
   const maxProductsPerSearch = TEST_MODE ? Math.min(MAX_PRODUCTS_PER_SEARCH, 744) : MAX_PRODUCTS_PER_SEARCH;
+  const bigTicketCategories = getBigTicketCategories();
 
   console.log(
     `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'}` +
       `${INCLUDE_SITEWIDE ? ' — sitewide In-Store Clearance URL (all departments at once), ' +
         `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby` : ' — sitewide call SKIPPED (big-ticket-only run)'}, ` +
       `${INCLUDE_BIG_TICKET
-        ? `${BIG_TICKET_CATEGORIES.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off)`
+        ? `${bigTicketCategories.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off)`
         : 'Big Ticket categories SKIPPED'}, ` +
       `${testStores.length} store(s)${STORE_ID ? ` (STORE_ID=${STORE_ID})` : ''}, storeBatchSize=${STORE_BATCH_SIZE}, ` +
       `actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, maxProductsPerSearch=${maxProductsPerSearch}, ` +
@@ -317,7 +319,7 @@ async function main() {
       // its definition above for why this isn't bundled into every run
       // anymore.
       if (INCLUDE_BIG_TICKET) {
-        for (const category of BIG_TICKET_CATEGORIES) {
+        for (const category of bigTicketCategories) {
           if (actualCostUsd >= SCAN_COST_CAP_USD) {
             stoppedOnCostCap = true;
             console.warn(
@@ -358,7 +360,17 @@ async function main() {
   // qualifying/by-store/by-category SUMMARY numbers below were inflated
   // (confirmed: a run with fallback triggered double-counted every
   // overlapping item exactly once per duplicate).
-  const dedupedRows = [...new Map(allRows.map((row) => [rowKey(row), row])).values()];
+  const dedupedBeforeExclude = [...new Map(allRows.map((row) => [rowKey(row), row])).values()];
+
+  // Exclude list (data/exclude.json) -- fasteners etc. never reach
+  // coverage stats, the watchlist, or merged clearance data, so we never
+  // spend a per-item sku-check call on them either.
+  const isExcludedRow = await loadExcludeMatcher();
+  const dedupedRows = dedupedBeforeExclude.filter((row) => !isExcludedRow(row));
+  const excludedCount = dedupedBeforeExclude.length - dedupedRows.length;
+  if (excludedCount > 0) {
+    console.log(`Excluded ${excludedCount} row(s) matching data/exclude.json (fasteners etc.).`);
+  }
 
   // Coverage, per store: how many raw rows the facet search actually
   // pulled before any discount filtering, and whether that store's batch
@@ -534,7 +546,7 @@ async function main() {
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
   const bigTicketCount = activeEnriched.filter((r) => r.isBigTicket).length;
   console.log(
-    `SUMMARY: ${bigTicketCount} of those are Big Ticket item(s) (Lawn Mowers/Riding Lawn Mowers/Water Heaters/Flooring/Tile, ` +
+    `SUMMARY: ${bigTicketCount} of those are Big Ticket item(s) (${bigTicketCategories.map((c) => c.department).join('/')}, ` +
       `${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off bar).`
   );
   console.log(`SUMMARY: ${finalMarkdownCount} item(s) flagged .03 (FINAL MARKDOWN, may go to penny).`);

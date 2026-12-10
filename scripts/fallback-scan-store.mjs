@@ -16,6 +16,7 @@
 import path from 'node:path';
 import { mergeClearance, computeDiscountPercent, markdownFlag, loadJson } from './clearance-store.mjs';
 import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
+import { loadExcludeMatcher } from './exclude-filter.mjs';
 import { appendCost } from './cost-log.mjs';
 import { pullLatestData } from './git-sync.mjs';
 
@@ -114,6 +115,12 @@ function mapRow(raw, store) {
     storeZip: store.zip,
     storeDistanceMiles: store.distanceFromGreenfieldMiles ?? null,
     department: raw.department || null,
+    // sian.agency's own output schema: thumbnail is the primary image field
+    // (present even in overview mode), images[] is the fallback array --
+    // s_actors rows get an "image" field for free via raw actor output, but
+    // this actor's output has no such field, which is why "Verified today"
+    // (fallback-sourced) rows showed no image at all until this mapping.
+    image: raw.thumbnail || (Array.isArray(raw.images) && raw.images[0]) || null,
     isBigTicket: false,
     checkedAt: new Date().toISOString(),
     foundVia: 'fallback scan',
@@ -173,7 +180,13 @@ async function main() {
     return;
   }
 
-  const mapped = result.items.map((raw) => mapRow(raw, store));
+  const mappedWithExcluded = result.items.map((raw) => mapRow(raw, store));
+  const isExcludedRow = await loadExcludeMatcher();
+  const mapped = mappedWithExcluded.filter((row) => !isExcludedRow(row));
+  const excludedCount = mappedWithExcluded.length - mapped.length;
+  if (excludedCount > 0) {
+    console.log(`Excluded ${excludedCount} item(s) matching data/exclude.json (fasteners etc.).`);
+  }
   const qualifying = mapped.filter((row) => {
     const discount = computeDiscountPercent(row);
     return discount != null && discount >= MIN_DISCOUNT_PERCENT;

@@ -56,6 +56,7 @@ import { runActor } from './apify-client.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { ensureSkuList } from './build-sku-list.mjs';
 import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
+import { loadExcludeMatcher } from './exclude-filter.mjs';
 import { unitPricingFor } from './unit-pricing.mjs';
 import { PRICE, formatUsd } from './pricing.mjs';
 import { appendCost } from './cost-log.mjs';
@@ -234,9 +235,21 @@ async function main() {
     };
   });
 
+  // Defense in depth: due list itemIds are already filtered via
+  // build-sku-list.mjs's buildHighTier(), but a stock_check row carries
+  // its own real title, so this also catches the rare itemId that
+  // couldn't be pre-filtered (no clearance.json row to check against at
+  // selection time).
+  const isExcludedRow = await loadExcludeMatcher();
+  const newRowsFiltered = newRows.filter((row) => !isExcludedRow(row));
+  const excludedAfterCheck = newRows.length - newRowsFiltered.length;
+  if (excludedAfterCheck > 0) {
+    console.log(`Excluded ${excludedAfterCheck} row(s) matching data/exclude.json (fasteners etc.), post-check.`);
+  }
+
   pullLatestData();
-  const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows, prune: null });
-  console.log(`Merged ${newRows.length} qualifying row(s) into data/clearance.json (now ${items.length} total active item(s)).`);
+  const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows: newRowsFiltered, prune: null });
+  console.log(`Merged ${newRowsFiltered.length} qualifying row(s) into data/clearance.json (now ${items.length} total active item(s)).`);
   console.log(`  ${newThisWeekCount} new since last seen, ${priceDroppedCount} price drop(s).`);
 
   // "Checked" (lastChecked advances) means we looked, hit or miss --

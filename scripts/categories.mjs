@@ -67,3 +67,62 @@ export const BIG_TICKET_CATEGORIES = [
   { department: 'Flooring', url: 'https://www.homedepot.com/b/Flooring/In-Store-Clearance/Special-Values/N-5yc1vZaq7rZ7Zbwo6v?NCNI-5' },
   { department: 'Tile', url: 'https://www.homedepot.com/b/Flooring-Tile/In-Store-Clearance/Special-Values/N-5yc1vZar0yZ7Zbwo6v?NCNI-5' },
 ];
+
+// UTC calendar date the expansion below turns on automatically. Added
+// 2026-12-10 per owner's note: ~$4.75 left in the current Apify billing
+// period (resets BILLING_RENEWAL_DAY of the month -- see cost-log.mjs),
+// so these 19 categories are built now but stay off until the next
+// period starts -- no manual flip needed, see getBigTicketCategories().
+const BIG_TICKET_EXPANSION_DATE = '2027-01-06';
+
+// 19 new Big Ticket categories (same 30%+ off bar, same weekly Sunday
+// 8-store scan as the 5 above), added 2026-12-10 per owner's request to
+// cover Appliances, Kitchen, Bath and Doors & Windows. Each URL uses the
+// same In-Store-Clearance + Special-Values facet template as every
+// category above, with the department's own N- code resolved by hand via
+// the site's search box (a guessed /b/ URL returns 403 unreliably even
+// for a correct code -- see CLEARANCE_CATEGORIES' header comment).
+// Verified live (Dec 2026) at the Greenfield, IN 46140 store context
+// except Shower Doors: its code came from the site's own search redirect
+// (not guessed), but a persistent transient block kept its clearance
+// page itself from loading during verification -- same URL template as
+// every verified entry, so treat it as equally reliable.
+const BIG_TICKET_CATEGORIES_NEW = [
+  // Appliances
+  { department: 'Refrigerators', url: 'https://www.homedepot.com/b/Appliances-Refrigerators/In-Store-Clearance/Special-Values/N-5yc1vZc3piZ7Zbwo6v?NCNI-5' },
+  { department: 'Washers', url: 'https://www.homedepot.com/b/Appliances-Washers/In-Store-Clearance/Special-Values/N-5yc1vZc3ovZ7Zbwo6v?NCNI-5' },
+  { department: 'Dryers', url: 'https://www.homedepot.com/b/Appliances-Dryers/In-Store-Clearance/Special-Values/N-5yc1vZc3p3Z7Zbwo6v?NCNI-5' },
+  { department: 'Ranges', url: 'https://www.homedepot.com/b/Appliances-Ranges/In-Store-Clearance/Special-Values/N-5yc1vZc3o9Z7Zbwo6v?NCNI-5' },
+  { department: 'Dishwashers', url: 'https://www.homedepot.com/b/Appliances-Dishwashers/In-Store-Clearance/Special-Values/N-5yc1vZc3poZ7Zbwo6v?NCNI-5' },
+  { department: 'Microwaves', url: 'https://www.homedepot.com/b/Appliances-Microwaves/In-Store-Clearance/Special-Values/N-5yc1vZc3okZ7Zbwo6v?NCNI-5' },
+  { department: 'Range Hoods', url: 'https://www.homedepot.com/b/Appliances-Range-Hoods/In-Store-Clearance/Special-Values/N-5yc1vZc3nkZ7Zbwo6v?NCNI-5' },
+  // Kitchen
+  { department: 'Kitchen Cabinets', url: 'https://www.homedepot.com/b/Kitchen-Kitchen-Cabinets/In-Store-Clearance/Special-Values/N-5yc1vZas87Z7Zbwo6v?NCNI-5' },
+  { department: 'Countertops', url: 'https://www.homedepot.com/b/Kitchen-Countertops/In-Store-Clearance/Special-Values/N-5yc1vZbmf2Z7Zbwo6v?NCNI-5' },
+  { department: 'Kitchen Sinks', url: 'https://www.homedepot.com/b/Kitchen-Kitchen-Sinks/In-Store-Clearance/Special-Values/N-5yc1vZarsaZ7Zbwo6v?NCNI-5' },
+  // Bath
+  { department: 'Shower Pans & Bases', url: 'https://www.homedepot.com/b/Bath-Showers-Shower-Pans/In-Store-Clearance/Special-Values/N-5yc1vZbza4Z7Zbwo6v?NCNI-5' },
+  { department: 'Vanities', url: 'https://www.homedepot.com/b/Bath-Bathroom-Vanities/In-Store-Clearance/Special-Values/N-5yc1vZcfv3Z7Zbwo6v?NCNI-5' },
+  { department: 'Toilets', url: 'https://www.homedepot.com/b/Bath-Toilets/In-Store-Clearance/Special-Values/N-5yc1vZbzbdZ7Zbwo6v?NCNI-5' },
+  { department: 'Bathtubs', url: 'https://www.homedepot.com/b/Bath-Bathtubs/In-Store-Clearance/Special-Values/N-5yc1vZbzb7Z7Zbwo6v?NCNI-5' },
+  { department: 'Shower Doors', url: 'https://www.homedepot.com/b/Bath-Showers-Shower-Doors/In-Store-Clearance/Special-Values/N-5yc1vZbzcgZ7Zbwo6v?NCNI-5' },
+  // Doors & Windows
+  { department: 'Interior Doors', url: 'https://www.homedepot.com/b/Doors-Windows-Interior-Doors/In-Store-Clearance/Special-Values/N-5yc1vZc5ioZ7Zbwo6v?NCNI-5' },
+  { department: 'Exterior Doors', url: 'https://www.homedepot.com/b/Doors-Windows-Exterior-Doors/In-Store-Clearance/Special-Values/N-5yc1vZas82Z7Zbwo6v?NCNI-5' },
+  { department: 'Windows', url: 'https://www.homedepot.com/b/Doors-Windows-Windows/In-Store-Clearance/Special-Values/N-5yc1vZaq1wZ7Zbwo6v?NCNI-5' },
+  { department: 'Garage Doors', url: 'https://www.homedepot.com/b/Doors-Windows-Garage-Doors-and-Parts-Garage-Doors/In-Store-Clearance/Special-Values/N-5yc1vZ2fkpfukZ7Zbwo6v?NCNI-5' },
+];
+
+// Returns the active Big Ticket category list for "right now" -- the
+// original 5 always, plus the 19 new ones automatically once the UTC
+// calendar date reaches BIG_TICKET_EXPANSION_DATE. A function (not a
+// precomputed constant) so each workflow run (a fresh node process)
+// re-evaluates "today" instead of baking in whatever date the code was
+// last edited on.
+export function getBigTicketCategories() {
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  if (todayUtc >= BIG_TICKET_EXPANSION_DATE) {
+    return [...BIG_TICKET_CATEGORIES, ...BIG_TICKET_CATEGORIES_NEW];
+  }
+  return BIG_TICKET_CATEGORIES;
+}
