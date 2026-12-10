@@ -8,6 +8,15 @@
 // homedepot.com, just a different, unprotected (SEO-facing) endpoint
 // than the one that's been blocking us.
 //
+// data/sku-list.json is in .gitignore, NOT committed -- a real crawl
+// measured live 2026-12-10 came out to ~100MB (538k candidate items),
+// and that's a 100MB blob rewritten every ~30 days forever if it were
+// in git history. It's fully re-derivable from Home Depot's own sitemap
+// at any time, so .github/workflows/scan.yml's sku-check job instead
+// caches it between CI runs with actions/cache, keyed by year-month so
+// a fresh crawl naturally starts each month without ever needing to
+// overwrite an existing cache entry (cache keys are immutable).
+//
 // Three priority tiers:
 //   HIGH   -- every itemId on data/watchlist.json (which is already
 //             "every SKU ever seen on clearance anywhere" by its own
@@ -18,10 +27,12 @@
 //             regex (Flooring, Lawn Mowers, Water Heaters, Tile, Power
 //             Tools, Outdoor Power Equipment) against the sitemap's
 //             product URL slugs.
-//   LOW    -- product IDs matching each medium category's PARENT
-//             department's existing, broader classify-department.mjs
-//             bucket regex (Flooring, Outdoor, Plumbing, Tools), minus
-//             anything already HIGH or MEDIUM.
+//   LOW    -- product IDs matching one of 11 broader parent-department
+//             keyword sets (Flooring, Outdoor Power Equipment, Plumbing,
+//             Tools, Paint, Automotive, Storage & Organization,
+//             Cleaning, Flooring Supplies, Lawn & Garden Chemicals,
+//             Outdoor Lighting & Decor), minus anything already HIGH or
+//             MEDIUM.
 //
 // Honest limitation, not papered over: a sitemap URL slug carries no
 // category metadata (see docs/scale-plan.md Method B -- 97 flat,
@@ -36,6 +47,7 @@
 // touching anything else in this pipeline.
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadJson } from './clearance-store.mjs';
 import { loadWatchlist } from './watchlist.mjs';
 
@@ -68,17 +80,56 @@ export const MEDIUM_CATEGORIES = [
   },
 ];
 
-// LOW: each medium category's parent department, reusing
+// LOW: each medium category's parent department, mostly reusing
 // classify-department.mjs's EXISTING broad bucket regexes (already an
 // established part of this codebase's taxonomy) rather than inventing a
 // fresh, unverified keyword set. Deliberately broader than MEDIUM's own
 // regex for the same department -- that's the point (it's the "and
 // everything else" tier).
+//
+// Expanded 2026-12-10 per actual Scavenger sightings near Greenfield --
+// the real finds were mostly cheap, everyday items (grout, spray paint,
+// motor oil, trash/recycling bins, degreaser, weed & feed, outdoor
+// lanterns), not Big Ticket goods. Added: Paint, Automotive, Storage &
+// Organization, Cleaning (no existing bucket for this one --
+// hand-written), Flooring Supplies (grout/adhesive specifically, kept
+// separate from the main Flooring entry for its own count), Lawn &
+// Garden Chemicals, Outdoor Lighting & Decor. All LOW tier (21-day
+// cadence) per the request -- promote any of these to MEDIUM later if
+// they turn out to matter enough to check weekly instead.
 const PARENT_DEPARTMENTS = [
-  { name: 'Flooring', re: /\bflooring\b|hardwood|laminate|vinyl plank|\btile\b|\bcarpet\b|\brug\b|underlayment|\bgrout\b/i, slugRe: /-(flooring|hardwood|laminate|vinyl-plank|tile|carpet|rug|underlayment|grout)-/i },
-  { name: 'Outdoor Power Equipment', re: /outdoor|\bpatio\b|\bgrill\b|\bgarden\b|\blawn\b|\bmower\b|\btrimmer\b|\bhose\b|sprinkler|\bplanter\b|\bdeck\b|\bfence\b|pressure washer|leaf blower|\bchainsaw\b/i, slugRe: /-(outdoor|patio|grill|garden|lawn|mower|trimmer|hose|sprinkler|planter|deck|fence|pressure-washer|leaf-blower|chainsaw)-/i },
-  { name: 'Plumbing', re: /\bfaucet\b|\bpipe\b|\bvalve\b|\bdrain\b|sump pump|water heater|showerhead|\bplumbing\b|hose bib/i, slugRe: /-(faucet|pipe|valve|drain|sump-pump|water-heater|showerhead|plumbing|hose-bib)-/i },
-  { name: 'Tools', re: /\bdrill\b|\bdriver\b|screwdriver|\bwrench\b|\bsaw\b|\bsander\b|\bgrinder\b|\bpliers\b|\bhammer\b|tape measure|impact wrench|\bratchet\b|\bsocket\b/i, slugRe: /-(drill|driver|screwdriver|wrench|saw|sander|grinder|pliers|hammer|tape-measure|impact-wrench|ratchet|socket)-/i },
+  // NOT bare "rug" -- measured live 2026-12-10: alone it matches ~390k
+  // URLs sitewide (same per-color/size catalog explosion as paint, see
+  // the Paint entry below), which swamped this department's real size
+  // (~90k with everything else combined).
+  { name: 'Flooring', slugRe: /-(flooring|hardwood|laminate|vinyl-plank|tile|carpet|underlayment|grout)-/i },
+  // NOT bare "outdoor"/"patio" -- measured live 2026-12-10: "outdoor"
+  // alone matches ~410k URLs and "patio" ~174k, almost entirely outdoor
+  // furniture/decor/rugs/pillows that have nothing to do with power
+  // equipment. The specific terms below are what's actually relevant.
+  { name: 'Outdoor Power Equipment', slugRe: /-(grill|garden|lawn|mower|trimmer|hose|sprinkler|planter|deck|fence|pressure-washer|leaf-blower|chainsaw)-/i },
+  { name: 'Plumbing', slugRe: /-(faucet|pipe|valve|drain|sump-pump|water-heater|showerhead|plumbing|hose-bib)-/i },
+  { name: 'Tools', slugRe: /-(drill|driver|screwdriver|wrench|saw|sander|grinder|pliers|hammer|tape-measure|impact-wrench|ratchet|socket)-/i },
+  // NOT bare "paint"/"primer"/"stain"/"varnish" -- measured live
+  // 2026-12-10: those alone match ~670k URLs sitewide, almost all of it
+  // tinted paint-color SKUs (Home Depot gives every color of every
+  // BEHR line etc. its own itemId, so "Interior-Paint-Primer" appears in
+  // tens of thousands of URLs that are really just color variants).
+  // Scavenger's actual find here (HDX spray paint) doesn't have that
+  // problem -- compound terms only, so this stays a genuinely small,
+  // checkable pool. Tradeoff, stated plainly: this misses a discounted
+  // plain can of BEHR/Glidden paint; it won't miss spray paint, caulk,
+  // or applicators.
+  { name: 'Paint', slugRe: /-(spray-paint|paint-roller|paint-brush|caulk)-/i },
+  { name: 'Automotive', slugRe: /-(automotive|tire|motor-oil|synthetic-oil|jumper-cable|wiper-blade|jack-stand|floor-jack|antifreeze|coolant)-/i },
+  // NOT bare "storage" -- measured live 2026-12-10: it alone matches
+  // ~106k URLs, used as a generic adjective across furniture/sheds/beds
+  // far outside this category's intent (bins, totes, trash cans).
+  { name: 'Storage & Organization', slugRe: /-(shelf|shelving|bin|organizer|tote|closet|trash-can|recycling-bin|garbage-can)-/i },
+  { name: 'Cleaning', slugRe: /-(degreaser|all-purpose-cleaner|disinfectant|detergent|mop|broom|glass-cleaner|bleach|cleaning-wipes|dish-soap)-/i },
+  { name: 'Flooring Supplies', slugRe: /-(grout|adhesive|thinset|mastic|flooring-adhesive|tile-adhesive)-/i },
+  { name: 'Lawn & Garden Chemicals', slugRe: /-(fertilizer|weed-killer|weed-and-feed|weed-feed|insecticide|herbicide|pesticide|plant-food|grub-control)-/i },
+  { name: 'Outdoor Lighting & Decor', slugRe: /-(outdoor-lantern|solar-light|string-lights|landscape-lighting|outdoor-decor|garden-statue|wind-chime|patio-light)-/i },
 ];
 
 const MEDIUM_BIG_TICKET = new Set(['Flooring', 'Lawn Mowers', 'Water Heaters', 'Tile']);
@@ -224,17 +275,31 @@ export async function ensureSkuList({ force = false } = {}) {
     low: items.filter((it) => it.priority === 'low').length,
   };
 
+  // Per-category breakdown within each tier, for visibility -- an item
+  // matching multiple categories (e.g. Flooring + Tile) counts toward
+  // each one it matched, so these can sum to more than the tier total.
+  const countsByCategory = { medium: {}, low: {} };
+  for (const cat of MEDIUM_CATEGORIES) {
+    countsByCategory.medium[cat.name] = items.filter((it) => it.priority === 'medium' && it.matchedCategories.includes(cat.name)).length;
+  }
+  for (const dept of PARENT_DEPARTMENTS) {
+    countsByCategory.low[dept.name] = items.filter((it) => it.priority === 'low' && it.matchedCategories.includes(dept.name)).length;
+  }
+
   const payload = {
     generatedAt: new Date().toISOString(),
     sitemapCrawledAt,
     shardCount: SHARD_COUNT,
     counts,
+    countsByCategory,
     items,
   };
 
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(SKU_LIST_FILE, JSON.stringify(payload, null, 2));
   console.log(`\ndata/sku-list.json written: ${items.length} total (${counts.high} high, ${counts.medium} medium, ${counts.low} low).`);
+  console.log('By category (medium):', countsByCategory.medium);
+  console.log('By category (low):', countsByCategory.low);
   return payload;
 }
 
@@ -243,7 +308,12 @@ async function main() {
   await ensureSkuList({ force });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// process.argv[1] is a native OS path (backslashes on Windows);
+// import.meta.url is always a forward-slash file:// URL, so comparing
+// them directly (as a naive `file://${argv[1]}` build would) silently
+// fails on Windows and this guard never runs. fileURLToPath() converts
+// the URL to the same native format argv[1] is already in.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main().catch((err) => {
     console.error(err);
     process.exitCode = 1;

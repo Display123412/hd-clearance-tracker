@@ -399,15 +399,74 @@ jobs:
           MAX_PAUSE_MIN: '15'
         run: bash scripts/run-fallback-loop.sh
 
+  # Auto-runs the Scavenger-benchmark decisive test (see
+  # scripts/stock-check-benchmark.mjs) exactly once, automatically, on
+  # the first night data/scan-status.json shows a clean (unblocked) scan
+  # -- see scripts/check-benchmark-needed.mjs for the one-time + "tonight
+  # was clean" gate. Piggybacks on the same two existing cron entries, no
+  # new one added. ~8 small stock_check calls, a couple cents total.
+  # Writes data/benchmark-result.json either way (pass or fail) -- see
+  # renderBenchmarkStatus() in assets/app.js for the dashboard notice.
+  auto-benchmark:
+    needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
+    if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check whether the benchmark needs to run (first clean night, not run before)
+        id: check
+        run: node scripts/check-benchmark-needed.mjs
+
+      - name: Run the Scavenger-benchmark decisive test
+        if: ${{ steps.check.outputs.needed == 'true' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/stock-check-benchmark.mjs
+
+      - name: Commit benchmark result
+        if: ${{ steps.check.outputs.needed == 'true' }}
+        run: |
+          git add data/benchmark-result.json
+          if git diff --cached --quiet; then
+            echo "No benchmark result to commit (script may have thrown before writing)."
+          else
+            git commit -m "auto-benchmark: record stock-check-benchmark.mjs result [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push benchmark result after 3 attempts."
+            fi
+          fi
+
   # Rolling per-item stock_check ("Scavenger-style" approach -- see
   # docs/scale-plan.md Method B). Runs the same night as daily-scan
   # (Mon-Sat) and after the Sunday chain, using the SAME two existing
   # cron entries (no 3rd/4th cron entry added) via `needs: [...]` +
   # `always()` so it waits for whichever of those jobs actually ran that
   # night. STAYS OFF until data/benchmark-result.json shows a passing
-  # stock-check-benchmark.mjs run (see scripts/check-sku-checker-enabled.mjs)
-  # -- added 2026-12-10, benchmark has not been run yet, so this job will
-  # no-op (log "disabled", spend nothing) on every fire until it has.
+  # stock-check-benchmark.mjs run, run on an EARLIER night than tonight
+  # (see scripts/check-sku-checker-enabled.mjs) -- added 2026-12-10,
+  # benchmark has not been run yet, so this job will no-op (log
+  # "disabled", spend nothing) on every fire until it has.
   sku-check:
     needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
     if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
@@ -424,6 +483,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Compute monthly cache key
+        id: cache-key
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      # data/sku-list.json (~100MB, built by scripts/build-sku-list.mjs)
+      # is in .gitignore, not committed -- too big for git history, and
+      # fully re-derivable from Home Depot's own sitemap at any time.
+      # Cached here between runs instead, keyed by year-month so a fresh
+      # crawl naturally happens once a month (cache keys are immutable,
+      # so a changing key is how this refreshes instead of growing
+      # forever under one key). restore-keys falls back to the most
+      # recent prior month if this month's crawl hasn't happened yet.
+      - name: Restore cached sku-list.json
+        uses: actions/cache@v4
+        with:
+          path: data/sku-list.json
+          key: sku-list-${{ steps.cache-key.outputs.month }}
+          restore-keys: |
+            sku-list-
 
       - name: Check whether the sku-checker is enabled (benchmark passed + not blocked today)
         id: check

@@ -89,6 +89,24 @@ body {
   font-weight: 600;
 }
 
+.benchmark-banner {
+  border-radius: var(--radius);
+  padding: .65rem 1rem;
+  margin-bottom: 1rem;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.benchmark-banner.pass {
+  background: #eafaf1;
+  border: 1px solid var(--success);
+  color: var(--success);
+}
+.benchmark-banner.fail {
+  background: #fff4e5;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
 .filter-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

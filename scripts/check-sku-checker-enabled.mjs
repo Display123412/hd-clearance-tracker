@@ -1,11 +1,17 @@
 // Gate for the rolling per-item sku-check (scripts/sku-check.mjs).
-// "Enabled" requires BOTH:
+// "Enabled" requires ALL of:
 //   1. data/benchmark-result.json shows passed:true -- i.e.
-//      scripts/stock-check-benchmark.mjs has actually been run (by a
-//      human or a future dispatch, never by this script) and stock_check
-//      returned Scavenger's hidden clearance price for at least most of
-//      the 14 benchmark items. Missing file = not run yet = disabled.
-//   2. s_actors hasn't hit the Home Depot block TODAY (same check-
+//      scripts/stock-check-benchmark.mjs has actually been run (now
+//      automatically, by the auto-benchmark scan.yml job the first
+//      unblocked night -- see scripts/check-benchmark-needed.mjs) and
+//      stock_check returned Scavenger's hidden clearance price for at
+//      least most of the 14 benchmark items. Missing file = not run yet
+//      = disabled.
+//   2. The benchmark was run on an EARLIER UTC date than today, not
+//      tonight -- so there's always at least a one-night gap between
+//      "benchmark passed" and "sku-check turns on", never a same-run
+//      race against the auto-benchmark job that produced the result.
+//   3. s_actors hasn't hit the Home Depot block TODAY (same check-
 //      blocked-tonight.mjs semantics, same shared file) -- stock_check
 //      goes through the exact same actor (s_actors/home-depot-scraper)
 //      as the main search-mode scans, so a block there means a
@@ -48,8 +54,15 @@ async function main() {
   }
   console.log(`Benchmark on file (ran ${benchmark.ranAt}) passed: ${benchmark.itemsPassed}/${benchmark.itemsTotal} items.`);
 
-  const status = await loadJson(SCAN_STATUS_FILE, {});
   const todayUtc = new Date().toISOString().slice(0, 10);
+  const benchmarkRanToday = (benchmark.ranAt || '').slice(0, 10) === todayUtc;
+  if (benchmarkRanToday) {
+    console.log('Benchmark passed, but it ran TONIGHT -- waiting one more night before turning sku-check on.');
+    writeOutput('enabled', 'false');
+    return;
+  }
+
+  const status = await loadJson(SCAN_STATUS_FILE, {});
   const blockedToday = Object.entries(status).find(
     ([, jobStatus]) => jobStatus?.blocked === true && (jobStatus.at || '').slice(0, 10) === todayUtc
   );

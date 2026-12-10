@@ -3,3 +3,11 @@ node_modules/
 .DS_Store
 *.log
 .claude/
+
+# Sitemap-crawl candidate list for scripts/sku-check.mjs -- ~100MB,
+# measured live 2026-12-10. Re-derivable at any time from Home Depot's
+# own public sitemap via scripts/build-sku-list.mjs, so it's cached
+# between CI runs with actions/cache (see .github/workflows/scan.yml's
+# sku-check job), never committed -- a 100MB blob rewritten on every
+# monthly refresh would bloat this repo's git history forever.
+data/sku-list.json

@@ -25,6 +25,7 @@
     budgetBarFill: document.getElementById('budgetBarFill'),
     budgetNote: document.getElementById('budgetNote'),
     scanBlockedBanner: document.getElementById('scanBlockedBanner'),
+    benchmarkBanner: document.getElementById('benchmarkBanner'),
     coverage: document.getElementById('coverage'),
     coverageTable: document.getElementById('coverageTable'),
     discoveryStat: document.getElementById('discoveryStat'),
@@ -437,6 +438,24 @@
       `⚠ Scan skipped: Home Depot blocking, retry next run.` + (when ? ` (as of ${when})` : '');
   }
 
+  // data/benchmark-result.json: written once, automatically, by the
+  // auto-benchmark scan.yml job the first unblocked night (see
+  // scripts/stock-check-benchmark.mjs). Shown either way so a fail
+  // (sku-check staying off) isn't silent.
+  function renderBenchmarkStatus(benchmarkPayload) {
+    if (!benchmarkPayload) {
+      els.benchmarkBanner.hidden = true;
+      return;
+    }
+    const { itemsPassed, itemsTotal, passed } = benchmarkPayload;
+    els.benchmarkBanner.hidden = false;
+    els.benchmarkBanner.classList.toggle('pass', passed === true);
+    els.benchmarkBanner.classList.toggle('fail', passed !== true);
+    els.benchmarkBanner.textContent = passed
+      ? `✓ Benchmark passed ${itemsPassed}/${itemsTotal} — per-item checking ON.`
+      : `✗ Benchmark failed ${itemsPassed}/${itemsTotal} — per-item checking stays OFF.`;
+  }
+
   function renderDiscovery(watchlistPayload, items) {
     const skuCount = watchlistPayload?.skuCount;
     const byFoundVia = new Map();
@@ -504,6 +523,11 @@
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
       renderScanStatus(scanStatusPayload);
+
+      const benchmarkPayload = await fetch('data/benchmark-result.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      renderBenchmarkStatus(benchmarkPayload);
 
       const resalePayload = await fetch('data/resale-estimates.json', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
