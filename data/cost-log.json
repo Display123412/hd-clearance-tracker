@@ -106,6 +106,15 @@
       "storeName": "Greenwood",
       "itemsReturned": 96,
       "blocked": false
+    },
+    {
+      "date": "2026-12-10T06:45:54.805Z",
+      "job": "fallback-scan",
+      "costUsd": 0.137,
+      "storeId": "2014",
+      "storeName": "Eagle Creek",
+      "itemsReturned": 96,
+      "blocked": false
     }
   ]
 }
