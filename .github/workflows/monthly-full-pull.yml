@@ -1,0 +1,80 @@
+name: Monthly Full-Category Pull (Greenfield)
+
+# Built 2026-12-10 per owner's request -- see scripts/monthly-full-pull.mjs
+# for the full "why" and the cost-cap design. One category-by-category
+# sian.agency pull at Greenfield only (Flooring + every Big Ticket
+# category -- 24 once past the Jan 6 2027 expansion date in
+# categories.mjs), to catch a markdown that never surfaced in any of the
+# regular sitewide/Big-Ticket/watchlist-driven checks.
+#
+# The cron below is the ONLY thing that gates this to "starting Jan 6":
+# the 6th of the month, every month -- it simply can't fire before Jan 6
+# 2027 from the date this was built (2026-12-10), so no separate on/off
+# flag is needed. Does NOT touch scan.yml's s_actors jobs, or anything
+# else in scan.yml, in any way -- this is a fully separate workflow, its
+# own actor (sian.agency, not s_actors), own schedule, own cost log job
+# name ("monthly-full-pull").
+"on":
+  schedule:
+    - cron: '0 6 6 * *'  # 6th of every month, ~06:00 UTC (~1-2am Eastern)
+  workflow_dispatch:
+    inputs:
+      max_total_charge_usd_per_category:
+        description: 'Per-category actor cost cap (USD)'
+        required: false
+        default: '0.40'
+      total_cap_usd:
+        description: 'Stop starting new categories once this run has spent this much (USD)'
+        required: false
+        default: '10'
+      pause_sec:
+        description: 'Pause between categories (seconds)'
+        required: false
+        default: '60'
+
+jobs:
+  monthly-full-pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run the monthly full-category pull (Greenfield only)
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          MAX_TOTAL_CHARGE_USD_PER_CATEGORY: ${{ github.event.inputs.max_total_charge_usd_per_category || '0.40' }}
+          TOTAL_CAP_USD: ${{ github.event.inputs.total_cap_usd || '10' }}
+          PAUSE_SEC: ${{ github.event.inputs.pause_sec || '60' }}
+        run: node scripts/monthly-full-pull.mjs
+
+      - name: Commit and push data changes
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Monthly full-category pull (Greenfield) [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push monthly full-pull data after 3 attempts."
+              exit 1
+            fi
+          fi
