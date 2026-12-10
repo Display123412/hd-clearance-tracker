@@ -79,6 +79,15 @@
       "storeName": "Southport",
       "itemsReturned": 96,
       "blocked": false
+    },
+    {
+      "date": "2026-12-10T06:03:40.353Z",
+      "job": "fallback-scan",
+      "costUsd": 0.137,
+      "storeId": "2037",
+      "storeName": "Carmel",
+      "itemsReturned": 76,
+      "blocked": false
     }
   ]
 }
