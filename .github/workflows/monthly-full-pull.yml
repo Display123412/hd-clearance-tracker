@@ -32,6 +32,9 @@ name: Monthly Full-Category Pull (Greenfield)
         required: false
         default: '60'
 
+permissions:
+  contents: write
+
 jobs:
   monthly-full-pull:
     runs-on: ubuntu-latest

@@ -12,6 +12,9 @@ name: Backfill Missing Images (one-off)
         required: false
         default: '0.15'
 
+permissions:
+  contents: write
+
 jobs:
   backfill-images:
     runs-on: ubuntu-latest
