@@ -62,7 +62,19 @@ export function markdownFlag(price) {
 // is already on file -- it records how a SKU was FIRST discovered, and a
 // later pass (e.g. the local scan finally surfacing an item the facet
 // had been missing) shouldn't overwrite that history.
-export async function mergeClearance({ newRows, coverageUpdates = [], prune = null, meta = {} }) {
+//
+// Sources considered lower-trust than the primary s_actors actor -- a row
+// tagged with one of these is a stand-in, not a confirmation.
+const LOW_TRUST_SOURCES = new Set(['fallback', 'monthly-full-pull']);
+
+// `protectConfirmedRows`: true for callers backed by a non-primary actor
+// (fallback-scan-store.mjs, monthly-full-pull.mjs). When the existing row
+// for a key is already s_actors-confirmed (its source is not in
+// LOW_TRUST_SOURCES), that row wins outright -- the new (lower-trust) row
+// is dropped rather than overwriting it, even if they disagree. A
+// low-trust row may still overwrite a missing key (gap-filling) or
+// another low-trust row (refreshing its own kind of data).
+export async function mergeClearance({ newRows, coverageUpdates = [], prune = null, meta = {}, protectConfirmedRows = false }) {
   const existing = await loadJson(CLEARANCE_FILE, { items: [], storeCoverage: [] });
   const byKey = new Map(existing.items.map((row) => [rowKey(row), row]));
   const coverageByStoreId = new Map((existing.storeCoverage || []).map((c) => [String(c.storeId), c]));
@@ -71,11 +83,16 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
 
   let priceDroppedCount = 0;
   let newThisWeekCount = 0;
+  let skippedConfirmed = 0;
   const touchedKeys = new Set();
   for (const row of newRows) {
     const key = rowKey(row);
-    touchedKeys.add(key);
     const previous = byKey.get(key);
+    if (protectConfirmedRows && previous && !LOW_TRUST_SOURCES.has(previous.source)) {
+      skippedConfirmed += 1;
+      continue;
+    }
+    touchedKeys.add(key);
     const prevPrice = previous ? previous.clearancePrice ?? previous.price : null;
     const curPrice = row.clearancePrice ?? row.price;
     row.priceDropped = prevPrice != null && curPrice != null && curPrice < prevPrice;
@@ -121,5 +138,5 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
     )
   );
 
-  return { items, storeCoverage, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned, touchedKeys };
+  return { items, storeCoverage, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned, touchedKeys, skippedConfirmed };
 }

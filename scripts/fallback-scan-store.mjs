@@ -215,8 +215,15 @@ async function main() {
   pruneStale(watchlist, nowIso);
   await saveWatchlist(watchlist);
 
-  const { priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows: qualifying, prune: null });
-  console.log(`Merged. priceDropped=${priceDroppedCount}, newThisWeek=${newThisWeekCount}`);
+  const { priceDroppedCount, newThisWeekCount, skippedConfirmed } = await mergeClearance({
+    newRows: qualifying,
+    prune: null,
+    protectConfirmedRows: true,
+  });
+  console.log(
+    `Merged. priceDropped=${priceDroppedCount}, newThisWeek=${newThisWeekCount}` +
+      (skippedConfirmed ? `, skipped ${skippedConfirmed} row(s) already s_actors-confirmed` : '')
+  );
 }
 
 main().catch((err) => {
