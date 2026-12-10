@@ -368,7 +368,15 @@ jobs:
   # (job: "fallback-scan") every time it runs, to check the ~$0.40/store
   # planning estimate against actual spend over time.
   fallback-scan:
-    if: ${{ github.event_name == 'schedule' && github.event.schedule == '10 5 * * 3' }}
+    # TEMPORARY manual-dispatch bypass (added 2026-12-10, revert after use):
+    # the user directly asked to run this fallback right now, confirmed
+    # s_actors blocked moments earlier via a manual stock-check.yml probe,
+    # ahead of check-fallback-needed.mjs's normal 3-day-history gate
+    # (scan-status.json's recorded history isn't deep enough yet to pass
+    # that gate on its own). Revert both `|| github.event_name ==
+    # 'workflow_dispatch'` clauses below once this one-off run is done, to
+    # restore the automatic Wednesday-only/3-day-gated behavior.
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '10 5 * * 3') || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -390,7 +398,7 @@ jobs:
         run: node scripts/check-fallback-needed.mjs
 
       - name: Run sian.agency fallback for the 8 local stores
-        if: ${{ steps.check.outputs.needed == 'true' }}
+        if: ${{ steps.check.outputs.needed == 'true' || github.event_name == 'workflow_dispatch' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
