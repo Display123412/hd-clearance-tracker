@@ -122,6 +122,14 @@
       "costUsd": 0.062,
       "itemIdsRequested": 58,
       "itemsReturned": 58
+    },
+    {
+      "date": "2026-12-10T18:02:45.850Z",
+      "job": "verify-stock-sweep",
+      "costUsd": 0.1925000000000001,
+      "storesChecked": 24,
+      "storesTotal": 24,
+      "pairsRequested": 335
     }
   ]
 }
