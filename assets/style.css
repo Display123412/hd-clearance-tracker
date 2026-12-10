@@ -196,7 +196,7 @@ body {
 .item-store-count { font-size: .72rem; color: var(--muted); margin-top: .15rem; }
 
 /* ── Per-store list (grouped card -- one card per item, one row per store,
-   sorted by distance) ── */
+   cheapest first, ties broken by distance) ── */
 .item-stores { margin-top: .4rem; display: flex; flex-direction: column; gap: .4rem; max-height: 220px; overflow-y: auto; }
 .store-row {
   display: grid;
@@ -207,6 +207,12 @@ body {
   border-radius: 6px;
   font-size: .76rem;
 }
+.store-row.cheapest {
+  background: #fff7e6;
+  border: 1px solid var(--success);
+}
+.store-row.cheapest .store-row-price { color: var(--success); }
+.store-row-best { color: var(--success); }
 .store-row-place { font-size: .78rem; color: var(--text); grid-column: 1; }
 .store-row-place .dist { color: var(--muted); }
 .store-row-price { font-size: .88rem; font-weight: 700; color: var(--danger); grid-column: 2; text-align: right; }

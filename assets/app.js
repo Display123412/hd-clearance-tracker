@@ -201,16 +201,20 @@
   const MARKDOWN_PRIORITY = { PENNY: 3, 'FINAL MARKDOWN, may go to penny': 2 };
 
   // Same itemId at several stores used to render as one card per store;
-  // now it's one card with a per-store list (sorted by distance) instead.
-  // Rows that fail the current filters never reach this function (render()
-  // filters first, groups what survives), so a group here only ever lists
-  // stores that match whatever's currently filtered.
+  // now it's one card with a per-store list instead, sorted cheapest
+  // first (ties broken by distance -- see cardHtml, which highlights
+  // rows[0] as the best deal). Rows that fail the current filters never
+  // reach this function (render() filters first, groups what survives),
+  // so a group here only ever lists stores that match whatever's
+  // currently filtered.
   function buildGroup(rows) {
-    const byDistance = [...rows].sort((a, b) => (a.storeDistanceMiles ?? Infinity) - (b.storeDistanceMiles ?? Infinity));
-    const byPrice = [...rows].sort(
-      (a, b) => (a.clearancePrice ?? a.price ?? Infinity) - (b.clearancePrice ?? b.price ?? Infinity)
-    );
-    const cheapest = byPrice[0];
+    const byPriceThenDistance = [...rows].sort((a, b) => {
+      const priceA = a.clearancePrice ?? a.price ?? Infinity;
+      const priceB = b.clearancePrice ?? b.price ?? Infinity;
+      if (priceA !== priceB) return priceA - priceB;
+      return (a.storeDistanceMiles ?? Infinity) - (b.storeDistanceMiles ?? Infinity);
+    });
+    const cheapest = byPriceThenDistance[0];
 
     let worstMarkdownFlag = null;
     let priceDroppedRow = null;
@@ -219,6 +223,7 @@
     let discountPercentMax = -Infinity;
     let dollarSavedMax = -Infinity;
     let quantityMax = -Infinity;
+    let distanceMin = Infinity;
     for (const r of rows) {
       if (r.markdownFlag) {
         const p = MARKDOWN_PRIORITY[r.markdownFlag] ?? 1;
@@ -232,6 +237,7 @@
       const saved = dollarSaved(r);
       if (saved != null && saved > dollarSavedMax) dollarSavedMax = saved;
       if ((r.storeQuantity ?? -Infinity) > quantityMax) quantityMax = r.storeQuantity ?? -Infinity;
+      if ((r.storeDistanceMiles ?? Infinity) < distanceMin) distanceMin = r.storeDistanceMiles ?? Infinity;
     }
 
     return {
@@ -254,9 +260,9 @@
       discountPercent: discountPercentMax === -Infinity ? null : discountPercentMax,
       dollarSavedMax: dollarSavedMax === -Infinity ? null : dollarSavedMax,
       storeQuantityMax: quantityMax === -Infinity ? null : quantityMax,
-      storeDistanceMilesMin: byDistance[0].storeDistanceMiles ?? null,
+      storeDistanceMilesMin: distanceMin === Infinity ? null : distanceMin,
       newestCheckedAt,
-      rows: byDistance,
+      rows: byPriceThenDistance,
     };
   }
 
@@ -363,12 +369,12 @@
   // One row per store inside a grouped card -- sorted by distance (see
   // buildGroup), each with its own price/qty/verified-at since those are
   // genuinely per-store, not per-item.
-  function storeRowHtml(row) {
+  function storeRowHtml(row, isCheapest) {
     const rowPrice = row.clearancePrice ?? row.price;
     return `
-      <div class="store-row${isStale(row) ? ' stale' : ''}">
+      <div class="store-row${isStale(row) ? ' stale' : ''}${isCheapest ? ' cheapest' : ''}">
         <div class="store-row-place">
-          ${esc(row.storeName || 'Store ' + row.storeId)}, ${esc(row.storeCity || '')}
+          ${isCheapest ? '<span class="store-row-best" title="Lowest price">★</span> ' : ''}${esc(row.storeName || 'Store ' + row.storeId)}, ${esc(row.storeCity || '')}
           ${row.storeDistanceMiles != null ? `<span class="dist"> · ${row.storeDistanceMiles} mi</span>` : ''}
         </div>
         <div class="store-row-price">
@@ -413,13 +419,13 @@
           <div class="item-title">${esc(it.title || 'Untitled item')}</div>
           <div class="item-meta">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}</div>
           <div class="item-prices">
-            <span class="price-clearance">From ${fmtMoney(clearancePrice)}</span>
+            <span class="price-clearance">${fmtMoney(clearancePrice)}</span>
             ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
             ${it.dollarSavedMax != null ? `<span class="price-saved">Save up to ${fmtMoney(it.dollarSavedMax)}</span>` : ''}
           </div>
           ${resaleHtml(it)}
           ${storeCountLabel}
-          <div class="item-stores">${it.rows.map(storeRowHtml).join('')}</div>
+          <div class="item-stores">${it.rows.map((row, idx) => storeRowHtml(row, idx === 0)).join('')}</div>
           ${it.url ? `<a class="item-link" href="${esc(it.url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
