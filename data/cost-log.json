@@ -52,6 +52,15 @@
       "storeName": "Greenfield",
       "itemsReturned": 77,
       "blocked": false
+    },
+    {
+      "date": "2026-12-10T05:22:51.458Z",
+      "job": "fallback-scan",
+      "costUsd": 0.269,
+      "storeId": "2011",
+      "storeName": "Post Road",
+      "itemsReturned": 96,
+      "blocked": false
     }
   ]
 }
