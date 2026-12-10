@@ -1,0 +1,64 @@
+name: Recheck Items (one-off)
+
+# Manual-only (no cron) -- see scripts/recheck-items.mjs. A standalone
+# workflow (not a new job in scan.yml) so this ad-hoc utility can never
+# touch scan.yml's s_actors jobs in any way.
+"on":
+  workflow_dispatch:
+    inputs:
+      item_ids:
+        description: 'Comma-separated itemId(s) to recheck against s_actors'
+        required: true
+      cost_cap_usd:
+        description: 'Stop once this run has spent this much (USD)'
+        required: false
+        default: '0.05'
+
+permissions:
+  contents: write
+
+jobs:
+  recheck-items:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Recheck item(s) against s_actors stock_check
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          ITEM_IDS: ${{ github.event.inputs.item_ids }}
+          COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '0.05' }}
+        run: node scripts/recheck-items.mjs
+
+      - name: Commit and push data changes
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Recheck item(s) ${{ github.event.inputs.item_ids }} against s_actors [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push recheck-items results after 3 attempts."
+              exit 1
+            fi
+          fi
