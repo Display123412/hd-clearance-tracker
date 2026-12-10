@@ -23,11 +23,22 @@
 // out of the input instead of explicitly emptied -- all 48 items that run
 // returned were cordless-drill products, not clearance. Fixed by passing
 // keywords: [] here so only the navParams clearance search runs.
+//
+// 2026-12-10 full-category pull: raised the cap to $1.00 and maxResults to
+// 5000 so the actor's own internal pagination (there is no separate
+// "page"/"maxPages" input -- maxResults is the only cap, confirmed from
+// this actor's input schema) runs until it either exhausts Greenfield's
+// sitewide In-Store Clearance category or hits the $1.00 charge cap,
+// whichever comes first. Also added 60%+-off and Big Ticket (mowers,
+// water heaters, flooring, tile) 30%+-off breakdowns.
 const ACTOR = 'sian.agency~home-depot-product-scraper';
 const API = 'https://api.apify.com/v2';
-const MAX_TOTAL_CHARGE_USD = 0.25;
+const MAX_TOTAL_CHARGE_USD = 1.0;
+const MAX_RESULTS = 5000;
 const STORE_ID = '2026';
 const SITEWIDE_CLEARANCE_NAV_PARAM = '5yc1vZ7Zbwo6v'; // from N-5yc1vZ7Zbwo6v in categories.mjs
+
+const BIG_TICKET_RE = /(mower|water heater|flooring|hardwood|laminate floor|vinyl plank|\btile\b)/i;
 
 // Known reference items at Greenfield, to confirm this actor's data lines
 // up with what we already trust. { label, storeSku, itemId, prior }
@@ -95,10 +106,11 @@ async function main() {
   const token = process.env.APIFY_TOKEN;
   if (!token) throw new Error('APIFY_TOKEN env var is required');
 
-  console.log(`Starting CORRECTED test run against ${ACTOR}`);
+  console.log(`Starting FULL-CATEGORY PULL against ${ACTOR}`);
   console.log(`  store: ${STORE_ID} (Greenfield, IN)`);
-  console.log(`  keywords: [] (explicitly emptied -- this was the bug last time)`);
+  console.log(`  keywords: [] (only the navParams clearance search runs)`);
   console.log(`  navParams: ["${SITEWIDE_CLEARANCE_NAV_PARAM}"] (sitewide In-Store Clearance)`);
+  console.log(`  maxResults: ${MAX_RESULTS}`);
   console.log(`  cap: $${MAX_TOTAL_CHARGE_USD.toFixed(2)} (maxTotalChargeUsd)`);
 
   let run;
@@ -113,7 +125,7 @@ async function main() {
         navParams: [SITEWIDE_CLEARANCE_NAV_PARAM],
         scrapeMode: 'overview',
         storeId: STORE_ID,
-        maxResults: 1000,
+        maxResults: MAX_RESULTS,
       },
     });
   } catch (err) {
@@ -132,7 +144,7 @@ async function main() {
   }
 
   const POLL_INTERVAL_MS = 5000;
-  const POLL_TIMEOUT_MS = 10 * 60 * 1000;
+  const POLL_TIMEOUT_MS = 13 * 60 * 1000;
   let finished = run;
   while (!['SUCCEEDED', 'FAILED', 'TIMED-OUT', 'ABORTED'].includes(finished.status)) {
     if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
@@ -161,9 +173,38 @@ async function main() {
 
   const items = await apiCall(`/datasets/${finished.defaultDatasetId}/items`, { token });
   console.log(`\nItems returned: ${items.length}`);
+  console.log(
+    `Exhausted vs capped: returned ${items.length} of maxResults=${MAX_RESULTS} -- ` +
+      `${items.length < MAX_RESULTS ? 'category appears EXHAUSTED (ran out of listings before hitting maxResults)' : 'hit maxResults -- category may be LARGER than this pull captured'}`
+  );
 
   const withClearancePrice = items.filter((it) => it.clearance_price != null);
   console.log(`Items with a non-null clearance_price: ${withClearancePrice.length}`);
+
+  function pctOff(it) {
+    const v = it.clearance_percent_off ?? it.percent_off;
+    return v == null ? null : Number(v);
+  }
+  const items60plus = withClearancePrice.filter((it) => (pctOff(it) ?? 0) >= 60);
+  console.log(`Clearance items at 60%+ off: ${items60plus.length}`);
+
+  const bigTicketItems = items.filter(
+    (it) => BIG_TICKET_RE.test(it.productTitle || '') || BIG_TICKET_RE.test(it.department || '')
+  );
+  const bigTicket30plus = bigTicketItems.filter((it) => it.clearance_price != null && (pctOff(it) ?? 0) >= 30);
+  console.log(
+    `Big Ticket (mower/water heater/flooring/tile) items in this pull: ${bigTicketItems.length}, ` +
+      `of which 30%+ off: ${bigTicket30plus.length}`
+  );
+  if (bigTicket30plus.length > 0) {
+    console.log('\n=== BIG TICKET 30%+ OFF EXAMPLES ===');
+    for (const it of bigTicket30plus) {
+      console.log(
+        `- "${(it.productTitle || '').slice(0, 70)}" | clearance $${it.clearance_price} | reg $${it.original_price ?? it.price} ` +
+          `| ${pctOff(it) ?? '?'}% off | storeQty ${it.store_quantity ?? '?'} | dept: ${it.department ?? '?'}`
+      );
+    }
+  }
 
   console.log('\n=== CLEARANCE ITEM EXAMPLES (up to 10) ===');
   for (const it of withClearancePrice.slice(0, 10)) {
@@ -193,38 +234,14 @@ async function main() {
     }
   }
 
-  // Cost extrapolation: use this run's own empirically observed $/item
-  // (actual total charge, items returned) rather than assuming a specific
-  // Apify plan tier -- this is what we'd actually pay at our current tier.
-  if (actualCostUsd != null && items.length > 0) {
-    const perItemUsd = actualCostUsd / items.length;
-    const dailyStores = 8;
-    const sundayStores = 24;
-    // Nightly cadence: Mon-Sat (6 nights) x 8 stores, Sunday x 24 stores.
-    // Using the clearance item counts this run actually found per store as
-    // the per-store estimate (not a national average -- Greenfield only).
-    const itemsPerStoreEstimate = withClearancePrice.length || items.length;
-    const weeklyItemPulls = dailyStores * 6 * itemsPerStoreEstimate + sundayStores * itemsPerStoreEstimate;
-    const weeklyRunStarts = dailyStores * 6 + sundayStores;
-    const estWeeklyUsd = weeklyItemPulls * perItemUsd + weeklyRunStarts * 0.005;
-    const estMonthlySimple = estWeeklyUsd * 4.345; // ~4.345 weeks/month
-    console.log('\n=== MONTHLY COST ESTIMATE (nightly 8-store + Sunday 24-store Indiana) ===');
-    console.log(`Observed rate this run: $${perItemUsd.toFixed(5)}/item extracted`);
-    console.log(`Using this run's clearance-item count per store as the per-store estimate: ${itemsPerStoreEstimate} items/store`);
-    console.log(`Weekly item-extraction cost: ~$${(weeklyItemPulls * perItemUsd).toFixed(2)} (${weeklyItemPulls} item-pulls/week)`);
-    console.log(`Weekly run-start fees: ~$${(weeklyRunStarts * 0.005).toFixed(2)} (${weeklyRunStarts} runs/week @ $0.005)`);
-    console.log(`Estimated monthly total: ~$${estMonthlySimple.toFixed(2)}`);
-    console.log(
-      'CAVEAT: based on Greenfield\'s own clearance-category size only (one store, one sample) -- ' +
-        'other stores likely differ, and this does not include Big Ticket categories or Detail mode.'
-    );
-  }
-
   console.log('\n=== SUMMARY ===');
   console.log(`Blocked: ${blocked ? 'YES' : 'no'}`);
   console.log(`Items returned: ${items.length}`);
   console.log(`Clearance-priced items: ${withClearancePrice.length}`);
-  console.log(`Actual cost: ${actualCostUsd != null ? `$${actualCostUsd}` : '(not reported)'}`);
+  console.log(`Clearance items at 60%+ off: ${items60plus.length}`);
+  console.log(`Big Ticket items seen: ${bigTicketItems.length}, 30%+ off: ${bigTicket30plus.length}`);
+  console.log(`Actual cost (this one Greenfield full-category pull): ${actualCostUsd != null ? `$${actualCostUsd}` : '(not reported)'}`);
+  console.log('REAL COST PER STORE = the "Actual cost" figure above, directly, for a full sitewide-clearance pull at one store.');
 }
 
 main().catch((err) => {
