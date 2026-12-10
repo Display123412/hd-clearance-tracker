@@ -4,7 +4,12 @@ name: Benchmark Check (diagnostic)
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+# Shared across all data-writing workflows -- see scan.yml for why.
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -34,3 +39,28 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: node scripts/stock-check-benchmark.mjs
+
+      - name: Commit benchmark result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/benchmark-result.json
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Record benchmark result [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push data/benchmark-result.json after 3 attempts -- this run's result was not saved."
+              exit 1
+            fi
+          fi
