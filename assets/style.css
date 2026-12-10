@@ -197,6 +197,7 @@ body {
 .item-unit-pricing .unit-coverage { color: var(--muted); }
 
 .item-store-count { font-size: .72rem; color: var(--muted); margin-top: .15rem; }
+.item-instore-note { font-size: .68rem; color: var(--muted); margin-top: .35rem; line-height: 1.3; }
 
 /* ── Per-store list (grouped card -- one card per item, one row per store,
    cheapest first, ties broken by distance) ── */
@@ -226,6 +227,14 @@ body {
 .store-row-verified.stale { color: var(--danger); font-weight: 600; }
 .store-row .item-unit-pricing { grid-column: 1 / -1; font-size: .7rem; }
 .store-row.stale { opacity: .7; }
+.badge-backup {
+  display: inline-block;
+  font-size: .62rem; font-weight: 700;
+  color: var(--muted); background: var(--light);
+  border: 1px solid var(--muted);
+  padding: .05rem .35rem; border-radius: 999px;
+  letter-spacing: .02em; text-transform: uppercase;
+}
 
 .item-link {
   margin-top: auto;

@@ -399,7 +399,7 @@
           ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''}
         </div>
         <div class="store-row-qty">${qtyLabel(row)}${storeUrl ? ` · <a class="store-row-link" href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}</div>
-        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}</div>
+        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}${row.source === 'fallback' ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}</div>
         ${unitPricingHtml(row)}
       </div>`;
   }
@@ -452,6 +452,7 @@
           ${resaleHtml(it)}
           ${storeCountLabel}
           <div class="item-stores">${it.rows.map((row, idx) => storeRowHtml(row, idx === 0)).join('')}</div>
+          <div class="item-instore-note">In-store only. May show unavailable online. Check the HD app in store mode.</div>
           ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
