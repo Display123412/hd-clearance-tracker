@@ -452,7 +452,7 @@
 
     if (byFoundVia.size) {
       els.discoveryDetail.hidden = false;
-      const order = ['local scan', 'cross-store', 'deal post'];
+      const order = ['local scan', 'cross-store', 'deal post', 'fallback scan', 'sku-check'];
       const rows = [...byFoundVia.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
       els.discoveryTable.innerHTML = rows
         .map(([via, count]) => `<tr><td>${esc(via)}</td><td>${count} item(s) on the dashboard</td></tr>`)

@@ -398,3 +398,65 @@ jobs:
           MIN_PAUSE_MIN: '10'
           MAX_PAUSE_MIN: '15'
         run: bash scripts/run-fallback-loop.sh
+
+  # Rolling per-item stock_check ("Scavenger-style" approach -- see
+  # docs/scale-plan.md Method B). Runs the same night as daily-scan
+  # (Mon-Sat) and after the Sunday chain, using the SAME two existing
+  # cron entries (no 3rd/4th cron entry added) via `needs: [...]` +
+  # `always()` so it waits for whichever of those jobs actually ran that
+  # night. STAYS OFF until data/benchmark-result.json shows a passing
+  # stock-check-benchmark.mjs run (see scripts/check-sku-checker-enabled.mjs)
+  # -- added 2026-12-10, benchmark has not been run yet, so this job will
+  # no-op (log "disabled", spend nothing) on every fire until it has.
+  sku-check:
+    needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
+    if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check whether the sku-checker is enabled (benchmark passed + not blocked today)
+        id: check
+        run: node scripts/check-sku-checker-enabled.mjs
+
+      - name: Run the rolling sku-check batch
+        if: ${{ steps.check.outputs.enabled == 'true' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          ZIP_CODE: '46140'
+          MAX_STORES: '8'
+          COST_CAP_USD: '0.60'
+        run: node scripts/sku-check.mjs
+
+      - name: Commit updated data
+        if: ${{ steps.check.outputs.enabled == 'true' }}
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "sku-check update [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push sku-check data after 3 attempts."
+            fi
+          fi

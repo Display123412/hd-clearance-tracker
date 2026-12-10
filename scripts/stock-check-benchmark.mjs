@@ -30,8 +30,15 @@
 // search-mode only -- see scripts/stock-check.mjs and
 // scripts/watchlist-check.mjs for the established pattern). Each target
 // store's own zip + maxStores:1 pins the check to that one store.
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { formatUsd } from './pricing.mjs';
+
+const BENCHMARK_RESULT_FILE = path.join(import.meta.dirname, '..', 'data', 'benchmark-result.json');
+// "Most of the 14" (scripts/check-sku-checker-enabled.mjs's gate for the
+// rolling sku-check) = a clear majority, i.e. at least 8 of 14.
+const PASS_THRESHOLD_ITEMS = 8;
 
 // One entry per Scavenger-reported SKU. `stores` lists every store
 // Scavenger showed it at; Polyblend #640 (no store given in the original
@@ -118,8 +125,11 @@ async function main() {
   let sawClearanceCount = 0;
   let sawRegularOnlyCount = 0;
   let noRowCount = 0;
+  let itemsPassed = 0;
+  const perItem = [];
 
   for (const item of BENCHMARK_ITEMS) {
+    let itemSawClearance = false;
     for (const store of item.stores) {
       const row = rowsByItemStore.get(`${item.itemId}|${store}`);
       console.log(`${item.label} (SKU ${item.storeSku}, itemId ${item.itemId}) @ ${store} -- Scavenger: $${item.expectedPrice}`);
@@ -144,24 +154,50 @@ async function main() {
         );
         if (row.isClearance || (row.clearancePrice != null && row.clearancePrice < (row.regularPrice ?? Infinity))) {
           sawClearanceCount += 1;
+          itemSawClearance = true;
         } else {
           sawRegularOnlyCount += 1;
         }
       }
       console.log('');
     }
+    if (itemSawClearance) itemsPassed += 1;
+    perItem.push({ label: item.label, itemId: item.itemId, sawClearancePrice: itemSawClearance });
   }
 
   console.log('========== VERDICT ==========');
   console.log(`${sawClearanceCount} item/store pair(s) where stock_check returned a real clearance price.`);
   console.log(`${sawRegularOnlyCount} item/store pair(s) where stock_check returned only the regular/online price.`);
   console.log(`${noRowCount} item/store pair(s) with no row at all.`);
+  console.log(`${itemsPassed}/${BENCHMARK_ITEMS.length} ITEMS (not pairs) showed a real clearance price at at least one of their listed stores.`);
+  const passed = itemsPassed >= PASS_THRESHOLD_ITEMS;
   console.log(
-    sawClearanceCount > sawRegularOnlyCount
-      ? 'LEANS: stock_check sees these clearance prices -- the website gap does not matter. Method B (sitemap + stock_check) is the path to build on.'
-      : 'LEANS: stock_check mostly does NOT see these clearance prices either -- Scavenger is reading a data source this actor cannot reach (see docs/scale-plan.md for what to try next, e.g. the mobile-app in-store-scan API).'
+    passed
+      ? `PASS (>= ${PASS_THRESHOLD_ITEMS}/${BENCHMARK_ITEMS.length}): stock_check sees these clearance prices -- the website gap does not matter. Method B (sitemap + stock_check) is the path to build on. The rolling sku-checker (scripts/sku-check.mjs) can now be turned on.`
+      : `FAIL (< ${PASS_THRESHOLD_ITEMS}/${BENCHMARK_ITEMS.length}): stock_check mostly does NOT see these clearance prices either -- Scavenger is reading a data source this actor cannot reach (see docs/scale-plan.md for what to try next, e.g. the mobile-app in-store-scan API). The rolling sku-checker stays off.`
   );
   console.log(costKnown ? `\nTotal actual Apify cost: ${formatUsd(totalCostUsd)}` : '\nTotal cost unknown (at least one run did not report usageTotalUsd).');
+
+  await writeFile(
+    BENCHMARK_RESULT_FILE,
+    JSON.stringify(
+      {
+        ranAt: new Date().toISOString(),
+        itemsTotal: BENCHMARK_ITEMS.length,
+        itemsPassed,
+        passThresholdItems: PASS_THRESHOLD_ITEMS,
+        passed,
+        pairsSawClearance: sawClearanceCount,
+        pairsRegularOnly: sawRegularOnlyCount,
+        pairsNoRow: noRowCount,
+        totalCostUsd: costKnown ? totalCostUsd : null,
+        perItem,
+      },
+      null,
+      2
+    )
+  );
+  console.log(`\nWrote data/benchmark-result.json (passed: ${passed}) -- scripts/check-sku-checker-enabled.mjs reads this.`);
 }
 
 main().catch((err) => {
