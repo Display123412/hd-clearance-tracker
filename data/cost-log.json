@@ -139,6 +139,17 @@
         "100013661"
       ],
       "storesChecked": 4
+    },
+    {
+      "date": "2026-12-10T20:49:52.139Z",
+      "job": "daily-scan",
+      "costUsd": 0.051000000000000004,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }
