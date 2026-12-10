@@ -15,6 +15,7 @@
 // partial substitute shouldn't declare anything at that store "gone".
 import path from 'node:path';
 import { mergeClearance, computeDiscountPercent, markdownFlag, loadJson } from './clearance-store.mjs';
+import { loadWatchlist, saveWatchlist, recordSeen, pruneStale } from './watchlist.mjs';
 import { appendCost } from './cost-log.mjs';
 import { pullLatestData } from './git-sync.mjs';
 
@@ -181,6 +182,26 @@ async function main() {
   console.log(`${qualifying.length} of ${mapped.length} items at ${MIN_DISCOUNT_PERCENT}%+ off -- merging into clearance.json.`);
 
   pullLatestData();
+
+  // Feed the watchlist with EVERY item this store's In-Store Clearance
+  // facet pull saw (not just the 60%+ qualifying ones) -- same policy as
+  // scan-clearance.mjs's own local/big-ticket scans, so a SKU only ever
+  // seen via the fallback still permanently joins High tier in
+  // scripts/build-sku-list.mjs's buildHighTier(), rather than depending
+  // on clearance.json still holding the row later (clearance.json can
+  // prune a row; the watchlist never does on its own).
+  const watchlist = await loadWatchlist();
+  const nowIso = new Date().toISOString();
+  for (const row of mapped) {
+    recordSeen(watchlist, row.itemId, 'fallback scan', nowIso, {
+      storeId: row.storeId,
+      discountPercent: computeDiscountPercent(row),
+      isBigTicket: row.isBigTicket === true,
+    });
+  }
+  pruneStale(watchlist, nowIso);
+  await saveWatchlist(watchlist);
+
   const { priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows: qualifying, prune: null });
   console.log(`Merged. priceDropped=${priceDroppedCount}, newThisWeek=${newThisWeekCount}`);
 }

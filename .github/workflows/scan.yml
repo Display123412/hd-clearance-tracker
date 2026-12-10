@@ -467,6 +467,15 @@ jobs:
   # (see scripts/check-sku-checker-enabled.mjs) -- added 2026-12-10,
   # benchmark has not been run yet, so this job will no-op (log
   # "disabled", spend nothing) on every fire until it has.
+  #
+  # Redesigned 2026-12-10 (same day) after the original 3-tier design's
+  # budget math didn't hold up at real pool sizes (Medium 93k, Low 445k --
+  # neither fits in $0.60/night). Now two tiers only, each with its own
+  # dollar sub-cap and store count -- see scripts/sku-check.mjs's header
+  # comment for the full coverage math (HIGH: ~88-100 items/night at 3
+  # stores, full 3-day cadence sustained; MEDIUM: ~36 items/night at 8
+  # stores, a multi-year rotating sample, not a cadence). LOW is still
+  # built/cached by build-sku-list.mjs but never checked here.
   sku-check:
     needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
     if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
@@ -513,8 +522,13 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           ZIP_CODE: '46140'
-          MAX_STORES: '8'
-          COST_CAP_USD: '0.60'
+          # Two-tier redesign 2026-12-10 -- see scripts/sku-check.mjs
+          # header comment for the budget math behind these numbers.
+          MAX_STORES_LOCAL: '8'
+          STORE_COUNT_HIGH: '3'
+          STORE_COUNT_MEDIUM: '8'
+          HIGH_BUDGET_CAP_USD: '0.30'
+          MEDIUM_BUDGET_CAP_USD: '0.29'
         run: node scripts/sku-check.mjs
 
       - name: Commit updated data

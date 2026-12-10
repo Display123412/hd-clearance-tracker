@@ -31,7 +31,8 @@ export async function loadWatchlist() {
 }
 
 // Upserts one sighting. `source` is one of 'local scan' | 'big ticket
-// scan' | 'discovery-midwest' | 'cross-store' | 'deal post'. Safe to call
+// scan' | 'discovery-midwest' | 'cross-store' | 'deal post' | 'fallback
+// scan'. Safe to call
 // repeatedly for the same itemId -- firstSeen is set once, lastSeen always
 // advances, sources/storeIdsSeen accumulate (never shrink),
 // bestDiscountPercent only ever increases.

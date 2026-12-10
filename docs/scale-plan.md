@@ -148,6 +148,59 @@ as stale) so a real discovery during the test isn't thrown away.
 
 ---
 
+## Step 1 addendum — real nightly-budget coverage math (2026-12-10)
+
+Method B shipped as `scripts/sku-check.mjs` (the rolling per-item checker), gated on
+the Step 0 benchmark passing. The first build used 3 tiers (High/Medium/Low) all
+checked nightly under one shared $0.60 cap; a real sitemap crawl (not an estimate —
+`scripts/build-sku-list.mjs` run live against homedepot.com's own public sitemap)
+showed that pool was wildly too large for that budget:
+
+| Tier | Pool size | At $0.60/night, 8 stores |
+|---|---|---|
+| High (watchlist + ever-seen-on-clearance) | 262 | fits easily |
+| Medium (6 categories incl. Power Tools/OPE) | 93,360 | ~75 items/night → ~3.4 years/cycle |
+| Low (parent departments) | 1,840,185 (pre-regex-fix) / 444,687 (post-fix) | ~75 items/night → tens of years/cycle |
+
+Rate used: $0.001/product-at-a-store check, confirmed against Apify's own published
+pricing for `s_actors/home-depot-scraper`'s Starter plan (apify.com/s_actors/home-depot-
+scraper/pricing) — Starter is **not** discounted versus Free for this event type ($1.00
+per 1,000 either way); only Scale ($0.90/1,000, $199/mo) and Business ($0.80/1,000,
+$999/mo) are cheaper, both far above this project's budget.
+
+**Redesign (same day):** two tiers only, each with its own store count and dollar
+sub-cap instead of one shared pool:
+
+- **High** — 3 stores (Greenfield + 2 closest, not all 8), real 3-day cadence, $0.30/night
+  cap. 262 items / 3-day cadence ≈ 88 due/night; $0.30 covers up to 100/night at
+  3 stores ($0.001 × 3/item) — comfortably sustained, with headroom to catch up after a
+  skipped or blocked night.
+- **Medium** — narrowed to the 4 Big Ticket categories only (Flooring, Tile, Lawn
+  Mowers, Water Heaters; Power Tools and Outdoor Power Equipment dropped — see
+  `scripts/build-sku-list.mjs`), still at the full 8 local stores, $0.29/night cap.
+  Real pool size: 80,473. $0.29 covers ~36 items/night ($0.001 × 8/item) — a
+  least-recently-checked-first **sample**, not a cadence (full-pool cycle ≈ 2,236
+  nights, ~6.1 years). Stated plainly rather than implying a weekly or monthly cadence
+  this pool size can't support.
+- **Low** — still built and cached (`data/sku-list.json`, not committed to git — see
+  its `.gitignore` entry and `scripts/build-sku-list.mjs`'s header comment) but no
+  longer checked by `sku-check.mjs` at all; 10x Medium's size, would only dilute an
+  already-thin budget.
+
+Two independent sub-caps (not one shared pool split dynamically) keeps the worst case
+predictable: $0.30 + $0.29 + 2×$0.001 flat run fee = $0.592/night, under the original
+$0.60 ceiling (`scripts/sku-check.mjs` throws at startup if the two caps are ever
+retuned past it).
+
+**If Medium's multi-year cycle isn't acceptable later:** the same trick already used
+for High — restrict the candidate pool to SKUs that have actually shown up in a real
+scan at least once (e.g. intersect with `sunday-big-ticket`'s weekly search-mode Big
+Ticket pull) rather than every sitemap-matched product in the category — would likely
+shrink Medium by 1-2 orders of magnitude, the way High's "ever seen on clearance"
+filter already does. Not built; flagged here as the next lever if it's wanted.
+
+---
+
 ## Step 2a — cost to scale the *current* method (sitewide facet + Big Ticket)
 
 Real, billed numbers from this repo's own `data/cost-log.json`, not estimates:

@@ -24,27 +24,31 @@
 //             needed -- this tier refreshes every time this script runs,
 //             even when the sitemap crawl itself is skipped as cached.
 //   MEDIUM -- product IDs matching a TIGHT, category-specific keyword
-//             regex (Flooring, Lawn Mowers, Water Heaters, Tile, Power
-//             Tools, Outdoor Power Equipment) against the sitemap's
-//             product URL slugs.
+//             regex against the sitemap's product URL slugs, for ONLY
+//             the 4 "Big Ticket" categories (Flooring, Tile, Lawn
+//             Mowers, Water Heaters) -- narrowed 2026-12-10 from an
+//             earlier 6-category version that also included Power Tools
+//             and Outdoor Power Equipment. Those two are dropped from
+//             MEDIUM entirely (not promoted to LOW either -- they just
+//             fall through to whatever PARENT_DEPARTMENTS catches, same
+//             as before): see docs/scale-plan.md's budget-coverage math
+//             for why -- checking every nightly-reachable tier at once
+//             already outstrips the $0.60/night cap using only the Big
+//             Ticket 4, and Power Tools/Outdoor Power Equipment never
+//             had a tight slug signal to begin with (see the old
+//             comment this replaced, kept in git history).
 //   LOW    -- product IDs matching one of 11 broader parent-department
 //             keyword sets (Flooring, Outdoor Power Equipment, Plumbing,
 //             Tools, Paint, Automotive, Storage & Organization,
 //             Cleaning, Flooring Supplies, Lawn & Garden Chemicals,
 //             Outdoor Lighting & Decor), minus anything already HIGH or
-//             MEDIUM.
-//
-// Honest limitation, not papered over: a sitemap URL slug carries no
-// category metadata (see docs/scale-plan.md Method B -- 97 flat,
-// unordered shards) -- "Flooring"/"Water Heaters"/"Lawn Mowers"/"Tile"
-// have clear, distinctive product-name vocabulary, so their regex is
-// reasonably tight. "Power Tools" and "Outdoor Power Equipment" do NOT
-// -- a cordless drill's URL slug doesn't contain the phrase "power
-// tool" anywhere, so those two categories' keyword sets are a
-// deliberately broad, non-exhaustive union of their well-known sub-types
-// (drill/saw/sander/... and mower/trimmer/blower/...). Expect real
-// under-coverage there; refining those lists later doesn't require
-// touching anything else in this pipeline.
+//             MEDIUM. Built and cached same as always, but
+//             scripts/sku-check.mjs no longer checks LOW at all --
+//             2026-12-10's coverage math showed even MEDIUM alone can't
+//             be meaningfully cycled at $0.60/night, so LOW (10x
+//             larger) would just dilute the budget to nothing. Kept
+//             cached here for whenever that changes (a bigger budget, or
+//             a future one-off manual sweep).
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,24 +64,17 @@ const SHARD_COUNT = 97; // verified live 2026-12-08, see docs/scale-plan.md
 const SHARD_PAUSE_MS = 300; // gentle pacing -- not an Apify call, but still homedepot.com traffic
 const SHARD_BASE_URL = (i) => `https://www.homedepot.com/sitemap/P/PIPs/PIP/PIP-${i}.xml`;
 
-// MEDIUM: tight, category-specific regexes against the URL slug.
-// "Flooring" and "Tile" deliberately overlap (Tile nests under Flooring
-// on the live site too) -- dedup is by itemId via Set, matchedCategories
-// records both when both match.
+// MEDIUM: tight, category-specific regexes against the URL slug, Big
+// Ticket categories only (see header comment for why Power Tools and
+// Outdoor Power Equipment were dropped 2026-12-10). "Flooring" and
+// "Tile" deliberately overlap (Tile nests under Flooring on the live
+// site too) -- dedup is by itemId via Set, matchedCategories records
+// both when both match.
 export const MEDIUM_CATEGORIES = [
   { name: 'Flooring', re: /-(tile|flooring|laminate|hardwood|carpet|grout|vinyl-plank)-/i },
   { name: 'Tile', re: /-(tile|mosaic-tile|subway-tile|porcelain-tile|ceramic-tile)-/i },
   { name: 'Lawn Mowers', re: /-(lawn-mower|riding-mower|zero-turn-mower|push-mower|self-propelled-mower|robotic-mower|reel-mower)-/i },
   { name: 'Water Heaters', re: /-(water-heater|tankless-water-heater)-/i },
-  // Broad, non-exhaustive -- see header comment.
-  {
-    name: 'Power Tools',
-    re: /-(cordless-drill|impact-driver|circular-saw|miter-saw|table-saw|reciprocating-saw|jigsaw|angle-grinder|belt-sander|orbital-sander|rotary-hammer|nail-gun|nailer|impact-wrench)-/i,
-  },
-  {
-    name: 'Outdoor Power Equipment',
-    re: /-(trimmer|leaf-blower|snow-blower|chainsaw|generator|pressure-washer|tiller|edger|hedge-trimmer)-/i,
-  },
 ];
 
 // LOW: each medium category's parent department, mostly reusing
