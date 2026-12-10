@@ -1,0 +1,27 @@
+name: Test Alt Actor (one-off)
+
+# Manual, workflow_dispatch-only. Never scheduled, never touches data/.
+# Exists only to run scripts/test-alt-actor.mjs with the repo's existing
+# APIFY_TOKEN secret, since that token isn't available outside Actions.
+# See scripts/test-alt-actor.mjs for what it actually does.
+"on":
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run one-off alt-actor test
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/test-alt-actor.mjs
