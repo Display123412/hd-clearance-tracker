@@ -5,7 +5,12 @@ name: Test Alt Actor (one-off)
 # APIFY_TOKEN secret, since that token isn't available outside Actions.
 # See scripts/test-alt-actor.mjs for what it actually does.
 "on":
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Leave blank to run a NEW $0.25-capped test. Set to an existing Apify run ID to just re-inspect its already-produced dataset (free, no new actor call).'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -22,6 +27,14 @@ jobs:
           node-version: 22
 
       - name: Run one-off alt-actor test
+        if: ${{ github.event.inputs.run_id == '' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: node scripts/test-alt-actor.mjs
+
+      - name: Inspect an existing run's dataset instead
+        if: ${{ github.event.inputs.run_id != '' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          RUN_ID: ${{ github.event.inputs.run_id }}
+        run: node scripts/inspect-alt-actor-run.mjs
