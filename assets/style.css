@@ -165,6 +165,7 @@ body {
 }
 .item-thumb img { width: 100%; height: 100%; object-fit: contain; padding: .5rem; }
 .item-thumb-placeholder { font-size: 2.4rem; opacity: .35; }
+.item-thumb-link { display: contents; }
 .badge {
   position: absolute; top: .5rem; font-size: .68rem; font-weight: 700;
   padding: .22rem .5rem; border-radius: 999px; color: var(--white);
@@ -183,6 +184,8 @@ body {
 
 .item-body { padding: .75rem .85rem .9rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
 .item-title { font-size: .88rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+.item-title-link { color: inherit; text-decoration: none; }
+.item-title-link:hover { text-decoration: underline; }
 .item-meta { font-size: .76rem; color: var(--muted); }
 
 .item-prices { display: flex; align-items: baseline; gap: .5rem; margin-top: .15rem; }

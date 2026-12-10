@@ -246,7 +246,7 @@
       brand: cheapest.brand,
       model: cheapest.model,
       department: cheapest.department,
-      url: cheapest.url,
+      url: rows.find((r) => r.url)?.url ?? null,
       upc: rows.find((r) => r.upc)?.upc ?? null,
       image,
       clearancePrice: cheapest.clearancePrice ?? cheapest.price,
@@ -405,9 +405,18 @@
     if (it.markdownFlag === 'PENNY') badges.push(`<span class="badge badge-penny">PENNY</span>`);
     else if (it.markdownFlag) badges.push(`<span class="badge badge-markdown">${it.markdownFlag}</span>`);
 
-    const img = it.image
+    const url = it.url || (it.itemId ? `https://www.homedepot.com/p/${encodeURIComponent(it.itemId)}` : null);
+
+    const imgInner = it.image
       ? `<img src="${esc(it.image)}" alt="${esc(it.title || '')}" loading="lazy" />`
       : `<div class="item-thumb-placeholder" aria-hidden="true">🧰</div>`;
+    const img = url
+      ? `<a class="item-thumb-link" href="${esc(url)}" target="_blank" rel="noopener">${imgInner}</a>`
+      : imgInner;
+    const title = esc(it.title || 'Untitled item');
+    const titleHtml = url
+      ? `<a class="item-title-link" href="${esc(url)}" target="_blank" rel="noopener">${title}</a>`
+      : title;
 
     const storeCount = it.rows.length;
     const storeCountLabel = storeCount > 1 ? `<div class="item-store-count">${storeCount} stores</div>` : '';
@@ -416,7 +425,7 @@
       <article class="item-card">
         <div class="item-thumb">${img}${badges.join('')}${starBtn}</div>
         <div class="item-body">
-          <div class="item-title">${esc(it.title || 'Untitled item')}</div>
+          <div class="item-title">${titleHtml}</div>
           <div class="item-meta">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}</div>
           <div class="item-prices">
             <span class="price-clearance">${fmtMoney(clearancePrice)}</span>
@@ -426,7 +435,7 @@
           ${resaleHtml(it)}
           ${storeCountLabel}
           <div class="item-stores">${it.rows.map((row, idx) => storeRowHtml(row, idx === 0)).join('')}</div>
-          ${it.url ? `<a class="item-link" href="${esc(it.url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
+          ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
         </div>
       </article>`;
   }
