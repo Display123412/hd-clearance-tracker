@@ -1,7 +1,7 @@
 {
   "daily-scan": {
-    "blocked": true,
-    "message": "Apify run 8gOMPbbnNjfv0oukx ended with status FAILED: All 1 request(s) failed: Home Depot is refusing requests right now, or the item IDs or category links are not valid. Try again in a few minutes.",
-    "at": "2026-12-09T18:56:21.476Z"
+    "blocked": false,
+    "message": "Cleared manually -- s_actors confirmed working via the 2026-12-10 verification sweep.",
+    "at": "2026-12-10T18:58:49.459Z"
   }
 }

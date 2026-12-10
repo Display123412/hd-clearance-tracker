@@ -802,22 +802,32 @@
       items = payload.items || [];
 
       // Mirrors the 8 local stores scan-clearance.mjs's daily per-store
-      // schedule covers (within 40mi of Greenfield, data/stores.json) --
-      // since 2026-12-09 each one updates on its own overnight schedule
-      // instead of all 8 landing in one run, so "last updated" is now the
-      // newest per-store result, not one single scan's timestamp.
+      // schedule covers (within 40mi of Greenfield, data/stores.json).
+      // Derived from clearance.json's own item rows (checkedAt), not
+      // storeCoverage -- storeCoverage is only ever written by the nightly
+      // facet scan, so it went stale whenever some other job (the
+      // verification sweep, sku-check, watchlist-check, a single-item
+      // recheck) was the one that actually re-confirmed a store's rows.
+      // Reading straight off the rows means any job that touches checkedAt
+      // is reflected here.
       const LOCAL_STORE_IDS = ['2026', '2011', '2018', '2012', '2037', '2017', '2019', '2014'];
-      const coverage = payload.storeCoverage || [];
-      const newestCheckedAt = coverage.reduce(
-        (max, c) => (c.checkedAt && (!max || c.checkedAt > max) ? c.checkedAt : max),
+      const newestCheckedAt = items.reduce(
+        (max, it) => (it.checkedAt && (!max || it.checkedAt > max) ? it.checkedAt : max),
         null
       );
       const todayStr = new Date().toDateString();
-      const localUpdatedToday = coverage.filter(
-        (c) => LOCAL_STORE_IDS.includes(String(c.storeId)) && c.checkedAt && new Date(c.checkedAt).toDateString() === todayStr
-      ).length;
+      const localStoreIdsUpdatedToday = new Set(
+        items
+          .filter(
+            (it) =>
+              LOCAL_STORE_IDS.includes(String(it.storeId)) &&
+              it.checkedAt &&
+              new Date(it.checkedAt).toDateString() === todayStr
+          )
+          .map((it) => String(it.storeId))
+      );
       els.lastUpdated.textContent = newestCheckedAt
-        ? `Last updated ${new Date(newestCheckedAt).toLocaleString()} — ${localUpdatedToday}/${LOCAL_STORE_IDS.length} local stores updated today`
+        ? `Last updated ${new Date(newestCheckedAt).toLocaleString()} — ${localStoreIdsUpdatedToday.size}/${LOCAL_STORE_IDS.length} local stores updated today`
         : payload.lastUpdated
         ? `Last updated ${new Date(payload.lastUpdated).toLocaleString()}`
         : 'No scan data yet';
