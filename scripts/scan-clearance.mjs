@@ -472,6 +472,16 @@ async function main() {
   const historyFile = path.join(HISTORY_DIR, `${today}${TEST_MODE ? '-test' : ''}.json`);
   await writeFile(historyFile, JSON.stringify(enriched, null, 2));
 
+  // Index of real (non-test) history dates, for the dashboard's per-item
+  // price history -- a static GitHub Pages site can't list a directory,
+  // so it needs this to know which data/history/*.json files exist.
+  if (!TEST_MODE) {
+    const indexFile = path.join(HISTORY_DIR, 'index.json');
+    const existingDates = await loadJson(indexFile, []);
+    const dates = [...new Set([...(Array.isArray(existingDates) ? existingDates : []), today])].sort();
+    await writeFile(indexFile, JSON.stringify(dates, null, 2));
+  }
+
   // Merge into the persisted clearance list via the shared helper (also
   // used by the watchlist cross-store check). Every run now asks the
   // actor for the FULL current clearance set (no onlyChanges deltas), so

@@ -31,10 +31,21 @@
     starredList: document.getElementById('starredList'),
     btnExportStarred: document.getElementById('btnExportStarred'),
     btnCopyStarred: document.getElementById('btnCopyStarred'),
+    itemDetailOverlay: document.getElementById('itemDetailOverlay'),
+    itemDetailClose: document.getElementById('itemDetailClose'),
+    itemDetailBody: document.getElementById('itemDetailBody'),
   };
 
   let items = [];
   let resaleEstimates = {}; // keyed by upc, then storeSku -- see loadResaleEstimates()
+  let storesById = new Map(); // keyed by storeId -- address/phone for the detail panel (data/stores.json)
+  let groupsByItemId = new Map(); // repopulated every render() -- lets a card click look up its full group
+
+  // data/history/*.json daily snapshots, for the detail panel's price
+  // history -- fetched lazily (only once a detail panel actually needs
+  // them) and cached in memory since the same file can serve several items.
+  let historyIndexPromise = null;
+  const historyFileCache = new Map();
 
   // Starred items (for the ntfy phone-alert checker -- see
   // scripts/check-alerts.mjs). Kept in localStorage for live star/unstar
@@ -340,6 +351,11 @@
     sortGroups(fresh);
     sortGroups(stale);
 
+    groupsByItemId = new Map();
+    for (const g of [...fresh, ...stale]) {
+      if (g.itemId) groupsByItemId.set(String(g.itemId), g);
+    }
+
     els.resultCount.textContent = `${fresh.length} item${fresh.length === 1 ? '' : 's'}`;
     els.emptyMsg.hidden = fresh.length !== 0;
     els.grid.innerHTML = fresh.map(cardHtml).join('');
@@ -439,7 +455,7 @@
     const storeCountLabel = storeCount > 1 ? `<div class="item-store-count">${storeCount} stores</div>` : '';
 
     return `
-      <article class="item-card">
+      <article class="item-card"${it.itemId ? ` data-detail-key="${esc(it.itemId)}"` : ''}>
         <div class="item-thumb">${img}${badges.join('')}${starBtn}</div>
         <div class="item-body">
           <div class="item-title">${titleHtml}</div>
@@ -457,6 +473,208 @@
         </div>
       </article>`;
   }
+
+  function markdownStageLabel(flag) {
+    if (flag === 'PENNY') return 'Penny ($0.01)';
+    if (flag === 'FINAL MARKDOWN, may go to penny') return 'Final markdown (.03) -- may go to penny next';
+    if (flag) return 'First markdown (.06)';
+    return 'Not yet in markdown cycle';
+  }
+
+  // Search term for the eBay/Facebook Marketplace links below -- model
+  // number first (most specific, least likely to match the wrong product),
+  // falling back to UPC, then the title.
+  function searchTermFor(it) {
+    return it.model || it.upc || it.title || '';
+  }
+
+  function copyFieldHtml(label, value) {
+    if (!value) return '';
+    return `
+      <div class="detail-field">
+        <span class="detail-field-label">${esc(label)}</span>
+        <span class="detail-field-value">${esc(value)}</span>
+        <button type="button" class="btn-copy" data-copy-value="${esc(value)}" title="Copy ${esc(label)}">⧉</button>
+      </div>`;
+  }
+
+  function detailProductInfoHtml(it) {
+    const imgInner = it.image
+      ? `<img src="${esc(it.image)}" alt="${esc(it.title || '')}" />`
+      : `<div class="item-thumb-placeholder" aria-hidden="true">🧰</div>`;
+    return `
+      <div class="detail-image">${imgInner}</div>
+      <h2 class="detail-title">${esc(it.title || 'Untitled item')}</h2>
+      <div class="detail-meta-line">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}${it.department ? ' · ' + esc(it.department) : ''}</div>
+      <div class="detail-prices">
+        <span class="price-clearance">${fmtMoney(it.clearancePrice)}</span>
+        ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
+      </div>
+      <div class="detail-markdown-stage">Markdown stage: ${esc(markdownStageLabel(it.markdownFlag))}</div>
+      <div class="detail-fields">
+        ${copyFieldHtml('Store SKU', it.storeSku)}
+        ${copyFieldHtml('Internet #', it.itemId)}
+        ${copyFieldHtml('Model', it.model)}
+        ${copyFieldHtml('UPC', it.upc)}
+      </div>`;
+  }
+
+  function detailLinksHtml(it, url) {
+    const term = encodeURIComponent(searchTermFor(it));
+    const ebaySold = `https://www.ebay.com/sch/i.html?_nkw=${term}&LH_Sold=1&LH_Complete=1`;
+    const ebayActive = `https://www.ebay.com/sch/i.html?_nkw=${term}`;
+    const fbMarketplace = `https://www.facebook.com/marketplace/search/?query=${term}`;
+    return `
+      <div class="detail-links">
+        ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
+        <a class="item-link secondary" href="${esc(ebaySold)}" target="_blank" rel="noopener">eBay sold listings</a>
+        <a class="item-link secondary" href="${esc(ebayActive)}" target="_blank" rel="noopener">eBay active listings</a>
+        <a class="item-link secondary" href="${esc(fbMarketplace)}" target="_blank" rel="noopener">Facebook Marketplace</a>
+      </div>`;
+  }
+
+  // Store row for the detail panel -- fuller than the on-card storeRowHtml:
+  // adds the store's street address + phone (from data/stores.json, since
+  // clearance rows only ever carry city/state/zip) and a Maps directions
+  // link alongside the existing store-page link.
+  function detailStoreRowHtml(row, isCheapest) {
+    const store = storesById.get(String(row.storeId));
+    const rowPrice = row.clearancePrice ?? row.price;
+    const storeUrl = storePageUrl(row);
+    const addressLine = store
+      ? `${store.street}, ${store.city}, ${store.state} ${store.zip}`
+      : [row.storeCity, row.storeState].filter(Boolean).join(', ');
+    const mapsUrl = addressLine
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addressLine)}`
+      : null;
+    return `
+      <div class="detail-store-row${isStale(row) ? ' stale' : ''}${isCheapest ? ' cheapest' : ''}">
+        <div class="detail-store-name">
+          ${isCheapest ? '<span class="store-row-best" title="Lowest price">★</span> ' : ''}${esc(row.storeName || 'Store ' + row.storeId)} #${esc(row.storeId)}
+          ${row.source === 'fallback' ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}
+        </div>
+        ${addressLine ? `<div class="detail-store-address">${esc(addressLine)}</div>` : ''}
+        ${store && store.phone ? `<div class="detail-store-phone"><a href="tel:${esc(store.phone.replace(/[^\d+]/g, ''))}">${esc(store.phone)}</a></div>` : ''}
+        <div class="detail-store-meta">
+          ${row.storeDistanceMiles != null ? `${row.storeDistanceMiles} mi from Greenfield · ` : ''}${fmtMoney(rowPrice)}
+          ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''} · ${qtyLabel(row)}
+        </div>
+        <div class="detail-store-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}</div>
+        <div class="detail-store-links">
+          ${storeUrl ? `<a href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}
+          ${mapsUrl ? `<a href="${esc(mapsUrl)}" target="_blank" rel="noopener">Directions</a>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function priceHistoryListHtml(points) {
+    if (!points.length) return '<p class="detail-history-empty">No price history recorded yet.</p>';
+    return `<ul class="detail-history-list">${points
+      .map((p) => `<li><span class="detail-history-date">${esc(new Date(p.date).toLocaleDateString())}</span><span class="detail-history-price">${fmtMoney(p.price)}</span></li>`)
+      .join('')}</ul>`;
+  }
+
+  function detailHtml(it) {
+    const url = it.url || (it.itemId ? `https://www.homedepot.com/p/${encodeURIComponent(it.itemId)}` : null);
+    return `
+      ${detailProductInfoHtml(it)}
+      ${detailLinksHtml(it, url)}
+      <div class="detail-section">
+        <h3>Stores (${it.rows.length})</h3>
+        <div class="detail-store-list">${it.rows.map((row, idx) => detailStoreRowHtml(row, idx === 0)).join('')}</div>
+      </div>
+      <div class="detail-section">
+        <h3>Price history</h3>
+        <div id="detailPriceHistory" class="detail-price-history">Loading…</div>
+      </div>`;
+  }
+
+  // The dashboard is a static GitHub Pages site -- it can't list
+  // data/history/, so index.json (maintained by scripts/scan-clearance.mjs)
+  // is the only way it learns which dated snapshot files exist.
+  async function loadHistoryIndex() {
+    if (!historyIndexPromise) {
+      historyIndexPromise = fetch('data/history/index.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []);
+    }
+    return historyIndexPromise;
+  }
+
+  async function loadHistoryFile(date) {
+    if (!historyFileCache.has(date)) {
+      historyFileCache.set(
+        date,
+        fetch(`data/history/${date}.json`, { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : []))
+          .catch(() => [])
+      );
+    }
+    return historyFileCache.get(date);
+  }
+
+  // Lowest price seen for this itemId on each dated snapshot (across
+  // whichever stores that day's scan covered) -- a simple list, not
+  // aggregated per-store, since the snapshots are sparse early on.
+  async function loadPriceHistoryFor(itemId) {
+    const dates = await loadHistoryIndex();
+    const perDate = await Promise.all(
+      (Array.isArray(dates) ? dates : []).map(async (date) => {
+        const rows = await loadHistoryFile(date);
+        const matches = (Array.isArray(rows) ? rows : []).filter((r) => String(r.itemId) === String(itemId));
+        if (!matches.length) return null;
+        const prices = matches.map((r) => r.clearancePrice ?? r.price).filter((p) => p != null);
+        if (!prices.length) return null;
+        return { date, price: Math.min(...prices) };
+      })
+    );
+    return perDate.filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+
+  function openItemDetail(itemId) {
+    const group = groupsByItemId.get(String(itemId));
+    if (!group) return;
+    els.itemDetailBody.innerHTML = detailHtml(group);
+    els.itemDetailOverlay.hidden = false;
+    loadPriceHistoryFor(group.itemId)
+      .then((points) => {
+        const el = document.getElementById('detailPriceHistory');
+        if (el) el.innerHTML = priceHistoryListHtml(points);
+      })
+      .catch(() => {
+        const el = document.getElementById('detailPriceHistory');
+        if (el) el.textContent = 'Price history unavailable.';
+      });
+  }
+
+  function closeItemDetail() {
+    els.itemDetailOverlay.hidden = true;
+    els.itemDetailBody.innerHTML = '';
+  }
+
+  els.itemDetailClose.addEventListener('click', closeItemDetail);
+  els.itemDetailOverlay.addEventListener('click', (e) => {
+    if (e.target === els.itemDetailOverlay) closeItemDetail();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !els.itemDetailOverlay.hidden) closeItemDetail();
+  });
+  els.itemDetailBody.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-copy-value]');
+    if (!btn) return;
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copyValue);
+      const original = btn.textContent;
+      btn.textContent = '✓';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove('copied');
+      }, 1200);
+    } catch {
+      alert('Clipboard access was blocked.');
+    }
+  });
 
   // Mirrors scripts/unit-pricing.mjs's title parser -- duplicated here
   // (not imported) because this is a plain <script>, not a module, and
@@ -626,6 +844,11 @@
         .catch(() => null);
       resaleEstimates = resalePayload?.items || {};
 
+      const storesPayload = await fetch('data/stores.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      storesById = new Map((storesPayload?.stores || []).map((s) => [String(s.storeId), s]));
+
       const departments = [...new Set(items.map((i) => i.department).filter(Boolean))].sort();
       const states = [...new Set(items.map((i) => i.storeState).filter(Boolean))].sort();
       const stores = [...new Map(items.map((i) => [String(i.storeId), i.storeName])).entries()]
@@ -660,11 +883,22 @@
     }
   }
 
+  // Tapping a card anywhere except the star opens the item detail panel --
+  // this intentionally overrides the in-card links (image/title/bottom
+  // button/store-page links), which the detail panel itself offers a
+  // fuller version of, so preventDefault() here stops them navigating
+  // away instead of opening the panel.
   for (const grid of [els.grid, els.staleGrid]) {
     grid.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-star-key]');
-      if (!btn) return;
-      toggleStarByKey(btn.dataset.starKey, btn.dataset.starLabel);
+      const starBtn = e.target.closest('[data-star-key]');
+      if (starBtn) {
+        toggleStarByKey(starBtn.dataset.starKey, starBtn.dataset.starLabel);
+        return;
+      }
+      const card = e.target.closest('[data-detail-key]');
+      if (!card) return;
+      e.preventDefault();
+      openItemDetail(card.dataset.detailKey);
     });
   }
 
