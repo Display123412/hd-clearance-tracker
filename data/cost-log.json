@@ -88,6 +88,15 @@
       "storeName": "Carmel",
       "itemsReturned": 76,
       "blocked": false
+    },
+    {
+      "date": "2026-12-10T06:16:36.597Z",
+      "job": "fallback-scan",
+      "costUsd": 0.005,
+      "storeId": "2017",
+      "storeName": "Noblesville",
+      "itemsReturned": 96,
+      "blocked": false
     }
   ]
 }
