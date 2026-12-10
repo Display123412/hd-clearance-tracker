@@ -468,14 +468,15 @@ jobs:
   # benchmark has not been run yet, so this job will no-op (log
   # "disabled", spend nothing) on every fire until it has.
   #
-  # Redesigned 2026-12-10 (same day) after the original 3-tier design's
-  # budget math didn't hold up at real pool sizes (Medium 93k, Low 445k --
-  # neither fits in $0.60/night). Now two tiers only, each with its own
-  # dollar sub-cap and store count -- see scripts/sku-check.mjs's header
-  # comment for the full coverage math (HIGH: ~88-100 items/night at 3
-  # stores, full 3-day cadence sustained; MEDIUM: ~36 items/night at 8
-  # stores, a multi-year rotating sample, not a cadence). LOW is still
-  # built/cached by build-sku-list.mjs but never checked here.
+  # Redesigned 2026-12-10, twice: first split into HIGH+MEDIUM tiers
+  # after the original 3-tier design's budget math didn't hold up at real
+  # pool sizes; then MEDIUM was dropped too (its 80k pool was still a
+  # 6-year cycle even with its own budget share -- not worth it when
+  # sunday-big-ticket already covers Big Ticket categories via search
+  # mode). Now HIGH only, every dollar of COST_CAP_USD -- see
+  # scripts/sku-check.mjs's header comment for the full coverage math.
+  # MEDIUM and LOW are still built/cached by build-sku-list.mjs but never
+  # checked here.
   sku-check:
     needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
     if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
@@ -522,13 +523,16 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           ZIP_CODE: '46140'
-          # Two-tier redesign 2026-12-10 -- see scripts/sku-check.mjs
-          # header comment for the budget math behind these numbers.
+          # Single-tier redesign 2026-12-10 (HIGH only -- Medium dropped,
+          # Big Ticket coverage comes from sunday-big-ticket instead) --
+          # see scripts/sku-check.mjs's header comment for the budget
+          # math. COST_CAP_USD is THE one setting: $0.25/night keeps the
+          # combined scan budget under the $19/mo Apify plan. Raise it
+          # (and the Apify plan limit) together once this is proven.
           MAX_STORES_LOCAL: '8'
-          STORE_COUNT_HIGH: '3'
-          STORE_COUNT_MEDIUM: '8'
-          HIGH_BUDGET_CAP_USD: '0.30'
-          MEDIUM_BUDGET_CAP_USD: '0.29'
+          STORE_COUNT_MIN: '3'
+          STORE_COUNT_MAX: '8'
+          COST_CAP_USD: '0.25'
         run: node scripts/sku-check.mjs
 
       - name: Commit updated data

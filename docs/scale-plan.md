@@ -168,36 +168,46 @@ scraper/pricing) — Starter is **not** discounted versus Free for this event ty
 per 1,000 either way); only Scale ($0.90/1,000, $199/mo) and Business ($0.80/1,000,
 $999/mo) are cheaper, both far above this project's budget.
 
-**Redesign (same day):** two tiers only, each with its own store count and dollar
-sub-cap instead of one shared pool:
+**1st redesign (same day):** split into High + Medium tiers, each with its own store
+count and dollar sub-cap. Medium (narrowed to the 4 Big Ticket categories, 80,473 real
+items) still came out to a ~6.1-year full-cycle sample even with its own $0.29/night
+share — not worth it when `sunday-big-ticket`'s existing weekly search-mode scan
+already covers Big Ticket categories directly. If that multi-year cycle is wanted later
+anyway, the same trick already used for High — restrict the candidate pool to SKUs that
+have actually shown up in a real scan at least once, rather than every sitemap-matched
+product in the category — would likely shrink Medium by 1-2 orders of magnitude. Not
+built; flagged here as a lever, not taken.
 
-- **High** — 3 stores (Greenfield + 2 closest, not all 8), real 3-day cadence, $0.30/night
-  cap. 262 items / 3-day cadence ≈ 88 due/night; $0.30 covers up to 100/night at
-  3 stores ($0.001 × 3/item) — comfortably sustained, with headroom to catch up after a
-  skipped or blocked night.
-- **Medium** — narrowed to the 4 Big Ticket categories only (Flooring, Tile, Lawn
-  Mowers, Water Heaters; Power Tools and Outdoor Power Equipment dropped — see
-  `scripts/build-sku-list.mjs`), still at the full 8 local stores, $0.29/night cap.
-  Real pool size: 80,473. $0.29 covers ~36 items/night ($0.001 × 8/item) — a
-  least-recently-checked-first **sample**, not a cadence (full-pool cycle ≈ 2,236
-  nights, ~6.1 years). Stated plainly rather than implying a weekly or monthly cadence
-  this pool size can't support.
-- **Low** — still built and cached (`data/sku-list.json`, not committed to git — see
-  its `.gitignore` entry and `scripts/build-sku-list.mjs`'s header comment) but no
-  longer checked by `sku-check.mjs` at all; 10x Medium's size, would only dilute an
-  already-thin budget.
+**2nd redesign (same day):** Medium dropped entirely. Every dollar of the nightly
+budget goes to High, and the single COST_CAP_USD setting controls the whole thing:
 
-Two independent sub-caps (not one shared pool split dynamically) keeps the worst case
-predictable: $0.30 + $0.29 + 2×$0.001 flat run fee = $0.592/night, under the original
-$0.60 ceiling (`scripts/sku-check.mjs` throws at startup if the two caps are ever
-retuned past it).
+- **Pool:** 262 items (watchlist + ever-seen-on-clearance + the sian.agency fallback,
+  which previously didn't feed the watchlist — now fixed in
+  `scripts/fallback-scan-store.mjs`).
+- **Store count is chosen dynamically, once per run** (the actor's `maxStores` applies
+  to the whole batch, not per item): guarantee `STORE_COUNT_MIN` (3 — Greenfield + 2
+  closest) coverage of the due list first, trimming item count if even that overflows
+  budget; if the due list is small enough that 3-store coverage leaves room to spare,
+  widen to the largest store count up to `STORE_COUNT_MAX` (8, the full local set) that
+  still covers every due item within budget. More geographic reach for the same SKUs
+  on a quiet night, rather than checking more SKUs at only 3 stores.
+- **Cadence:** 3 days. 262 items / 3 days ≈ 88 due/night.
+- **Budget:** `COST_CAP_USD`, one setting, default **$0.25/night** (~$7.61/month at
+  30.44 nights/month) — chosen because the existing scans already run ~$11/month, and
+  $11 + $7.61 ≈ $18.6 fits under the $19/month Apify Starter plan. At $0.25 and 3
+  stores: `floor(0.25 / (0.001×3))` = 83 items/night — just under the ~88/night the
+  3-day cadence implies, a small self-correcting backlog (most-overdue-first sorting
+  means it never grows unbounded). Raising `COST_CAP_USD` (and the Apify plan limit)
+  later immediately both tightens the cadence and starts widening past 3 stores on
+  quiet nights — no code change needed, just the one number.
+- **Medium and Low** — still built and cached (`data/sku-list.json`, not committed to
+  git — see its `.gitignore` entry) by `build-sku-list.mjs` for whenever there's budget
+  or a reason to use them again; `sku-check.mjs` just never reads past High now.
 
-**If Medium's multi-year cycle isn't acceptable later:** the same trick already used
-for High — restrict the candidate pool to SKUs that have actually shown up in a real
-scan at least once (e.g. intersect with `sunday-big-ticket`'s weekly search-mode Big
-Ticket pull) rather than every sitemap-matched product in the category — would likely
-shrink Medium by 1-2 orders of magnitude, the way High's "ever seen on clearance"
-filter already does. Not built; flagged here as the next lever if it's wanted.
+The dashboard's "Projected this month" line (`assets/app.js`) shows this live, broken
+down by job, using each job's real trailing-30-day spend scaled to a month -- except
+`sku-check` itself, which has no history yet, so it falls back to
+`COST_CAP_USD × 30.44` until real data accumulates.
 
 ---
 

@@ -3,39 +3,40 @@
 // docs/scale-plan.md Method B and the 2026-12-08 benchmark decisive
 // test).
 //
-// REDESIGNED 2026-12-10 after the budget math didn't hold up: $0.60/night
-// is ~599 store-SKU checks (at $0.001/check + a $0.001 flat run fee), and
-// neither the 93k-item Medium pool nor the 444k-item Low pool from the
-// first design could ever be meaningfully cycled at that rate -- Medium
-// alone would take years. New design, two tiers only (LOW is still
-// built/cached by build-sku-list.mjs, just never checked here):
+// REDESIGNED 2026-12-10, twice the same day:
+//   1st redesign split this into HIGH + MEDIUM tiers after the original
+//   3-tier version's budget math didn't hold up (Medium/Low pools in the
+//   hundreds of thousands can't be meaningfully cycled at $0.60/night).
+//   2nd redesign (this version) drops MEDIUM too: at 6+ years/cycle it
+//   wasn't worth its share of the budget, and Big Ticket coverage already
+//   comes from the weekly sunday-big-ticket search-mode scan instead. The
+//   ENTIRE nightly budget now goes to one tier:
 //
-//   HIGH   -- every SKU ever seen on clearance ANYWHERE (watchlist.json,
-//             fed by the 8-local daily scan, the 24-store Sunday scans,
-//             and now the sian.agency fallback too -- see
-//             scripts/fallback-scan-store.mjs). Checked at only
-//             STORE_COUNT_HIGH stores (Greenfield + 2 closest, not all
-//             8) on a real day-based cadence -- cheap enough per item
-//             that 3 stores x ~88/night (262 items / 3-day cadence)
-//             comfortably fits its own budget slice with room for
-//             backlog.
-//   MEDIUM -- Big Ticket categories only now (Flooring, Tile, Lawn
-//             Mowers, Water Heaters -- Power Tools and Outdoor Power
-//             Equipment dropped, see build-sku-list.mjs). Checked at the
-//             full STORE_COUNT_MEDIUM (8) local stores since these are
-//             worth a wider net, but with a pool this size (~80k) there
-//             is no real "cadence" to promise -- it's a least-recently-
-//             checked-first SAMPLE each night, whatever the remaining
-//             budget covers. Full-cycle coverage is realistically YEARS,
-//             not days; see docs/scale-plan.md's coverage math. Stated
-//             plainly rather than implying a fake weekly cadence.
+//   HIGH -- every SKU ever seen on clearance ANYWHERE (watchlist.json,
+//           fed by the 8-local daily scan, the 24-store Sunday scans,
+//           and the sian.agency fallback -- see
+//           scripts/fallback-scan-store.mjs). Checked at
+//           STORE_COUNT_MIN stores (Greenfield + 2 closest) on a real
+//           day-based cadence, but when the due list is small enough
+//           that there's budget to spare at STORE_COUNT_MIN, the SAME
+//           due items are instead checked at a wider store count (up to
+//           STORE_COUNT_MAX, the full local 8) -- broader geographic
+//           coverage of the same SKUs rather than checking more SKUs at
+//           only 3 stores. One stock_check call per night either way
+//           (same maxStores for the whole batch -- the actor can't mix
+//           per item), so this is an all-or-nothing choice made once
+//           per run, not a per-item decision.
 //
-// Two separate stock_check calls (different maxStores per tier), each
-// under its own dollar sub-cap so one tier's actual spend can't silently
-// crowd out the other's -- HIGH_BUDGET_CAP_USD + MEDIUM_BUDGET_CAP_USD +
-// 2 flat run fees stays under COST_CAP_USD by design (see the consts
-// below). If HIGH hits the Home Depot block, MEDIUM is skipped too
-// rather than hammering a blocked site twice in one run.
+// MEDIUM and LOW are still built/cached by build-sku-list.mjs (free --
+// it's not an Apify call) for whenever there's budget or a reason to use
+// them again; this script just never reads past the HIGH tier now.
+//
+// COST_CAP_USD is the single nightly setting -- default $0.25 (fits
+// under the $19/month Apify Starter plan alongside the existing scans,
+// which already run ~$11/mo: $0.25 x ~30.44 nights/mo ≈ $7.61/mo,
+// $11 + $7.61 ≈ $18.6, under $19). Raise it (and the Apify plan limit)
+// together once this is proven -- see the dashboard's "Projected this
+// month" line (assets/app.js) for the live monthly projection.
 //
 // SAFETY GATE, enforced here too (not just at the workflow level via
 // scripts/check-sku-checker-enabled.mjs): refuses to run at all unless
@@ -67,33 +68,21 @@ const STORES_FILE = path.join(DATA_DIR, 'stores.json');
 const BENCHMARK_RESULT_FILE = path.join(DATA_DIR, 'benchmark-result.json');
 
 const ZIP_CODE = process.env.ZIP_CODE || '46140'; // Greenfield, IN
-// Max stores PER TIER, not a shared pool -- HIGH checks a narrow 3,
-// MEDIUM checks the full local 8. Both still read from the same
-// data/stores.json list; HIGH just takes the 3 closest of it.
-// MAX_STORES_LOCAL bounds storeMeta itself (data/stores.json has 35
-// entries total, not just the 8 local ones -- without this cap a row
-// from a distant store would wrongly pass the "is this local" filter).
+// data/stores.json has 35 entries total (all of Indiana), not just the
+// 8 local ones -- this bounds storeMeta so a row from a distant store
+// can't wrongly pass the "is this local" filter.
 const MAX_STORES_LOCAL = Number(process.env.MAX_STORES_LOCAL || 8);
-const STORE_COUNT_HIGH = Number(process.env.STORE_COUNT_HIGH || 3);
-const STORE_COUNT_MEDIUM = Number(process.env.STORE_COUNT_MEDIUM || MAX_STORES_LOCAL);
+const STORE_COUNT_MIN = Number(process.env.STORE_COUNT_MIN || 3); // Greenfield + 2 closest
+const STORE_COUNT_MAX = Number(process.env.STORE_COUNT_MAX || MAX_STORES_LOCAL);
 
-// Two independent dollar ceilings, not a shared pool split dynamically --
-// predictable worst-case per tier. HIGH_BUDGET_CAP_USD (0.30) covers up
-// to 100 items at 3 stores (0.30 / (0.001*3)), comfortably above the
-// ~88/night a 3-day cadence over 262 HIGH items implies, with headroom
-// for catch-up after a skipped/blocked night. Whatever HIGH doesn't
-// spend is NOT handed to MEDIUM (see why in the header comment) -- it's
-// simply unspent that night, keeping the math easy to reason about.
-const HIGH_BUDGET_CAP_USD = Number(process.env.HIGH_BUDGET_CAP_USD || 0.3);
-const MEDIUM_BUDGET_CAP_USD = Number(process.env.MEDIUM_BUDGET_CAP_USD || 0.29);
-// 0.30 + 0.29 + (2 x $0.001 flat run fee) = $0.592, under the original
-// $0.60/night cap (COST_CAP_USD kept only as a sanity-check ceiling below).
-const COST_CAP_USD = Number(process.env.COST_CAP_USD || 0.6);
+// The ONE nightly setting (see header comment for the monthly math
+// behind the $0.25 default). Everything else derives from this.
+const COST_CAP_USD = Number(process.env.COST_CAP_USD || 0.25);
 
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
 const MIN_DISCOUNT_PERCENT_BIG_TICKET = Number(process.env.MIN_DISCOUNT_PERCENT_BIG_TICKET || 30);
 
-const HIGH_CADENCE_DAYS = 3; // see header comment -- 2 is also affordable, trades Medium's share for faster High coverage
+const HIGH_CADENCE_DAYS = 3; // see header comment -- 2 is also affordable at a higher COST_CAP_USD
 
 async function loadState() {
   try {
@@ -125,16 +114,65 @@ async function assertEnabled() {
   }
 }
 
-// One stock_check call for one tier's chosen batch -- shared between the
-// HIGH and MEDIUM passes below (same mapping/merge logic, different
-// input lists and store counts).
-async function runTierCheck(tierLabel, toCheck, storeMeta, storeCount) {
+// Picks tonight's (itemsToCheck, storeCount) from the due list and the
+// budget: guarantee STORE_COUNT_MIN coverage of the due list first
+// (trimming item count, most-overdue-first, if even that overflows the
+// budget); if the due list is small enough that there's room to spare at
+// STORE_COUNT_MIN, widen to the largest store count (up to
+// STORE_COUNT_MAX) that still covers every due item within budget.
+function pickBatch(due) {
+  const costAtMin = due.length * STORE_COUNT_MIN * PRICE.productInStore;
+  if (costAtMin > COST_CAP_USD) {
+    const maxItems = Math.max(0, Math.floor(COST_CAP_USD / (STORE_COUNT_MIN * PRICE.productInStore)));
+    return { toCheck: due.slice(0, maxItems), storeCount: STORE_COUNT_MIN, widened: false };
+  }
+  let storeCount = STORE_COUNT_MIN;
+  for (let n = STORE_COUNT_MAX; n > STORE_COUNT_MIN; n -= 1) {
+    if (due.length * n * PRICE.productInStore <= COST_CAP_USD) {
+      storeCount = n;
+      break;
+    }
+  }
+  return { toCheck: due, storeCount, widened: storeCount > STORE_COUNT_MIN };
+}
+
+async function main() {
+  await assertEnabled();
+
+  const skuList = await ensureSkuList(); // cheap no-op refresh of HIGH tier; recrawls sitemap only if 30+ days stale
+  const state = await loadState();
+
+  const storesPayload = await loadJson(STORES_FILE, { stores: [] });
+  const localStores = storesPayload.stores
+    .filter((s) => s.distanceFromGreenfieldMiles != null)
+    .sort((a, b) => a.distanceFromGreenfieldMiles - b.distanceFromGreenfieldMiles)
+    .slice(0, MAX_STORES_LOCAL);
+  const storeMeta = new Map(localStores.map((s) => [String(s.storeId), s]));
+
+  console.log(
+    `SKU list: ${skuList.items.length} total (${skuList.counts.high} high). Medium (${skuList.counts.medium}) and ` +
+      `low (${skuList.counts.low}) are cached but never checked here -- see header comment.`
+  );
+
+  const due = skuList.items
+    .filter((it) => it.priority === 'high')
+    .map((it) => ({ ...it, daysSinceChecked: daysSince(state[it.itemId]?.lastChecked) }))
+    .filter((it) => it.daysSinceChecked / HIGH_CADENCE_DAYS >= 1)
+    .sort((a, b) => b.daysSinceChecked - a.daysSinceChecked);
+
+  const { toCheck, storeCount, widened } = pickBatch(due);
+  console.log(
+    `cadence ${HIGH_CADENCE_DAYS}d, ${due.length} due, budget $${COST_CAP_USD.toFixed(2)} at ` +
+      `${formatUsd(PRICE.productInStore)}/item/store: checking ${toCheck.length} item(s) at ${storeCount} store(s)` +
+      `${widened ? ` (widened from ${STORE_COUNT_MIN} -- budget had room to spare)` : ''}.`
+  );
+
   if (!toCheck.length) {
-    console.log(`[${tierLabel}] Nothing to check tonight.`);
-    return { newRows: [], costUsd: null, blocked: false, checkedIds: [] };
+    console.log('Nothing due tonight.');
+    return;
   }
 
-  const monitorName = `hd-sku-check-${tierLabel}-${Date.now()}`;
+  const monitorName = `hd-sku-check-${Date.now()}`;
   let result;
   try {
     result = await runActor(
@@ -151,15 +189,18 @@ async function runTierCheck(tierLabel, toCheck, storeMeta, storeCount) {
     );
   } catch (err) {
     if (err.isHomeDepotBlock) {
-      console.error(`[${tierLabel}] BLOCKED: ${err.message} -- stopping, nothing checked this tier.`);
-      return { newRows: [], costUsd: null, blocked: true, checkedIds: [] };
+      console.error(`BLOCKED: ${err.message} -- stopping this run now, nothing checked.`);
+      await setScanStatus('sku-check', { blocked: true, message: err.message });
+      await appendCost('sku-check', null, { blocked: true });
+      return;
     }
     throw err;
   }
+  await setScanStatus('sku-check', { blocked: false });
 
   const rawRows = Array.isArray(result.items) ? result.items : [];
   const rows = [...new Map(rawRows.map((r) => [rowKey(r), r])).values()];
-  console.log(`[${tierLabel}] ${rawRows.length} row(s) returned (${rows.length} after dedup)`);
+  console.log(`${rawRows.length} row(s) returned (${rows.length} after dedup)`);
 
   const skuMeta = new Map(toCheck.map((it) => [String(it.itemId), it]));
   const localRows = rows.filter((r) => storeMeta.has(String(r.storeId)));
@@ -170,9 +211,7 @@ async function runTierCheck(tierLabel, toCheck, storeMeta, storeCount) {
     const threshold = meta?.isBigTicket ? MIN_DISCOUNT_PERCENT_BIG_TICKET : MIN_DISCOUNT_PERCENT;
     return d >= threshold;
   });
-  console.log(
-    `[${tierLabel}] ${qualifying.length} row(s) qualify (>=${MIN_DISCOUNT_PERCENT_BIG_TICKET}% Big Ticket / >=${MIN_DISCOUNT_PERCENT}% everything else).`
-  );
+  console.log(`${qualifying.length} row(s) qualify (>=${MIN_DISCOUNT_PERCENT_BIG_TICKET}% Big Ticket / >=${MIN_DISCOUNT_PERCENT}% everything else).`);
 
   const bucketed = backfillDepartments(qualifying);
   const newRows = bucketed.map((row) => {
@@ -195,122 +234,26 @@ async function runTierCheck(tierLabel, toCheck, storeMeta, storeCount) {
     };
   });
 
-  const costUsd = typeof result.usageTotalUsd === 'number' ? result.usageTotalUsd : null;
-  return { newRows, costUsd, blocked: false, checkedIds: toCheck.map((it) => it.itemId) };
-}
-
-async function main() {
-  await assertEnabled();
-
-  const FLAT_RUN_FEES_USD = PRICE.runStart * 2; // two separate stock_check calls tonight (HIGH, MEDIUM)
-  const worstCaseSpend = HIGH_BUDGET_CAP_USD + MEDIUM_BUDGET_CAP_USD + FLAT_RUN_FEES_USD;
-  if (worstCaseSpend > COST_CAP_USD) {
-    throw new Error(
-      `Budget misconfigured: HIGH_BUDGET_CAP_USD (${formatUsd(HIGH_BUDGET_CAP_USD)}) + MEDIUM_BUDGET_CAP_USD ` +
-        `(${formatUsd(MEDIUM_BUDGET_CAP_USD)}) + ${formatUsd(FLAT_RUN_FEES_USD)} flat fees = ${formatUsd(worstCaseSpend)}, ` +
-        `over the ${formatUsd(COST_CAP_USD)}/night ceiling. Lower one of the two tier caps.`
-    );
-  }
-
-  const skuList = await ensureSkuList(); // cheap no-op refresh of HIGH tier; recrawls sitemap only if 30+ days stale
-  const state = await loadState();
-
-  const storesPayload = await loadJson(STORES_FILE, { stores: [] });
-  const localStores = storesPayload.stores
-    .filter((s) => s.distanceFromGreenfieldMiles != null)
-    .sort((a, b) => a.distanceFromGreenfieldMiles - b.distanceFromGreenfieldMiles)
-    .slice(0, MAX_STORES_LOCAL);
-  const storeMeta = new Map(localStores.map((s) => [String(s.storeId), s]));
-
-  console.log(
-    `SKU list: ${skuList.items.length} total (${skuList.counts.high} high, ${skuList.counts.medium} medium, ` +
-      `${skuList.counts.low} low -- LOW is cached but never checked here, see header comment).`
-  );
-
-  const withDays = skuList.items.map((it) => ({ ...it, daysSinceChecked: daysSince(state[it.itemId]?.lastChecked) }));
-  const withDaysById = new Map(withDays.map((it) => [it.itemId, it]));
-
-  // HIGH: real day-based cadence, most-overdue-first.
-  const dueHigh = withDays
-    .filter((it) => it.priority === 'high' && it.daysSinceChecked / HIGH_CADENCE_DAYS >= 1)
-    .sort((a, b) => b.daysSinceChecked - a.daysSinceChecked);
-  const estCostPerItemHigh = PRICE.productInStore * STORE_COUNT_HIGH;
-  const maxHighItems = Math.max(0, Math.floor(HIGH_BUDGET_CAP_USD / estCostPerItemHigh));
-  const toCheckHigh = dueHigh.slice(0, maxHighItems);
-  console.log(
-    `[high] cadence ${HIGH_CADENCE_DAYS}d, ${dueHigh.length} due, budget $${HIGH_BUDGET_CAP_USD.toFixed(2)} at ` +
-      `${formatUsd(estCostPerItemHigh)}/item x ${STORE_COUNT_HIGH} store(s) = up to ${maxHighItems}/night: checking ${toCheckHigh.length}.`
-  );
-
-  // MEDIUM: no cadence gate (the pool is too large for one to mean
-  // anything -- see header comment) -- just least-recently-checked-first,
-  // whatever the budget covers.
-  const dueMedium = withDays
-    .filter((it) => it.priority === 'medium')
-    .sort((a, b) => b.daysSinceChecked - a.daysSinceChecked);
-  const estCostPerItemMedium = PRICE.productInStore * STORE_COUNT_MEDIUM;
-  const maxMediumItems = Math.max(0, Math.floor(MEDIUM_BUDGET_CAP_USD / estCostPerItemMedium));
-  const toCheckMedium = dueMedium.slice(0, maxMediumItems);
-  console.log(
-    `[medium] ${dueMedium.length} in pool, budget $${MEDIUM_BUDGET_CAP_USD.toFixed(2)} at ` +
-      `${formatUsd(estCostPerItemMedium)}/item x ${STORE_COUNT_MEDIUM} store(s) = up to ${maxMediumItems}/night: sampling ${toCheckMedium.length} ` +
-      `(full-pool cycle at this rate: ~${Math.ceil(dueMedium.length / Math.max(1, maxMediumItems))} nights).`
-  );
-
-  if (!toCheckHigh.length && !toCheckMedium.length) {
-    console.log('Nothing to check tonight.');
-    return;
-  }
-
-  const highResult = await runTierCheck('high', toCheckHigh, storeMeta, STORE_COUNT_HIGH);
-  if (highResult.blocked) {
-    await setScanStatus('sku-check', { blocked: true, message: 'Home Depot block during HIGH tier -- skipping MEDIUM too this run.' });
-    await appendCost('sku-check', null, { blocked: true, tier: 'high' });
-    return;
-  }
-
-  // Only runs MEDIUM if HIGH didn't just hit the block -- no point
-  // hammering a blocked site twice in one run.
-  const mediumResult = toCheckMedium.length
-    ? await runTierCheck('medium', toCheckMedium, storeMeta, STORE_COUNT_MEDIUM)
-    : { newRows: [], costUsd: null, blocked: false, checkedIds: [] };
-  if (mediumResult.blocked) {
-    await setScanStatus('sku-check', { blocked: true, message: 'Home Depot block during MEDIUM tier.' });
-    await appendCost('sku-check', highResult.costUsd, { blocked: true, tier: 'medium', itemsChecked: highResult.checkedIds.length });
-    // Still merge/save whatever HIGH found before the block.
-  } else {
-    await setScanStatus('sku-check', { blocked: false });
-  }
-
-  const newRows = [...highResult.newRows, ...mediumResult.newRows];
-  if (newRows.length) {
-    pullLatestData();
-    const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows, prune: null });
-    console.log(`Merged ${newRows.length} qualifying row(s) into data/clearance.json (now ${items.length} total active item(s)).`);
-    console.log(`  ${newThisWeekCount} new since last seen, ${priceDroppedCount} price drop(s).`);
-  }
+  pullLatestData();
+  const { items, priceDroppedCount, newThisWeekCount } = await mergeClearance({ newRows, prune: null });
+  console.log(`Merged ${newRows.length} qualifying row(s) into data/clearance.json (now ${items.length} total active item(s)).`);
+  console.log(`  ${newThisWeekCount} new since last seen, ${priceDroppedCount} price drop(s).`);
 
   // "Checked" (lastChecked advances) means we looked, hit or miss --
   // this is what keeps the cadence clock honest even for SKUs that
   // turned out not to qualify tonight.
   const nowIso = new Date().toISOString();
-  for (const id of [...highResult.checkedIds, ...mediumResult.checkedIds]) {
-    const meta = withDaysById.get(id);
-    state[id] = { lastChecked: nowIso, priority: meta?.priority || 'high' };
+  for (const it of toCheck) {
+    state[it.itemId] = { lastChecked: nowIso, priority: it.priority };
   }
   await saveState(state);
 
-  if (!mediumResult.blocked) {
-    const totalCost = (highResult.costUsd || 0) + (mediumResult.costUsd || 0);
-    if (highResult.costUsd != null || mediumResult.costUsd != null) {
-      console.log(`\nActual Apify cost tonight: high ${formatUsd(highResult.costUsd || 0)} + medium ${formatUsd(mediumResult.costUsd || 0)} = ${formatUsd(totalCost)}`);
-    }
-    await appendCost('sku-check', highResult.costUsd != null || mediumResult.costUsd != null ? totalCost : null, {
-      itemsCheckedHigh: highResult.checkedIds.length,
-      itemsCheckedMedium: mediumResult.checkedIds.length,
-      itemsQualifying: newRows.length,
-    });
+  let costUsd = null;
+  if (typeof result.usageTotalUsd === 'number') {
+    costUsd = result.usageTotalUsd;
+    console.log(`\nActual Apify cost for this check: ${formatUsd(costUsd)}`);
   }
+  await appendCost('sku-check', costUsd, { itemsChecked: toCheck.length, storeCount, itemsQualifying: newRows.length });
 }
 
 main().catch((err) => {

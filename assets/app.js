@@ -24,6 +24,9 @@
     budgetAmount: document.getElementById('budgetAmount'),
     budgetBarFill: document.getElementById('budgetBarFill'),
     budgetNote: document.getElementById('budgetNote'),
+    budgetProjection: document.getElementById('budgetProjection'),
+    budgetProjectedAmount: document.getElementById('budgetProjectedAmount'),
+    budgetProjectedNote: document.getElementById('budgetProjectedNote'),
     scanBlockedBanner: document.getElementById('scanBlockedBanner'),
     benchmarkBanner: document.getElementById('benchmarkBanner'),
     coverage: document.getElementById('coverage'),
@@ -387,7 +390,69 @@
     'big-ticket-scan': 'Big Ticket (weekly)',
     'watchlist-check': 'Watchlist check',
     discovery: 'Discovery',
+    'fallback-scan': 'sian.agency fallback',
+    'sku-check': 'Per-item sku-check',
   };
+
+  // Mirrors scripts/sku-check.mjs's COST_CAP_USD default -- the one real
+  // config knob scripts/sku-check.mjs exposes for this (see its header
+  // comment). Used ONLY as a projection fallback for a job with no real
+  // cost-log history yet (see projectedMonthlyByJob below); once
+  // sku-check has actually run a few nights, its real recent spend rate
+  // takes over automatically and this constant stops being consulted.
+  const SKU_CHECK_COST_CAP_USD = 0.25;
+  const DAYS_PER_MONTH = 30.44; // 365.25 / 12
+  // Jobs with no cost-log history yet fall back to configured-cap x
+  // expected-runs-per-month instead of a real recent-spend rate. Only
+  // sku-check needs this (every other scheduled job has real history);
+  // a CONDITIONAL job like fallback-scan is deliberately left out --
+  // $0 real recent spend for a job that only fires when actually needed
+  // is correct, not a gap to paper over with an invented estimate.
+  const JOB_PROJECTION_FALLBACK = {
+    'sku-check': SKU_CHECK_COST_CAP_USD * DAYS_PER_MONTH, // nightly, 7x/week
+  };
+  const PROJECTION_TRAILING_DAYS = 30;
+
+  // Projects each job's monthly cost from its own real trailing-30-day
+  // spend (scaled to a 30.44-day month) -- not a theoretical "runs x cap"
+  // estimate, since caps here are per-store/per-run CEILINGS, not typical
+  // costs (a store rarely spends its full cap). Falls back to
+  // JOB_PROJECTION_FALLBACK only for a job with zero entries in that
+  // window. Returns a Map<job, {usd, estimated}>.
+  function projectedMonthlyByJob(entries) {
+    const cutoff = Date.now() - PROJECTION_TRAILING_DAYS * 24 * 60 * 60 * 1000;
+    const recent = entries.filter((e) => new Date(e.date).getTime() >= cutoff);
+    const sums = new Map();
+    for (const e of recent) sums.set(e.job, (sums.get(e.job) || 0) + (e.costUsd || 0));
+
+    const projected = new Map();
+    for (const [job, sum] of sums) {
+      projected.set(job, { usd: (sum / PROJECTION_TRAILING_DAYS) * DAYS_PER_MONTH, estimated: false });
+    }
+    for (const [job, estimateUsd] of Object.entries(JOB_PROJECTION_FALLBACK)) {
+      if (!projected.has(job)) projected.set(job, { usd: estimateUsd, estimated: true });
+    }
+    return projected;
+  }
+
+  function renderBudgetProjection(costLogPayload) {
+    const entries = costLogPayload?.entries || [];
+    const projected = projectedMonthlyByJob(entries);
+    if (!projected.size) {
+      els.budgetProjection.hidden = true;
+      return;
+    }
+    const total = [...projected.values()].reduce((sum, p) => sum + p.usd, 0);
+    els.budgetProjection.hidden = false;
+    els.budgetProjectedAmount.textContent = `${fmtMoney(total)}/mo of ${fmtMoney(MONTHLY_BUDGET_USD)}`;
+    els.budgetProjectedAmount.classList.toggle('over', total > MONTHLY_BUDGET_USD);
+
+    const breakdown = [...projected.entries()]
+      .sort((a, b) => b[1].usd - a[1].usd)
+      .map(([job, p]) => `${JOB_LABELS[job] || job}: ${fmtMoney(p.usd)}${p.estimated ? ' (est.)' : ''}`)
+      .join(' · ');
+    els.budgetProjectedNote.textContent = `Based on the last ${PROJECTION_TRAILING_DAYS} days, scaled to a month — ${breakdown}`;
+  }
 
   // The most recent occurrence of the Apify plan's renewal day -- today's
   // date if today IS that day, otherwise the closest one before it.
@@ -518,6 +583,7 @@
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
       renderBudget(costLogPayload);
+      renderBudgetProjection(costLogPayload);
 
       const scanStatusPayload = await fetch('data/scan-status.json', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))

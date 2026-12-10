@@ -67,6 +67,9 @@ body {
 .budget-bar-fill { height: 100%; background: var(--success); border-radius: 999px; transition: width .3s ease; }
 .budget-bar-fill.over { background: var(--danger); }
 .budget-note { font-size: .76rem; color: var(--muted); margin-top: .45rem; }
+.budget-projection { margin-top: .65rem; padding-top: .65rem; border-top: 1px dashed var(--border); }
+.budget-projection .budget-amount { color: var(--blue); }
+.budget-projection .budget-amount.over { color: var(--danger); }
 
 /* ── Sort tabs ── */
 .sort-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }

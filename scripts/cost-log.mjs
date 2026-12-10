@@ -1,11 +1,13 @@
 // data/cost-log.json: every real Apify cost this project has incurred,
 // one entry per workflow run that reported a usageTotalUsd -- scan-
-// clearance.mjs, watchlist-check.mjs and discover-skus.mjs all append to
-// it. Used by the dashboard to show "spend this period vs the Apify
-// Starter plan's $19/month" (see index.html/app.js). Logs every run,
-// manual test_mode dispatches included -- those still charge the real
-// Apify account, so they count against the real budget the same as a
-// scheduled run does.
+// clearance.mjs (job: daily-scan | sunday-scan | big-ticket-scan),
+// watchlist-check.mjs, discover-skus.mjs, fallback-scan-store.mjs and
+// sku-check.mjs all append to it. Used by the dashboard to show "spend
+// this period vs the Apify Starter plan's $19/month" AND a projected
+// monthly total per job (see index.html/app.js -- renderBudget /
+// renderBudgetProjection). Logs every run, manual test_mode dispatches
+// included -- those still charge the real Apify account, so they count
+// against the real budget the same as a scheduled run does.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
