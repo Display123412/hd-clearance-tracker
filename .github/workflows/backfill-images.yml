@@ -1,0 +1,58 @@
+name: Backfill Missing Images (one-off)
+
+# Manual-only (no cron) -- see scripts/backfill-missing-images.mjs for
+# what it does and its cost-cap design. A standalone workflow (not a new
+# job in scan.yml) so this one-off utility can never touch scan.yml's
+# s_actors jobs in any way.
+"on":
+  workflow_dispatch:
+    inputs:
+      cost_cap_usd:
+        description: 'Abort before calling the actor if the estimated cost exceeds this (USD)'
+        required: false
+        default: '0.15'
+
+jobs:
+  backfill-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Backfill missing images (Greenfield only, s_actors stock_check)
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '0.15' }}
+        run: node scripts/backfill-missing-images.mjs
+
+      - name: Commit and push data changes
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Backfill missing images (Greenfield stock_check) [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push backfilled images after 3 attempts."
+              exit 1
+            fi
+          fi
