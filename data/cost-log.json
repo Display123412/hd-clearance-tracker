@@ -43,6 +43,15 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": true
+    },
+    {
+      "date": "2026-12-10T05:07:34.751Z",
+      "job": "fallback-scan",
+      "costUsd": 0.137,
+      "storeId": "2026",
+      "storeName": "Greenfield",
+      "itemsReturned": 77,
+      "blocked": false
     }
   ]
 }
