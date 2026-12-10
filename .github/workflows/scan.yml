@@ -41,6 +41,7 @@ name: Clearance Scan
   schedule:
     - cron: '7 5 * * 1-6'  # Mon-Sat ~midnight EST: loop the 8 local stores, sitewide only
     - cron: '6 5 * * 0'    # Sunday ~midnight EST: loop all 24 Indiana stores (3 parallel groups), then Big Ticket locally
+    - cron: '10 5 * * 3'   # Wednesday ~05:10 UTC: sian.agency fallback check -- only acts if s_actors has been blocked 3+ days (see fallback-scan job)
   workflow_dispatch:
     inputs:
       states:
@@ -351,3 +352,49 @@ jobs:
           MAX_PAUSE_MIN: '40'
           SOFT_BUDGET_MIN: '270'
         run: bash scripts/run-store-loop.sh
+
+  # Automatic fallback: added 2026-12-10 while s_actors/home-depot-scraper
+  # stays blocked. Checks data/scan-status.json's git HISTORY (never
+  # writes to that file -- see check-fallback-needed.mjs) and only
+  # spends anything if s_actors has been blocked on every one of the
+  # last 3 calendar days. When it does run, it pulls the sitewide
+  # In-Store Clearance category for the 8 local stores one at a time via
+  # sian.agency/home-depot-product-scraper (a different actor, $0.45
+  # cap/store), and merges rows into clearance.json tagged
+  # source: "fallback" so they're visibly distinct from the primary
+  # scan's rows. Does NOT touch the s_actors jobs above in any way, and
+  # does NOT prune anything -- a partial stand-in shouldn't declare
+  # items "gone". Real per-store cost is logged to data/cost-log.json
+  # (job: "fallback-scan") every time it runs, to check the ~$0.40/store
+  # planning estimate against actual spend over time.
+  fallback-scan:
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '10 5 * * 3' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50 # needs real git history to check the last 3 days' block status
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check whether s_actors has been blocked 3+ days running
+        id: check
+        run: node scripts/check-fallback-needed.mjs
+
+      - name: Run sian.agency fallback for the 8 local stores
+        if: ${{ steps.check.outputs.needed == 'true' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
+          MAX_TOTAL_CHARGE_USD: '0.45'
+          MIN_PAUSE_MIN: '10'
+          MAX_PAUSE_MIN: '15'
+        run: bash scripts/run-fallback-loop.sh
