@@ -20,7 +20,9 @@
       "url": "https://www.homedepot.com/l/Greenfield/IN/Greenfield/46140/2026",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 0
+      "distanceFromGreenfieldMiles": 0,
+      "lat": 39.7902,
+      "lon": -85.8141
     },
     {
       "type": "store",
@@ -35,7 +37,9 @@
       "url": "https://www.homedepot.com/l/Post-Road/IN/Indianapolis/46219/2011",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 12.5
+      "distanceFromGreenfieldMiles": 12.5,
+      "lat": 39.7821,
+      "lon": -86.0495
     },
     {
       "type": "store",
@@ -50,7 +54,9 @@
       "url": "https://www.homedepot.com/l/Castleton/IN/Indianapolis/46256/2018",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 12.7
+      "distanceFromGreenfieldMiles": 12.7,
+      "lat": 39.8977,
+      "lon": -86.0094
     },
     {
       "type": "store",
@@ -65,7 +71,9 @@
       "url": "https://www.homedepot.com/l/Southport/IN/Indianapolis/46237/2012",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 16.1
+      "distanceFromGreenfieldMiles": 16.1,
+      "lat": 39.673,
+      "lon": -86.0757
     },
     {
       "type": "store",
@@ -80,7 +88,9 @@
       "url": "https://www.homedepot.com/l/Carmel/IN/Carmel/46032/2037",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 20.7
+      "distanceFromGreenfieldMiles": 20.7,
+      "lat": 39.9712,
+      "lon": -86.1245
     },
     {
       "type": "store",
@@ -95,7 +105,9 @@
       "url": "https://www.homedepot.com/l/Noblesville/IN/Noblesville/46060/2017",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 21.3
+      "distanceFromGreenfieldMiles": 21.3,
+      "lat": 40.0563,
+      "lon": -86.0163
     },
     {
       "type": "store",
@@ -110,7 +122,9 @@
       "url": "https://www.homedepot.com/l/Greenwood/IN/Greenwood/46143/2019",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 21.5
+      "distanceFromGreenfieldMiles": 21.5,
+      "lat": 39.596,
+      "lon": -86.1309
     },
     {
       "type": "store",
@@ -125,7 +139,9 @@
       "url": "https://www.homedepot.com/l/Eagle-Creek/IN/Indianapolis/46254/2014",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 24.6
+      "distanceFromGreenfieldMiles": 24.6,
+      "lat": 39.849,
+      "lon": -86.272
     },
     {
       "type": "store",
@@ -140,7 +156,9 @@
       "url": "https://www.homedepot.com/l/Seymour/IN/Seymour/47274/2021",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 57.7
+      "distanceFromGreenfieldMiles": 57.7,
+      "lat": 38.9571,
+      "lon": -85.8825
     },
     {
       "type": "store",
@@ -155,7 +173,9 @@
       "url": "https://www.homedepot.com/l/Crawfordsville/IN/Crawfordsville/47933/8918",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 60.3
+      "distanceFromGreenfieldMiles": 60.3,
+      "lat": 40.0325,
+      "lon": -86.9074
     },
     {
       "type": "store",
@@ -170,7 +190,9 @@
       "url": "https://www.homedepot.com/l/Lafayette/IN/Lafayette/47904/2034",
       "searchZip": "46204",
       "checkedAt": "2026-12-07T01:30:06+00:00",
-      "distanceFromGreenfieldMiles": 71.2
+      "distanceFromGreenfieldMiles": 71.2,
+      "lat": 40.4276,
+      "lon": -86.8735
     },
     {
       "type": "store",
@@ -185,7 +207,9 @@
       "url": "https://www.homedepot.com/l/Logansport/IN/Logansport/46947/2023",
       "searchZip": "47901",
       "checkedAt": "2026-12-07T01:36:57+00:00",
-      "distanceFromGreenfieldMiles": 72.9
+      "distanceFromGreenfieldMiles": 72.9,
+      "lat": 40.7604,
+      "lon": -86.3599
     },
     {
       "type": "store",
@@ -200,7 +224,9 @@
       "url": "https://www.homedepot.com/l/Ft-Wayne/IN/Fort-Wayne/46818/2009",
       "searchZip": "46802",
       "checkedAt": "2026-12-07T01:32:03+00:00",
-      "distanceFromGreenfieldMiles": 99
+      "distanceFromGreenfieldMiles": 99,
+      "lat": 41.1468,
+      "lon": -85.2067
     },
     {
       "type": "store",
@@ -215,7 +241,9 @@
       "url": "https://www.homedepot.com/l/Clarksville/IN/Clarksville/47129/2002",
       "searchZip": "47129",
       "checkedAt": "2026-12-07T01:42:29+00:00",
-      "distanceFromGreenfieldMiles": 102.2
+      "distanceFromGreenfieldMiles": 102.2,
+      "lat": 38.311,
+      "lon": -85.7645
     },
     {
       "type": "store",
@@ -230,7 +258,9 @@
       "url": "https://www.homedepot.com/l/New-Albany/IN/New-Albany/47150/2016",
       "searchZip": "47129",
       "checkedAt": "2026-12-07T01:42:29+00:00",
-      "distanceFromGreenfieldMiles": 102.3
+      "distanceFromGreenfieldMiles": 102.3,
+      "lat": 38.3089,
+      "lon": -85.8221
     },
     {
       "type": "store",
@@ -245,7 +275,9 @@
       "url": "https://www.homedepot.com/l/Westport/KY/Louisville/40241/2305",
       "searchZip": "40202",
       "checkedAt": "2026-12-07T08:57:32+00:00",
-      "distanceFromGreenfieldMiles": 103.4
+      "distanceFromGreenfieldMiles": 103.4,
+      "lat": 38.3045,
+      "lon": -85.5815
     },
     {
       "type": "store",
@@ -260,7 +292,9 @@
       "url": "https://www.homedepot.com/l/St-Matthews/KY/Louisville/40207/2313",
       "searchZip": "40202",
       "checkedAt": "2026-12-07T08:57:32+00:00",
-      "distanceFromGreenfieldMiles": 105.8
+      "distanceFromGreenfieldMiles": 105.8,
+      "lat": 38.2628,
+      "lon": -85.6663
     },
     {
       "type": "store",
@@ -275,7 +309,9 @@
       "url": "https://www.homedepot.com/l/Hurstbourne-Road/KY/Louisville/40220/2301",
       "searchZip": "40202",
       "checkedAt": "2026-12-07T08:57:32+00:00",
-      "distanceFromGreenfieldMiles": 109.3
+      "distanceFromGreenfieldMiles": 109.3,
+      "lat": 38.2149,
+      "lon": -85.6245
     },
     {
       "type": "store",
@@ -290,7 +326,9 @@
       "url": "https://www.homedepot.com/l/Dixie-Highway/KY/Louisville/40258/2302",
       "searchZip": "40202",
       "checkedAt": "2026-12-07T08:57:32+00:00",
-      "distanceFromGreenfieldMiles": 113.7
+      "distanceFromGreenfieldMiles": 113.7,
+      "lat": 38.1457,
+      "lon": -85.8641
     },
     {
       "type": "store",
@@ -305,7 +343,9 @@
       "url": "https://www.homedepot.com/l/Preston-Hwy/KY/Louisville/40219/2307",
       "searchZip": "40202",
       "checkedAt": "2026-12-07T08:57:32+00:00",
-      "distanceFromGreenfieldMiles": 114.3
+      "distanceFromGreenfieldMiles": 114.3,
+      "lat": 38.1381,
+      "lon": -85.6953
     },
     {
       "type": "store",
@@ -320,7 +360,9 @@
       "url": "https://www.homedepot.com/l/Jasper/IN/Jasper/47546/2025",
       "searchZip": "47708",
       "checkedAt": "2026-12-07T01:33:39+00:00",
-      "distanceFromGreenfieldMiles": 115.5
+      "distanceFromGreenfieldMiles": 115.5,
+      "lat": 38.3604,
+      "lon": -86.9295
     },
     {
       "type": "store",
@@ -335,7 +377,9 @@
       "url": "https://www.homedepot.com/l/Auburn/IN/Auburn/46706/2024",
       "searchZip": "46802",
       "checkedAt": "2026-12-07T01:32:03+00:00",
-      "distanceFromGreenfieldMiles": 115.6
+      "distanceFromGreenfieldMiles": 115.6,
+      "lat": 41.359,
+      "lon": -85.0468
     },
     {
       "type": "store",
@@ -350,7 +394,9 @@
       "url": "https://www.homedepot.com/l/Mishawaka/IN/Mishawaka/46545/2033",
       "searchZip": "46601",
       "checkedAt": "2026-12-07T01:34:58+00:00",
-      "distanceFromGreenfieldMiles": 132.1
+      "distanceFromGreenfieldMiles": 132.1,
+      "lat": 41.6835,
+      "lon": -86.1682
     },
     {
       "type": "store",
@@ -365,7 +411,9 @@
       "url": "https://www.homedepot.com/l/Valparaiso/IN/Valparaiso/46383/2030",
       "searchZip": "46601",
       "checkedAt": "2026-12-07T01:34:58+00:00",
-      "distanceFromGreenfieldMiles": 132.4
+      "distanceFromGreenfieldMiles": 132.4,
+      "lat": 41.4547,
+      "lon": -87.0656
     },
     {
       "type": "store",
@@ -380,7 +428,9 @@
       "url": "https://www.homedepot.com/l/Turfland/KY/Lexington/40504/2315",
       "searchZip": "40507",
       "checkedAt": "2026-12-07T08:58:44+00:00",
-      "distanceFromGreenfieldMiles": 138.9
+      "distanceFromGreenfieldMiles": 138.9,
+      "lat": 38.0406,
+      "lon": -84.5433
     },
     {
       "type": "store",
@@ -395,7 +445,9 @@
       "url": "https://www.homedepot.com/l/Lexington/KY/Lexington/40502/2303",
       "searchZip": "40507",
       "checkedAt": "2026-12-07T08:58:44+00:00",
-      "distanceFromGreenfieldMiles": 141.8
+      "distanceFromGreenfieldMiles": 141.8,
+      "lat": 38.0174,
+      "lon": -84.4854
     },
     {
       "type": "store",
@@ -410,7 +462,9 @@
       "url": "https://www.homedepot.com/l/Southlake/IN/Merrillville/46410/2001",
       "searchZip": "46601",
       "checkedAt": "2026-12-07T01:34:58+00:00",
-      "distanceFromGreenfieldMiles": 142.7
+      "distanceFromGreenfieldMiles": 142.7,
+      "lat": 41.4957,
+      "lon": -87.3509
     },
     {
       "type": "store",
@@ -425,7 +479,9 @@
       "url": "https://www.homedepot.com/l/Elizabethtown/KY/Elizabethtown/42701/2316",
       "searchZip": "40202",
       "checkedAt": "2026-12-07T08:57:32+00:00",
-      "distanceFromGreenfieldMiles": 145.5
+      "distanceFromGreenfieldMiles": 145.5,
+      "lat": 37.6848,
+      "lon": -85.8784
     },
     {
       "type": "store",
@@ -440,7 +496,9 @@
       "url": "https://www.homedepot.com/l/Schererville/IN/Schererville/46375/1937",
       "searchZip": "46410",
       "checkedAt": "2026-12-07T01:41:04+00:00",
-      "distanceFromGreenfieldMiles": 145.9
+      "distanceFromGreenfieldMiles": 145.9,
+      "lat": 41.4922,
+      "lon": -87.4605
     },
     {
       "type": "store",
@@ -455,7 +513,9 @@
       "url": "https://www.homedepot.com/l/Hammond/IN/Hammond/46320/2036",
       "searchZip": "46410",
       "checkedAt": "2026-12-07T01:41:04+00:00",
-      "distanceFromGreenfieldMiles": 153.9
+      "distanceFromGreenfieldMiles": 153.9,
+      "lat": 41.6099,
+      "lon": -87.5079
     },
     {
       "type": "store",
@@ -470,7 +530,9 @@
       "url": "https://www.homedepot.com/l/Evansville/IN/Evansville/47715/2003",
       "searchZip": "47708",
       "checkedAt": "2026-12-07T01:33:39+00:00",
-      "distanceFromGreenfieldMiles": 154.7
+      "distanceFromGreenfieldMiles": 154.7,
+      "lat": 37.9678,
+      "lon": -87.4855
     },
     {
       "type": "store",
@@ -485,7 +547,9 @@
       "url": "https://www.homedepot.com/l/Owensboro/KY/Owensboro/42301/2317",
       "searchZip": "42301",
       "checkedAt": "2026-12-07T09:08:38+00:00",
-      "distanceFromGreenfieldMiles": 158.3
+      "distanceFromGreenfieldMiles": 158.3,
+      "lat": 37.7513,
+      "lon": -87.1554
     },
     {
       "type": "store",
@@ -500,7 +564,9 @@
       "url": "https://www.homedepot.com/l/West-Evansville/IN/Evansville/47712/2010",
       "searchZip": "47708",
       "checkedAt": "2026-12-07T01:33:39+00:00",
-      "distanceFromGreenfieldMiles": 162.5
+      "distanceFromGreenfieldMiles": 162.5,
+      "lat": 37.929,
+      "lon": -87.6604
     },
     {
       "type": "store",
@@ -515,7 +581,9 @@
       "url": "https://www.homedepot.com/l/Bowling-Green/KY/Bowling-Green/42104/2318",
       "searchZip": "42101",
       "checkedAt": "2026-12-07T09:07:29+00:00",
-      "distanceFromGreenfieldMiles": 200.1
+      "distanceFromGreenfieldMiles": 200.1,
+      "lat": 36.9375,
+      "lon": -86.4481
     },
     {
       "type": "store",
@@ -530,7 +598,9 @@
       "url": "https://www.homedepot.com/l/Paducah/KY/Paducah/42001/2314",
       "searchZip": "42001",
       "checkedAt": "2026-12-07T09:16:09+00:00",
-      "distanceFromGreenfieldMiles": 243.4
+      "distanceFromGreenfieldMiles": 243.4,
+      "lat": 37.0634,
+      "lon": -88.6632
     }
   ]
 }

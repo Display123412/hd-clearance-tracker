@@ -8,7 +8,7 @@ export const GREENFIELD_ZIP = '46140';
 
 const cache = new Map();
 
-async function geocodeZip(zip) {
+export async function geocodeZip(zip) {
   const clean = String(zip).trim().slice(0, 5);
   if (cache.has(clean)) return cache.get(clean);
 
@@ -31,7 +31,7 @@ async function geocodeZip(zip) {
   }
 }
 
-function haversineMiles(a, b) {
+export function haversineMiles(a, b) {
   const R = 3958.8; // mean Earth radius in miles
   const toRad = (d) => (d * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);

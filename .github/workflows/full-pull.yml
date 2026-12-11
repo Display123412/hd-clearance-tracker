@@ -1,0 +1,77 @@
+name: Full Catalog Pull
+
+# Pulls the FULL In-Store Clearance listing (no discount floor) at the 8
+# local stores, for the Penny/Ghost-score catalog browser (catalog.html) --
+# entirely separate from the main deals dashboard's scan.yml jobs, which
+# this never touches. Scheduled Monday + Thursday 2am ET only (NOT daily --
+# a full, unfiltered pull is much more expensive per-store than the
+# 60%+-off scan, see scripts/full-pull.mjs). Cron is UTC and doesn't shift
+# for daylight saving, same convention as scan.yml -- 2am EST = 07:00 UTC.
+"on":
+  schedule:
+    - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST
+  workflow_dispatch:
+    inputs:
+      store_ids:
+        description: 'Space/comma-separated store IDs to pull (blank = the default 8 local stores)'
+        required: false
+        default: ''
+      cost_cap_usd:
+        description: 'Hard per-run cost ceiling'
+        required: false
+        default: '2.00'
+
+permissions:
+  contents: write
+
+# Shared with scan.yml/watchlist-check.yml's "data-writer" group so this
+# never races another data-writing workflow's commit/push.
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+jobs:
+  full-pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run full catalog pull
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          STORE_IDS: ${{ github.event.inputs.store_ids || '' }}
+          COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '2.00' }}
+        run: node scripts/full-pull.mjs
+
+      - name: Commit and push data changes
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Full catalog pull [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push full-pull results after 3 attempts."
+              exit 1
+            fi
+          fi

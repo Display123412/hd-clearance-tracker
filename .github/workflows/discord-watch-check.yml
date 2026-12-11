@@ -1,0 +1,69 @@
+name: Discord Watch Check
+
+# Daily check of bell-watched items (data/user-watchlist.json) against the
+# full catalog pull's data -- posts a Discord alert on a price drop or a
+# qty-0 transition. No Apify call (reads already-pulled data), so this is
+# cheap enough to run daily even though full-pull.yml itself only runs
+# Mon/Thu. Cron is UTC, fixed EST offset (no DST shift) -- 6am EST = 11:00
+# UTC, same convention as the project's other scheduled workflows.
+"on":
+  schedule:
+    - cron: '0 11 * * *' # daily, 6am EST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Log what would be sent without posting to Discord'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+jobs:
+  discord-watch-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check bell-watched items
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node scripts/discord-watch-check.mjs
+
+      - name: Commit updated alert state
+        run: |
+          git add data/discord-alert-state.json
+          if git diff --cached --quiet; then
+            echo "No alert-state changes to commit."
+          else
+            git commit -m "discord-watch-check: update alert state [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push alert state after 3 attempts."
+            fi
+          fi
