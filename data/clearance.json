@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-11T23:08:35.079Z",
+  "lastUpdated": "2026-12-11T23:45:12.887Z",
   "itemCount": 266,
   "storeCoverage": [
     {
@@ -29,10 +29,10 @@
     {
       "storeId": "2012",
       "storeName": "Southport",
-      "itemsPulled": 95,
+      "itemsPulled": 94,
       "cap": 500,
       "possiblyTruncated": false,
-      "checkedAt": "2026-12-10T22:41:53.534Z"
+      "checkedAt": "2026-12-11T23:45:12.725Z"
     },
     {
       "storeId": "2037",
@@ -868,7 +868,7 @@
       "limitedStockAtStore": null,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 51,
+      "onlineQuantity": 47,
       "storeId": "2012",
       "storeName": "Southport",
       "storeCity": "Indianapolis",
@@ -880,14 +880,15 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/267ee3d2-7d14-4530-8b00-af51b5a9fa3b/svn/black-hampton-bay-path-lights-43184-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-Callaway-Black-Integrated-LED-Weather-Resistant-Outdoor-Solar-Path-Light-4-Pack-43184/326185915",
-      "checkedAt": "2026-12-10T22:41:44+00:00",
+      "checkedAt": "2026-12-11T23:45:06+00:00",
       "markdownFlag": null,
       "foundVia": "cross-store",
       "dollarSaved": 28.55,
       "priceDropped": false,
       "previousClearancePrice": 6.42,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:44+00:00"
     },
     {
       "type": "product",
@@ -923,14 +924,15 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/2ff6c563-777b-44f9-a73e-bea2fbbd42f4/svn/rock-hampton-bay-path-lights-lbm1501lx-02-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-327-Lumen-Low-Voltage-Integrated-LED-Specialty-Weather-Resistant-Outdoor-Rock-Spot-Light-LBM1501LX-02/320930764",
-      "checkedAt": "2026-12-10T22:41:45+00:00",
+      "checkedAt": "2026-12-11T23:45:07+00:00",
       "markdownFlag": null,
       "foundVia": "cross-store",
       "dollarSaved": 82.14,
       "priceDropped": false,
       "previousClearancePrice": 6.74,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:45+00:00"
     },
     {
       "type": "product",
@@ -1486,14 +1488,15 @@
       "department": "Outdoor",
       "image": "https://images.thdstatic.com/productImages/34e6d374-027d-4403-9387-017058bf94a9/svn/zevo-bug-spray-081012129017-64_400.jpg",
       "url": "https://www.homedepot.com/p/ZEVO-On-Body-Mosquito-and-Tick-Repellent-Bug-Spray-5-9-oz-Pump-Spray-081012129017/322625280",
-      "checkedAt": "2026-12-10T22:41:45+00:00",
+      "checkedAt": "2026-12-11T23:45:07+00:00",
       "markdownFlag": null,
       "foundVia": "cross-store",
       "dollarSaved": 7.73,
       "priceDropped": false,
       "previousClearancePrice": 2.24,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:45+00:00"
     },
     {
       "type": "product",
@@ -7569,7 +7572,7 @@
       "priceDropped": false,
       "previousClearancePrice": 34.75,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 1
     },
     {
       "type": "product",
@@ -7593,7 +7596,7 @@
       "limitedStockAtStore": null,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 9,
+      "onlineQuantity": 7,
       "storeId": "2012",
       "storeName": "Southport",
       "storeCity": "Indianapolis",
@@ -7605,14 +7608,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/eadb4e94-417e-4b33-931a-5bdbe00c4ca2/svn/square-d-breaker-boxes-hom4080m200pqcvp-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-Homeline-200-Amp-40-Space-80-Circuit-Main-Breaker-Qwik-Grip-Plug-On-Neutral-Electrical-Panel-w-Breakers-Cover-Value-Pk-HOM4080M200PQCVP/301278214",
-      "checkedAt": "2026-12-10T22:41:43+00:00",
+      "checkedAt": "2026-12-11T23:45:04+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 243.75,
       "priceDropped": false,
       "previousClearancePrice": 81.25,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:43+00:00"
     },
     {
       "type": "product",
@@ -7648,14 +7652,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/e8758e13-f839-428a-8d71-4c8060b4235b/svn/square-d-breaker-boxes-qom2e2200nrb-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-QO-200-Amp-2-Pole-Outdoor-Circuit-Breaker-Enclosure-with-QOM2200VH-Breaker-QOM2E2200NRB/100210055",
-      "checkedAt": "2026-12-10T22:41:43+00:00",
+      "checkedAt": "2026-12-11T23:45:04+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 189.87,
       "priceDropped": false,
       "previousClearancePrice": 54.24,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:43+00:00"
     },
     {
       "type": "product",
@@ -7691,14 +7696,15 @@
       "department": "Other",
       "image": "https://images.thdstatic.com/productImages/2dd5c45b-6477-412f-a03a-f385ecf387fc/svn/bear-mountain-premium-bbq-woods-grilling-pellets-fb99-64_400.jpg",
       "url": "https://www.homedepot.com/p/Bear-Mountain-Premium-BBQ-Woods-Bear-Mountain-40-lbs-BBQ-Pellets-Gourmet-Blend-FB99/342864649",
-      "checkedAt": "2026-12-10T22:41:43+00:00",
+      "checkedAt": "2026-12-11T23:45:04+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 13.16,
       "priceDropped": false,
       "previousClearancePrice": 4.79,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:43+00:00"
     },
     {
       "type": "product",
@@ -7734,14 +7740,15 @@
       "department": "Outdoor",
       "image": "https://images.thdstatic.com/productImages/4e56a5ea-6b91-4e39-b094-1d38daf33ed1/svn/ryobi-blower-attachments-ryaxa22-64_400.jpg",
       "url": "https://www.homedepot.com/p/RYOBI-Expand-It-140-MPH-475-CFM-Universal-Axial-Blower-Attachment-RYAXA22/207132447",
-      "checkedAt": "2026-12-10T22:41:44+00:00",
+      "checkedAt": "2026-12-11T23:45:06+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 69.9,
       "priceDropped": false,
       "previousClearancePrice": 39,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:44+00:00"
     },
     {
       "type": "product",
@@ -7765,7 +7772,7 @@
       "limitedStockAtStore": false,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 60,
+      "onlineQuantity": 58,
       "storeId": "2012",
       "storeName": "Southport",
       "storeCity": "Indianapolis",
@@ -7777,14 +7784,15 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/5a13b85c-3ca8-4cc9-85e2-d24b66f0841a/svn/bronze-gold-hampton-bay-path-lights-52300-024-4pk-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-Parkwood-14-Lumen-Bronze-2-Tone-Finish-LED-Weather-Resistant-Outdoor-Solar-Path-Light-with-Glass-Lens-4-Pack-52300-024-4pk/320713680",
-      "checkedAt": "2026-12-10T22:41:43+00:00",
+      "checkedAt": "2026-12-11T23:45:04+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 27.1,
       "priceDropped": false,
       "previousClearancePrice": 7.87,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:43+00:00"
     },
     {
       "type": "product",
@@ -7803,7 +7811,7 @@
       "clearancePrice": 14.55,
       "isSpecialBuy": false,
       "promotion": null,
-      "storeQuantity": 45,
+      "storeQuantity": 37,
       "inStockAtStore": true,
       "limitedStockAtStore": false,
       "pickupAvailable": false,
@@ -7820,14 +7828,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/418c882b-7cf4-4ee8-b61a-9dc4dda4fbc5/svn/square-d-breaker-boxes-hom816l125pc-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-Homeline-125-Amp-8-Space-16-Circuit-Indoor-Main-Lug-Plug-On-Neutral-Load-Center-with-Cover-HOM816L125PC/204836381",
-      "checkedAt": "2026-12-10T22:41:44+00:00",
+      "checkedAt": "2026-12-11T23:45:04+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 42.94,
       "priceDropped": false,
       "previousClearancePrice": 14.55,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:44+00:00"
     },
     {
       "type": "product",
@@ -7851,7 +7860,7 @@
       "limitedStockAtStore": false,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 6,
+      "onlineQuantity": 7,
       "storeId": "2012",
       "storeName": "Southport",
       "storeCity": "Indianapolis",
@@ -7863,14 +7872,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/017e1f2b-0db5-4293-a6c5-3c0b687e04c9/svn/square-d-breaker-boxes-qo32m100pcvp-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-QO-100-Amp-32-Space-32-Circuit-Indoor-Main-Breaker-Plug-On-Neutral-Load-Center-with-Cover-Value-Pack-QO32M100PCVP/320718134",
-      "checkedAt": "2026-12-10T22:41:44+00:00",
+      "checkedAt": "2026-12-11T23:45:06+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 237.07,
       "priceDropped": false,
       "previousClearancePrice": 69.75,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:44+00:00"
     },
     {
       "type": "product",
@@ -7906,14 +7916,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/335a8039-d984-4ad7-b451-036dda5c53da/svn/square-d-breaker-boxes-hom2040m100pqcvp-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-Homeline-100-Amp-20-Space-40-Circuit-Indoor-Main-Breaker-Qwik-Grip-Plug-On-Neutral-Load-Center-with-Cover-Value-Pack-HOM2040M100PQCVP/301278230",
-      "checkedAt": "2026-12-10T22:41:44+00:00",
+      "checkedAt": "2026-12-11T23:45:06+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 104.25,
       "priceDropped": false,
       "previousClearancePrice": 34.75,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:44+00:00"
     },
     {
       "type": "product",
@@ -7937,7 +7948,7 @@
       "limitedStockAtStore": false,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 348,
+      "onlineQuantity": 339,
       "storeId": "2012",
       "storeName": "Southport",
       "storeCity": "Indianapolis",
@@ -7949,14 +7960,15 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/993d582d-187a-4ef7-88c2-9fbb63aa6db9/svn/black-hampton-bay-deck-rail-lights-jao2601lm-2-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-32-Lumen-Black-Integrated-LED-Outdoor-Landscape-Path-Light-JAO2601LM-2/301610341",
-      "checkedAt": "2026-12-10T22:41:44+00:00",
+      "checkedAt": "2026-12-11T23:45:06+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 14.73,
       "priceDropped": false,
       "previousClearancePrice": 5.24,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:44+00:00"
     },
     {
       "type": "product",
@@ -7980,7 +7992,7 @@
       "limitedStockAtStore": false,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 103,
+      "onlineQuantity": 102,
       "storeId": "2012",
       "storeName": "Southport",
       "storeCity": "Indianapolis",
@@ -7992,14 +8004,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/1a74fb1d-a5d3-4364-be91-9777ec1e897e/svn/eaton-circuit-breakers-br225-64_400.jpg",
       "url": "https://www.homedepot.com/p/Eaton-BR-25-Amp-2-Pole-Thermal-Magnetic-Circuit-Breaker-BR225-BR225/202276712",
-      "checkedAt": "2026-12-10T22:41:45+00:00",
+      "checkedAt": "2026-12-11T23:45:06+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 15.99,
       "priceDropped": false,
       "previousClearancePrice": 5.33,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:45+00:00"
     },
     {
       "type": "product",
@@ -8035,14 +8048,15 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/16b9d223-8982-4eb9-ad88-ee585ab2d1d7/svn/ge-circuit-breakers-thqp130-64_400.jpg",
       "url": "https://www.homedepot.com/p/GE-Q-Line-30-Amp-1-2-in-Single-Pole-Circuit-Breaker-THQP130-THQP130/100356517",
-      "checkedAt": "2026-12-10T22:41:45+00:00",
+      "checkedAt": "2026-12-11T23:45:07+00:00",
       "markdownFlag": null,
       "foundVia": "fallback scan",
       "dollarSaved": 6.47,
       "priceDropped": false,
       "previousClearancePrice": 2.16,
       "isNewThisWeek": false,
-      "missedScans": 0
+      "missedScans": 0,
+      "firstSeenClearance": "2026-12-10T22:41:45+00:00"
     },
     {
       "type": "product",
