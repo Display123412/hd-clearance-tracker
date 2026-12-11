@@ -1,7 +1,16 @@
 # GitHub Pages (legacy Jekyll build, branch master, path /) processes the
-# whole repo by default. data/cost-log.json holds real Apify spend
-# numbers -- owner-only info (see scripts/cost-log.mjs's writeCostSummary,
-# which puts spend/projection in the GitHub Actions job summary instead)
-# -- so it's excluded here rather than served to every dashboard visitor.
+# whole repo by default. These data files carry internal/operational
+# info -- Apify spend, run/benchmark status, source-discovery bookkeeping
+# -- that has no business being fetchable by a site visitor (see
+# scripts/cost-log.mjs's writeCostSummary, which puts spend/projection in
+# the GitHub Actions job summary instead). The customer-facing dashboard
+# (assets/app.js) reads data/public.json, a trimmed copy of clearance.json
+# with every internal field stripped (scripts/clearance-store.mjs) --
+# clearance.json itself is excluded below since nothing public needs it.
 exclude:
   - data/cost-log.json
+  - data/clearance.json
+  - data/scan-status.json
+  - data/watchlist.json
+  - data/benchmark-result.json
+  - data/discord-alert-state.json

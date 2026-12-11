@@ -70,35 +70,6 @@ body {
 .sort-tab:hover { border-color: var(--accent); }
 .sort-tab.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
 
-.scan-blocked-banner {
-  background: #fff4e5;
-  border: 1px solid var(--danger);
-  color: var(--danger);
-  border-radius: var(--radius);
-  padding: .65rem 1rem;
-  margin-bottom: 1rem;
-  font-size: .85rem;
-  font-weight: 600;
-}
-
-.benchmark-banner {
-  border-radius: var(--radius);
-  padding: .65rem 1rem;
-  margin-bottom: 1rem;
-  font-size: .85rem;
-  font-weight: 600;
-}
-.benchmark-banner.pass {
-  background: #eafaf1;
-  border: 1px solid var(--success);
-  color: var(--success);
-}
-.benchmark-banner.fail {
-  background: #fff4e5;
-  border: 1px solid var(--danger);
-  color: var(--danger);
-}
-
 .filter-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -135,7 +106,6 @@ body {
   margin-bottom: .9rem; padding: 0 .1rem;
 }
 .result-count { font-size: .85rem; color: var(--muted); font-weight: 600; }
-.discovery-stat { font-size: .78rem; color: var(--muted); }
 .sort-field { font-size: .82rem; color: var(--muted); display: flex; align-items: center; gap: .4rem; }
 .sort-field select { padding: .35rem .5rem; border: 1px solid var(--border); border-radius: 6px; font-size: .85rem; }
 
@@ -227,14 +197,21 @@ body {
 .store-row-verified.stale { color: var(--danger); font-weight: 600; }
 .store-row .item-unit-pricing { grid-column: 1 / -1; font-size: .7rem; }
 .store-row.stale { opacity: .7; }
-.badge-backup {
+
+.price-hidden-note {
   display: inline-block;
-  font-size: .62rem; font-weight: 700;
-  color: var(--muted); background: var(--light);
-  border: 1px solid var(--muted);
-  padding: .05rem .35rem; border-radius: 999px;
-  letter-spacing: .02em; text-transform: uppercase;
+  font-size: .78rem; font-weight: 600;
+  color: var(--muted); font-style: italic;
 }
+
+.item-copy-row { display: flex; gap: .4rem; margin: .2rem 0; }
+.btn-copy-sm {
+  font-size: .68rem; font-weight: 600; color: var(--navy);
+  background: var(--light); border: 1px solid var(--border); border-radius: 5px;
+  padding: .15rem .45rem; cursor: pointer; transition: var(--transition);
+}
+.btn-copy-sm:hover { border-color: var(--accent); }
+.btn-copy-sm.copied { color: var(--success); border-color: var(--success); }
 
 .item-link {
   margin-top: auto;

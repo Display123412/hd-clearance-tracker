@@ -11,6 +11,7 @@
     pennyOnly: document.getElementById('fPennyOnly'),
     showOOS: document.getElementById('fShowOOS'),
     bigTicketOnly: document.getElementById('fBigTicketOnly'),
+    showHiddenPrice: document.getElementById('fShowHiddenPrice'),
     sortBy: document.getElementById('sortBy'),
     grid: document.getElementById('grid'),
     resultCount: document.getElementById('resultCount'),
@@ -20,13 +21,6 @@
     unconfirmedSection: document.getElementById('unconfirmedSection'),
     unconfirmedGrid: document.getElementById('unconfirmedGrid'),
     unconfirmedCount: document.getElementById('unconfirmedCount'),
-    scanBlockedBanner: document.getElementById('scanBlockedBanner'),
-    benchmarkBanner: document.getElementById('benchmarkBanner'),
-    coverage: document.getElementById('coverage'),
-    coverageTable: document.getElementById('coverageTable'),
-    discoveryStat: document.getElementById('discoveryStat'),
-    discoveryDetail: document.getElementById('discoveryDetail'),
-    discoveryTable: document.getElementById('discoveryTable'),
     starredCount: document.getElementById('starredCount'),
     starredList: document.getElementById('starredList'),
     btnExportStarred: document.getElementById('btnExportStarred'),
@@ -238,6 +232,28 @@
     );
   }
 
+  // Some in-store clearance items never get an online price at all (Home
+  // Depot only shows "Price in store" for them) -- never claim a number for
+  // these, and never fold them into the main grid's badges/sort by price.
+  function hasHiddenPrice(row) {
+    return row.clearancePrice == null && row.price == null;
+  }
+
+  function daysOnClearance(it) {
+    if (!it.firstSeenClearance) return null;
+    return Math.max(0, Math.round((Date.now() - new Date(it.firstSeenClearance).getTime()) / (24 * 60 * 60 * 1000)));
+  }
+
+  // Renders either the price or, for a hidden-price row, a plain disclaimer
+  // -- never a number we don't actually have, never "penny"/guaranteed
+  // language for it.
+  function priceAreaHtml(row) {
+    if (hasHiddenPrice(row)) {
+      return '<span class="price-hidden-note">Price only shown in store, check before buying</span>';
+    }
+    return fmtMoney(row.clearancePrice ?? row.price);
+  }
+
   // storeQuantity === 0 is its own bucket (a CONFIRMED fact: not
   // available), never "unconfirmed" -- unknown/stale/low-trust/not-
   // actually-clearance rows are what "unconfirmed" means.
@@ -301,6 +317,7 @@
       upc: rows.find((r) => r.upc)?.upc ?? null,
       image,
       clearancePrice: cheapest.clearancePrice ?? cheapest.price,
+      allHiddenPrice: rows.every(hasHiddenPrice),
       regularPrice: cheapest.regularPrice,
       storeSku: cheapest.storeSku,
       isBigTicket: rows.some((r) => r.isBigTicket),
@@ -347,6 +364,7 @@
     const pennyOnly = els.pennyOnly.checked;
     const showOOS = els.showOOS.checked;
     const bigTicketOnly = els.bigTicketOnly.checked;
+    const showHiddenPrice = els.showHiddenPrice.checked;
 
     let filtered = items.filter((it) => {
       if (dept && it.department !== dept) return false;
@@ -373,7 +391,9 @@
     // separately below so one store's confirmed availability for an item
     // doesn't let another store's unconfirmed row ride along on the same
     // card.
-    const availableRows = filtered.filter((it) => rowStatus(it) === 'available');
+    const availableRows = filtered.filter(
+      (it) => rowStatus(it) === 'available' && (showHiddenPrice || !hasHiddenPrice(it))
+    );
     const oosRows = filtered.filter((it) => rowStatus(it) === 'out-of-stock');
     const unconfirmedRows = filtered.filter((it) => rowStatus(it) === 'unconfirmed');
 
@@ -388,7 +408,10 @@
         if (sortBy === 'price') return (a.clearancePrice ?? Infinity) - (b.clearancePrice ?? Infinity);
         if (sortBy === 'distance') return (a.storeDistanceMilesMin ?? Infinity) - (b.storeDistanceMilesMin ?? Infinity);
         if (sortBy === 'quantity') return (b.storeQuantityMax ?? 0) - (a.storeQuantityMax ?? 0);
-        return (b.discountPercent ?? 0) - (a.discountPercent ?? 0); // default: % off
+        // default: % off, nearest store breaks a tie
+        const discountDiff = (b.discountPercent ?? 0) - (a.discountPercent ?? 0);
+        if (discountDiff !== 0) return discountDiff;
+        return (a.storeDistanceMilesMin ?? Infinity) - (b.storeDistanceMilesMin ?? Infinity);
       });
     sortGroups(main);
     sortGroups(unconfirmed);
@@ -447,8 +470,9 @@
   // buildGroup), each with its own price/qty/verified-at since those are
   // genuinely per-store, not per-item.
   function storeRowHtml(row, isCheapest) {
-    const rowPrice = row.clearancePrice ?? row.price;
     const storeUrl = storePageUrl(row);
+    const days = daysOnClearance(row);
+    const aisleBay = row.aisle || row.bay ? `Aisle ${esc(row.aisle || '?')}, Bay ${esc(row.bay || '?')}` : null;
     return `
       <div class="store-row${isStale(row) ? ' stale' : ''}${isCheapest ? ' cheapest' : ''}">
         <div class="store-row-place">
@@ -456,18 +480,20 @@
           ${row.storeDistanceMiles != null ? `<span class="dist"> · ${row.storeDistanceMiles} mi</span>` : ''}
         </div>
         <div class="store-row-price">
-          ${fmtMoney(rowPrice)}
+          ${priceAreaHtml(row)}
           ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''}
         </div>
-        <div class="store-row-qty">${qtyLabel(row)}${storeUrl ? ` · <a class="store-row-link" href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}</div>
-        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}${isLowTrust(row) ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}</div>
+        <div class="store-row-qty">${qtyLabel(row)}${aisleBay ? ` · ${aisleBay}` : ''}${days != null ? ` · ${days}d on clearance` : ''}${storeUrl ? ` · <a class="store-row-link" href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}</div>
+        <div class="store-row-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}</div>
         ${unitPricingHtml(row)}
       </div>`;
   }
 
   function cardHtml(group, bucket) {
     const it = group;
-    const clearancePrice = it.clearancePrice;
+    const headlinePrice = it.allHiddenPrice
+      ? '<span class="price-hidden-note">Price only shown in store, check before buying</span>'
+      : `<span class="price-clearance">${fmtMoney(it.clearancePrice)}</span>`;
     const key = groupStarKeyFor(group);
     const starBtn = key
       ? `<button type="button" class="item-star${isStarred(key) ? ' starred' : ''}" data-star-key="${esc(key)}" data-star-label="${esc(it.title || key)}" title="${isStarred(key) ? 'Unstar' : 'Star for phone alerts'}">${isStarred(key) ? '★' : '☆'}</button>`
@@ -505,8 +531,12 @@
         <div class="item-body">
           <div class="item-title">${titleHtml}</div>
           <div class="item-meta">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}</div>
+          <div class="item-copy-row">
+            ${it.storeSku ? `<button type="button" class="btn-copy-sm" data-copy-value="${esc(it.storeSku)}" title="Copy Store SKU">SKU ⧉</button>` : ''}
+            ${it.upc ? `<button type="button" class="btn-copy-sm" data-copy-value="${esc(it.upc)}" title="Copy UPC">UPC ⧉</button>` : ''}
+          </div>
           <div class="item-prices">
-            <span class="price-clearance">${fmtMoney(clearancePrice)}</span>
+            ${headlinePrice}
             ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
             ${it.dollarSavedMax != null ? `<span class="price-saved">Save up to ${fmtMoney(it.dollarSavedMax)}</span>` : ''}
           </div>
@@ -514,7 +544,7 @@
           ${storeCountLabel}
           <div class="item-stores">${it.rows.map((row, idx) => storeRowHtml(row, idx === 0)).join('')}</div>
           <div class="item-instore-note">In-store only. May show unavailable online. Check the HD app in store mode.</div>
-          ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
+          ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">Check price and stock at this store</a>` : ''}
         </div>
       </article>`;
   }
@@ -552,7 +582,7 @@
       <h2 class="detail-title">${esc(it.title || 'Untitled item')}</h2>
       <div class="detail-meta-line">${esc(it.brand || '')}${it.model ? ' · Model ' + esc(it.model) : ''}${it.department ? ' · ' + esc(it.department) : ''}</div>
       <div class="detail-prices">
-        <span class="price-clearance">${fmtMoney(it.clearancePrice)}</span>
+        ${it.allHiddenPrice ? '<span class="price-hidden-note">Price only shown in store, check before buying</span>' : `<span class="price-clearance">${fmtMoney(it.clearancePrice)}</span>`}
         ${it.regularPrice ? `<span class="price-regular">${fmtMoney(it.regularPrice)}</span>` : ''}
       </div>
       <div class="detail-markdown-stage">Markdown stage: ${esc(markdownStageLabel(it.markdownFlag))}</div>
@@ -571,7 +601,7 @@
     const fbMarketplace = `https://www.facebook.com/marketplace/search/?query=${term}`;
     return `
       <div class="detail-links">
-        ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">View on homedepot.com</a>` : ''}
+        ${url ? `<a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">Check price and stock at this store</a>` : ''}
         <a class="item-link secondary" href="${esc(ebaySold)}" target="_blank" rel="noopener">eBay sold listings</a>
         <a class="item-link secondary" href="${esc(ebayActive)}" target="_blank" rel="noopener">eBay active listings</a>
         <a class="item-link secondary" href="${esc(fbMarketplace)}" target="_blank" rel="noopener">Facebook Marketplace</a>
@@ -584,8 +614,9 @@
   // link alongside the existing store-page link.
   function detailStoreRowHtml(row, isCheapest) {
     const store = storesById.get(String(row.storeId));
-    const rowPrice = row.clearancePrice ?? row.price;
     const storeUrl = storePageUrl(row);
+    const days = daysOnClearance(row);
+    const aisleBay = row.aisle || row.bay ? `Aisle ${esc(row.aisle || '?')}, Bay ${esc(row.bay || '?')}` : null;
     const addressLine = store
       ? `${store.street}, ${store.city}, ${store.state} ${store.zip}`
       : [row.storeCity, row.storeState].filter(Boolean).join(', ');
@@ -596,14 +627,14 @@
       <div class="detail-store-row${isStale(row) ? ' stale' : ''}${isCheapest ? ' cheapest' : ''}">
         <div class="detail-store-name">
           ${isCheapest ? '<span class="store-row-best" title="Lowest price">★</span> ' : ''}${esc(row.storeName || 'Store ' + row.storeId)} #${esc(row.storeId)}
-          ${isLowTrust(row) ? ' <span class="badge-backup" title="From the backup data source, not yet confirmed by the primary scanner">Backup data</span>' : ''}
         </div>
         ${addressLine ? `<div class="detail-store-address">${esc(addressLine)}</div>` : ''}
         ${store && store.phone ? `<div class="detail-store-phone"><a href="tel:${esc(store.phone.replace(/[^\d+]/g, ''))}">${esc(store.phone)}</a></div>` : ''}
         <div class="detail-store-meta">
-          ${row.storeDistanceMiles != null ? `${row.storeDistanceMiles} mi from Greenfield · ` : ''}${fmtMoney(rowPrice)}
+          ${row.storeDistanceMiles != null ? `${row.storeDistanceMiles} mi from Greenfield · ` : ''}${priceAreaHtml(row)}
           ${row.markdownFlag === 'PENNY' ? '<span class="badge badge-penny">PENNY</span>' : ''} · ${qtyLabel(row)}
         </div>
+        ${aisleBay || days != null ? `<div class="detail-store-meta">${[aisleBay, days != null ? `${days}d on clearance` : null].filter(Boolean).join(' · ')}</div>` : ''}
         <div class="detail-store-verified${isStale(row) ? ' stale' : ''}">${esc(verifiedLabel(row))}</div>
         <div class="detail-store-links">
           ${storeUrl ? `<a href="${esc(storeUrl)}" target="_blank" rel="noopener">Store page</a>` : ''}
@@ -766,82 +797,9 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function renderCoverage(storeCoverage) {
-    if (!storeCoverage || !storeCoverage.length) return;
-    els.coverage.hidden = false;
-    const rows = [...storeCoverage].sort((a, b) => b.itemsPulled - a.itemsPulled);
-    els.coverageTable.innerHTML = rows
-      .map(
-        (c) => `
-      <tr>
-        <td>${esc(c.storeName || c.storeId)}</td>
-        <td>Coverage ${c.itemsPulled}/${c.cap}${c.possiblyTruncated ? ' <span class="trunc">POSSIBLY TRUNCATED</span>' : ''}</td>
-        <td class="checked-at">${c.checkedAt ? new Date(c.checkedAt).toLocaleDateString() : ''}</td>
-      </tr>`
-      )
-      .join('');
-  }
-
-  function renderScanStatus(scanStatusPayload) {
-    const jobs = ['daily-scan', 'sunday-scan', 'watchlist-check', 'discovery'];
-    const blocked = jobs
-      .map((job) => scanStatusPayload?.[job])
-      .filter((status) => status && status.blocked)
-      .sort((a, b) => new Date(b.at) - new Date(a.at))[0];
-    if (!blocked) {
-      els.scanBlockedBanner.hidden = true;
-      return;
-    }
-    const when = blocked.at ? new Date(blocked.at).toLocaleString() : '';
-    els.scanBlockedBanner.hidden = false;
-    els.scanBlockedBanner.textContent =
-      `⚠ Scan skipped: Home Depot blocking, retry next run.` + (when ? ` (as of ${when})` : '');
-  }
-
-  // data/benchmark-result.json: written once, automatically, by the
-  // auto-benchmark scan.yml job the first unblocked night (see
-  // scripts/stock-check-benchmark.mjs). Shown either way so a fail
-  // (sku-check staying off) isn't silent.
-  function renderBenchmarkStatus(benchmarkPayload) {
-    if (!benchmarkPayload) {
-      els.benchmarkBanner.hidden = true;
-      return;
-    }
-    const { itemsPassed, itemsTotal, passed } = benchmarkPayload;
-    els.benchmarkBanner.hidden = false;
-    els.benchmarkBanner.classList.toggle('pass', passed === true);
-    els.benchmarkBanner.classList.toggle('fail', passed !== true);
-    els.benchmarkBanner.textContent = passed
-      ? `✓ Benchmark passed ${itemsPassed}/${itemsTotal} — per-item checking ON.`
-      : `✗ Benchmark failed ${itemsPassed}/${itemsTotal} — per-item checking stays OFF.`;
-  }
-
-  function renderDiscovery(watchlistPayload, items) {
-    const skuCount = watchlistPayload?.skuCount;
-    const byFoundVia = new Map();
-    for (const it of items) {
-      const via = it.foundVia || 'local scan';
-      byFoundVia.set(via, (byFoundVia.get(via) || 0) + 1);
-    }
-    const crossStoreHits = (byFoundVia.get('cross-store') || 0) + (byFoundVia.get('deal post') || 0);
-
-    if (skuCount != null) {
-      els.discoveryStat.textContent = `${skuCount} SKU(s) watchlisted · ${crossStoreHits} local hit(s) from cross-store checks`;
-    }
-
-    if (byFoundVia.size) {
-      els.discoveryDetail.hidden = false;
-      const order = ['local scan', 'cross-store', 'deal post', 'fallback scan', 'sku-check'];
-      const rows = [...byFoundVia.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
-      els.discoveryTable.innerHTML = rows
-        .map(([via, count]) => `<tr><td>${esc(via)}</td><td>${count} item(s) on the dashboard</td></tr>`)
-        .join('');
-    }
-  }
-
   async function init() {
     try {
-      const res = await fetch('data/clearance.json', { cache: 'no-store' });
+      const res = await fetch('data/public.json', { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
       items = payload.items || [];
@@ -877,23 +835,6 @@
         ? `Last updated ${new Date(payload.lastUpdated).toLocaleString()}`
         : 'No scan data yet';
 
-      renderCoverage(payload.storeCoverage);
-
-      const watchlistPayload = await fetch('data/watchlist.json', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
-      renderDiscovery(watchlistPayload, items);
-
-      const scanStatusPayload = await fetch('data/scan-status.json', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
-      renderScanStatus(scanStatusPayload);
-
-      const benchmarkPayload = await fetch('data/benchmark-result.json', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null);
-      renderBenchmarkStatus(benchmarkPayload);
-
       const resalePayload = await fetch('data/resale-estimates.json', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
@@ -920,9 +861,10 @@
 
       render();
     } catch (err) {
-      els.lastUpdated.textContent = 'No scan data yet';
+      els.lastUpdated.textContent = 'No deals available right now';
       els.loadError.hidden = false;
-      els.loadError.textContent = `Couldn't load data/clearance.json yet (${err.message}). Run the scan workflow to populate it.`;
+      els.loadError.textContent = 'No deals are available right now -- please check back soon.';
+      void err;
     }
   }
 
@@ -944,10 +886,28 @@
   // fuller version of, so preventDefault() here stops them navigating
   // away instead of opening the panel.
   for (const grid of [els.grid, els.unconfirmedGrid]) {
-    grid.addEventListener('click', (e) => {
+    grid.addEventListener('click', async (e) => {
       const starBtn = e.target.closest('[data-star-key]');
       if (starBtn) {
         toggleStarByKey(starBtn.dataset.starKey, starBtn.dataset.starLabel);
+        return;
+      }
+      const copyBtn = e.target.closest('[data-copy-value]');
+      if (copyBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.copyValue);
+          const original = copyBtn.textContent;
+          copyBtn.textContent = '✓';
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = original;
+            copyBtn.classList.remove('copied');
+          }, 1200);
+        } catch {
+          alert('Clipboard access was blocked.');
+        }
         return;
       }
       const card = e.target.closest('[data-detail-key]');
@@ -973,7 +933,7 @@
     render();
   });
 
-  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.bigTicketOnly, els.sortBy]) {
+  for (const el of [els.search, els.department, els.state, els.store, els.distance, els.minDiscount, els.finalOnly, els.pennyOnly, els.showOOS, els.bigTicketOnly, els.showHiddenPrice, els.sortBy]) {
     el.addEventListener('input', () => { syncActiveTab(); render(); });
     el.addEventListener('change', () => { syncActiveTab(); render(); });
   }

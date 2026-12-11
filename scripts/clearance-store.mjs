@@ -8,6 +8,47 @@ import path from 'node:path';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 export const CLEARANCE_FILE = path.join(DATA_DIR, 'clearance.json');
+// The customer-facing file -- a trimmed copy of CLEARANCE_FILE with every
+// internal/operational field stripped (raw actor passthrough, source
+// trust tags not meant for display, staleness bookkeeping). Written
+// automatically alongside CLEARANCE_FILE every time mergeClearance() runs,
+// so it can never drift out of sync with it. The dashboard (assets/app.js)
+// fetches THIS file, never CLEARANCE_FILE directly -- see _config.yml,
+// which excludes CLEARANCE_FILE itself from GitHub Pages.
+export const PUBLIC_FILE = path.join(DATA_DIR, 'public.json');
+
+// Fields a customer-facing card/detail panel ever needs. Deliberately
+// excludes: type/query/queryType (raw Apify actor artifacts), foundVia
+// (internal discovery-source attribution), missedScans (staleness
+// bookkeeping). `source` is kept -- isLowTrust()/isConfirmedAvailable() in
+// assets/app.js need it client-side to gate availability (there is no
+// backend to pre-filter rows before they reach the browser) -- but the UI
+// itself never renders it as text (no more "Backup data" badge).
+const PUBLIC_ROW_FIELDS = [
+  'itemId', 'title', 'brand', 'model', 'storeSku', 'upc', 'department',
+  'price', 'regularPrice', 'discountPercent', 'clearancePrice', 'isClearance',
+  'storeQuantity', 'inStockAtStore',
+  'storeId', 'storeName', 'storeCity', 'storeState', 'storeZip', 'storeDistanceMiles',
+  'image', 'url', 'checkedAt', 'firstSeenClearance',
+  'markdownFlag', 'dollarSaved', 'priceDropped', 'previousClearancePrice', 'isNewThisWeek',
+  'isBigTicket', 'caseCoverageSqFt', 'pricePerSqFt', 'pricePerCase',
+  'aisle', 'bay', 'source',
+];
+
+function toPublicRow(row) {
+  const out = {};
+  for (const field of PUBLIC_ROW_FIELDS) {
+    if (row[field] !== undefined) out[field] = row[field];
+  }
+  return out;
+}
+
+async function writePublicData(items, lastUpdated) {
+  await writeFile(
+    PUBLIC_FILE,
+    JSON.stringify({ lastUpdated, itemCount: items.length, items: items.map(toPublicRow) }, null, 2)
+  );
+}
 
 export async function loadJson(file, fallback) {
   try {
@@ -100,6 +141,12 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
     row.isNewThisWeek = !previous;
     row.missedScans = 0;
     row.foundVia = previous?.foundVia || row.foundVia || 'local scan';
+    // First time this exact itemId+storeId was ever seen on clearance, for
+    // "days on clearance" -- carried forward once set. A row that already
+    // existed before this field was introduced has no real history to
+    // recover, so it's backfilled from its own prior checkedAt rather than
+    // "today" (which would wrongly show 0 days for long-tracked items).
+    row.firstSeenClearance = previous?.firstSeenClearance || previous?.checkedAt || row.checkedAt || new Date().toISOString();
     if (row.priceDropped) priceDroppedCount += 1;
     if (row.isNewThisWeek) newThisWeekCount += 1;
     byKey.set(key, row);
@@ -123,11 +170,12 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
   }
 
   const items = [...byKey.values()];
+  const lastUpdated = new Date().toISOString();
   await writeFile(
     CLEARANCE_FILE,
     JSON.stringify(
       {
-        lastUpdated: new Date().toISOString(),
+        lastUpdated,
         itemCount: items.length,
         storeCoverage,
         ...meta,
@@ -137,6 +185,7 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
       2
     )
   );
+  await writePublicData(items, lastUpdated);
 
   return { items, storeCoverage, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned, touchedKeys, skippedConfirmed };
 }

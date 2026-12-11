@@ -26,10 +26,6 @@
       <button type="button" class="sort-tab" data-tab="saved">Biggest $ Saved</button>
     </div>
 
-    <section class="scan-blocked-banner" id="scanBlockedBanner" hidden></section>
-
-    <section class="benchmark-banner" id="benchmarkBanner" hidden></section>
-
     <section class="card filters" id="filters">
       <div class="filter-row">
         <div class="field">
@@ -76,12 +72,14 @@
         <div class="field checkbox-field">
           <label><input type="checkbox" id="fBigTicketOnly" /> Big Ticket only</label>
         </div>
+        <div class="field checkbox-field">
+          <label><input type="checkbox" id="fShowHiddenPrice" /> Price shown in store</label>
+        </div>
       </div>
     </section>
 
     <div class="results-bar">
       <span id="resultCount" class="result-count"></span>
-      <span id="discoveryStat" class="discovery-stat"></span>
       <label class="sort-field">
         Sort by
         <select id="sortBy">
@@ -101,9 +99,8 @@
     <details class="unconfirmed-section" id="unconfirmedSection" hidden>
       <summary class="unconfirmed-heading">🔍 Unconfirmed — check before going <span class="unconfirmed-count" id="unconfirmedCount"></span></summary>
       <p class="unconfirmed-note">
-        Not counted above. Unknown quantity, backup-data-only, or not reconfirmed by the
-        primary scanner in the last 72 hours — call the store or check the Home Depot app
-        before driving out.
+        Not counted above. Unknown quantity or not reconfirmed in the last 72 hours — call the
+        store or check the Home Depot app before driving out.
       </p>
       <section class="grid" id="unconfirmedGrid"></section>
     </details>
@@ -120,29 +117,6 @@
         <button type="button" id="btnExportStarred" class="btn btn-primary">⬇ Download starred.json</button>
         <button type="button" id="btnCopyStarred" class="btn">Copy JSON</button>
       </div>
-    </details>
-
-    <details class="card coverage" id="coverage" hidden>
-      <summary>Scan coverage by store</summary>
-      <p class="coverage-note">
-        "Pulled" is how many raw rows the last full scan pulled from the In-Store Clearance
-        facet at that store before filtering, against the per-call cap. This is <strong>not</strong>
-        the website's own "X results" count — Home Depot's store context can't be set from a
-        stateless request, so that live count isn't fetchable here. "Possibly truncated" means
-        the pull hit the cap and some items may have been cut off.
-      </p>
-      <table class="coverage-table" id="coverageTable"></table>
-    </details>
-
-    <details class="card coverage" id="discoveryDetail" hidden>
-      <summary>Discovery breakdown</summary>
-      <p class="coverage-note">
-        The watchlist tracks every SKU ever seen on clearance anywhere (Indiana's own scan, the
-        multi-state discovery scan, and confirmed deal-post tips), dropping anything unseen for 30
-        days. "Cross-store" / "deal post" items below were confirmed at a local store by checking
-        the watchlist, not by our local facet search finding them directly.
-      </p>
-      <table class="coverage-table" id="discoveryTable"></table>
     </details>
 
   </main>

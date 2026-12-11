@@ -405,7 +405,7 @@
         ${it.aisle || it.bay ? copyField('Location', `Aisle ${it.aisle || '?'}, Bay ${it.bay || '?'}`) : ''}
       </div>
 
-      ${it.upc ? `<div class="detail-barcode"><svg id="detailBarcodeSvg"></svg><div class="detail-barcode-note">${esc(it.upc)}</div></div>` : ''}
+      ${it.upc ? `<div class="detail-barcode"><svg id="detailBarcodeSvg"></svg></div>` : ''}
 
       <div class="detail-links">
         <a class="item-link" href="${esc(url)}" target="_blank" rel="noopener">View on homedepot.com</a>
@@ -449,11 +449,15 @@
       </div>
     `;
 
-    if (it.upc && window.JsBarcode) {
-      try {
-        window.JsBarcode('#detailBarcodeSvg', String(it.upc), { format: 'CODE128', height: 40, fontSize: 12, margin: 4 });
-      } catch {
-        document.querySelector('.detail-barcode').innerHTML = '<div class="detail-barcode-note">Could not render barcode for this UPC.</div>';
+    if (it.upc) {
+      if (window.JsBarcode) {
+        try {
+          window.JsBarcode('#detailBarcodeSvg', String(it.upc), { format: 'CODE128', height: 40, fontSize: 12, margin: 4 });
+        } catch {
+          document.querySelector('.detail-barcode').innerHTML = `<div class="detail-barcode-note">Could not render a barcode for ${esc(it.upc)}.</div>`;
+        }
+      } else {
+        document.querySelector('.detail-barcode').innerHTML = `<div class="detail-barcode-note">Barcode library didn't load -- UPC is ${esc(it.upc)}.</div>`;
       }
     }
 

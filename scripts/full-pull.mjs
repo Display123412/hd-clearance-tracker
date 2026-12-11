@@ -171,9 +171,12 @@ async function main() {
   }
 
   const bucketed = backfillDepartments(allRows).map((row) => {
+    // type/query/queryType are raw Apify actor passthrough fields -- just
+    // scraping artifacts, never meant for a customer-facing data file.
+    const { type, query, queryType, ...clean } = row;
     const store = stores.find((s) => String(s.storeId) === String(row.storeId));
     return {
-      ...row,
+      ...clean,
       storeDistanceMiles: store?.distanceFromGreenfieldMiles ?? row.storeDistanceMiles ?? null,
       categoryPath: row.category || row.breadcrumb || row.department || null,
       aisle: row.aisle ?? null,
