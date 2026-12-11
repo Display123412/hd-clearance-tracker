@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reports — HD Clearance Tracker</title>
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><span class="logo-icon">📊</span>Reports</div>
+      <nav class="header-nav"><a href="catalog.html">← Full Catalog</a></nav>
+      <div class="updated" id="lastUpdated">Loading…</div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <section class="card" id="builder">
+      <div class="inv-section-title">Run a report</div>
+      <p class="inv-save-note">
+        Pick a ZIP and this builds a report from the 8 stores nearest to it, using whatever
+        full-catalog data is already on file for those stores. A store the twice-weekly
+        <a href="https://github.com/Display123412/hd-clearance-tracker/actions/workflows/full-pull.yml" target="_blank" rel="noopener">Full Catalog Pull</a>
+        doesn't currently cover will show 0 items — dispatch that workflow manually with this
+        report's store IDs (shown below after you run it) to pull fresh data for a different store set.
+      </p>
+      <div class="inv-form-row">
+        <div class="field">
+          <label for="rZip">ZIP code</label>
+          <input type="text" id="rZip" placeholder="46140" inputmode="numeric" maxlength="5" />
+        </div>
+        <div class="field">
+          <label for="rLabel">Report name (optional)</label>
+          <input type="text" id="rLabel" placeholder="e.g. Indianapolis north side" />
+        </div>
+        <button type="button" class="btn btn-primary" id="btnRunReport">Run report</button>
+      </div>
+      <p class="empty" id="builderError" hidden></p>
+    </section>
+
+    <section class="card" id="resultCard" hidden>
+      <div class="inv-section-title" id="resultTitle"></div>
+      <table class="coverage-table" id="resultStoresTable"></table>
+      <div class="inv-item-stats" id="resultStats"></div>
+      <div class="inv-save-actions">
+        <button type="button" class="btn btn-primary" id="btnExportCsv">⬇ Export CSV</button>
+        <button type="button" class="btn" id="btnSaveReport">★ Save to Past reports</button>
+      </div>
+    </section>
+
+    <details class="card coverage" id="pastReportsPanel">
+      <summary>Past reports <span id="pastReportsCount"></span></summary>
+      <table class="coverage-table" id="pastReportsTable"></table>
+      <p class="empty" id="pastReportsEmpty">No saved reports yet — run one above and click "Save to Past reports".</p>
+    </details>
+
+  </main>
+
+  <footer class="footer">
+    Reports are generated client-side from the data already on file — no live lookup is made when you click "Run report".
+  </footer>
+
+</div>
+<script src="assets/reports.js"></script>
+</body>
+</html>

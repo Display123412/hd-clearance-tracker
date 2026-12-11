@@ -24,10 +24,14 @@ name: Full Catalog Pull
 permissions:
   contents: write
 
-# Shared with scan.yml/watchlist-check.yml's "data-writer" group so this
-# never races another data-writing workflow's commit/push.
+# Its OWN concurrency group, NOT scan.yml's "data-writer" -- that group's
+# nightly scan job can run for hours (30-40 min pauses between 8 stores),
+# easily still going at 2am when this is scheduled to fire, and sharing
+# its group would mean queuing behind it every time instead of running on
+# schedule. The commit step's own pull-rebase-retry-3x loop already
+# guards against the rare case of an actual simultaneous push.
 concurrency:
-  group: data-writer
+  group: full-catalog-writer
   cancel-in-progress: false
 
 jobs:

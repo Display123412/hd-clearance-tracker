@@ -20,8 +20,12 @@ name: Discord Watch Check
 permissions:
   contents: write
 
+# Shares full-pull.yml's own concurrency group (not scan.yml's
+# "data-writer") -- this is a tiny, fast job (reads full-clearance.json,
+# writes a small alert-state file), no reason to queue behind the much
+# longer nightly deal-scan.
 concurrency:
-  group: data-writer
+  group: full-catalog-writer
   cancel-in-progress: false
 
 jobs:

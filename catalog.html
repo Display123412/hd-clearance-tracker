@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Full Catalog — HD Clearance Tracker</title>
+<link rel="stylesheet" href="assets/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/JsBarcode/3.11.6/JsBarcode.all.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo"><span class="logo-icon">🗂️</span>Full Catalog</div>
+      <nav class="header-nav">
+        <a href="index.html">← Deals Dashboard</a>
+        <a href="reports.html">📊 Reports</a>
+      </nav>
+      <div class="updated" id="lastUpdated">Loading…</div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <section class="savings-banner" id="savingsBanner" hidden>
+      <div class="savings-banner-figure" id="savingsTotal">$0</div>
+      <div class="savings-banner-label">total savings across every item shown</div>
+    </section>
+
+    <div class="chip-row" id="chipRow">
+      <button type="button" class="chip active" data-chip="all">All</button>
+      <button type="button" class="chip" data-chip="under5">Under $5</button>
+      <button type="button" class="chip" data-chip="deep">70%+ Off</button>
+      <button type="button" class="chip" data-chip="new">New</button>
+      <button type="button" class="chip" data-chip="penny">Penny</button>
+    </div>
+
+    <section class="card filters" id="filters">
+      <div class="filter-row">
+        <div class="field">
+          <label for="fSearch">Search</label>
+          <input type="search" id="fSearch" placeholder="Title, brand, itemId, SKU or UPC…" />
+        </div>
+        <div class="field">
+          <label for="fDepartment">Department</label>
+          <select id="fDepartment"><option value="">All</option></select>
+        </div>
+        <div class="field">
+          <label for="fStore">Store</label>
+          <select id="fStore"><option value="">All</option></select>
+        </div>
+        <div class="field checkbox-field">
+          <label><input type="checkbox" id="fShowHidden" /> Show hidden</label>
+        </div>
+      </div>
+    </section>
+
+    <div class="results-bar">
+      <span id="resultCount" class="result-count"></span>
+      <label class="sort-field">
+        Sort by
+        <select id="sortBy">
+          <option value="pennyScore">Penny Score (highest)</option>
+          <option value="discount">% off (highest)</option>
+          <option value="price">Price (lowest)</option>
+          <option value="daysOnClearance">Days on clearance (longest)</option>
+          <option value="newest">Newest first</option>
+        </select>
+      </label>
+    </div>
+
+    <section class="grid" id="grid"></section>
+    <p class="empty" id="emptyMsg" hidden>No items match your filters.</p>
+    <p class="empty" id="loadError" hidden></p>
+
+    <details class="card starred-panel" id="watchPanel">
+      <summary>🔔 Watched items <span id="watchCount"></span></summary>
+      <p class="starred-panel-note">
+        Tap the bell on a card to watch it here. Discord alerts (price drop, out of stock) are
+        sent for whatever is in <code>data/user-watchlist.json</code> in the repo — watch items
+        here, then export and commit to make the Discord check watch them.
+      </p>
+      <div class="starred-list" id="watchList"></div>
+      <div class="inv-save-actions">
+        <button type="button" id="btnExportWatch" class="btn btn-primary">⬇ Download user-watchlist.json</button>
+        <button type="button" id="btnCopyWatch" class="btn">Copy JSON</button>
+      </div>
+    </details>
+
+  </main>
+
+  <div class="item-detail-overlay" id="itemDetailOverlay" hidden>
+    <div class="item-detail" id="itemDetail" role="dialog" aria-modal="true" aria-label="Item details">
+      <div class="item-detail-header">
+        <button type="button" class="item-detail-nav" id="itemDetailPrev" aria-label="Previous item">‹</button>
+        <span class="item-detail-position" id="itemDetailPosition"></span>
+        <button type="button" class="item-detail-nav" id="itemDetailNext" aria-label="Next item">›</button>
+        <button type="button" class="item-detail-close" id="itemDetailClose" aria-label="Close">✕</button>
+      </div>
+      <div class="item-detail-scroll">
+        <div class="item-detail-body" id="itemDetailBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Full In-Store Clearance catalog, no discount floor — pulled twice a week (Mon/Thu). Prices and stock change — check the product page before you drive out.
+  </footer>
+
+</div>
+<script src="assets/catalog.js"></script>
+</body>
+</html>
