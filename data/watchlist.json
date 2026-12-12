@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-12T22:31:31.230Z",
+  "lastUpdated": "2026-12-12T23:06:36.273Z",
   "skuCount": 453,
   "items": [
     {
@@ -106,7 +106,7 @@
       "isBigTicket": false,
       "itemId": "100027670",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -134,7 +134,7 @@
       "isBigTicket": false,
       "itemId": "100031165",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -149,7 +149,7 @@
       "isBigTicket": false,
       "itemId": "100040673",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:59:53.881Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -197,7 +197,7 @@
       "isBigTicket": false,
       "itemId": "100083257",
       "firstSeen": "2026-12-10T05:07:34.764Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -321,7 +321,7 @@
       "isBigTicket": false,
       "itemId": "100172670",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -417,7 +417,7 @@
       "isBigTicket": false,
       "itemId": "100184409",
       "firstSeen": "2026-12-10T05:36:39.558Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -462,7 +462,7 @@
       "isBigTicket": false,
       "itemId": "100356517",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -911,7 +911,7 @@
       "isBigTicket": false,
       "itemId": "100570752",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -1031,7 +1031,7 @@
       "isBigTicket": false,
       "itemId": "100583913",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "cross-store",
@@ -1508,7 +1508,7 @@
       "isBigTicket": false,
       "itemId": "202502848",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -1749,7 +1749,7 @@
       "isBigTicket": false,
       "itemId": "203197478",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -1793,7 +1793,7 @@
       "isBigTicket": false,
       "itemId": "203223466",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T01:38:04.755Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "cross-store",
@@ -1809,7 +1809,7 @@
       "isBigTicket": false,
       "itemId": "203357922",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -2225,7 +2225,7 @@
       "isBigTicket": false,
       "itemId": "204836381",
       "firstSeen": "2026-12-10T05:47:33.506Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -2384,7 +2384,7 @@
       "isBigTicket": false,
       "itemId": "205170406",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -2690,7 +2690,7 @@
       "isBigTicket": false,
       "itemId": "205845566",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -2787,7 +2787,7 @@
       "isBigTicket": false,
       "itemId": "206304052",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -2921,7 +2921,7 @@
       "isBigTicket": false,
       "itemId": "206594496",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3050,7 +3050,7 @@
       "isBigTicket": false,
       "itemId": "300339341",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3082,7 +3082,7 @@
       "isBigTicket": false,
       "itemId": "300539288",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3109,7 +3109,7 @@
       "isBigTicket": false,
       "itemId": "300701619",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:15:44.792Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -3139,7 +3139,7 @@
       "isBigTicket": false,
       "itemId": "300712667",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3220,7 +3220,7 @@
       "isBigTicket": false,
       "itemId": "301180178",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3514,7 +3514,7 @@
       "isBigTicket": false,
       "itemId": "302695634",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3542,7 +3542,7 @@
       "isBigTicket": false,
       "itemId": "303972776",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -3895,7 +3895,7 @@
       "isBigTicket": false,
       "itemId": "307606876",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -4106,7 +4106,7 @@
       "isBigTicket": false,
       "itemId": "311369938",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4184,7 +4184,7 @@
       "isBigTicket": false,
       "itemId": "311738437",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4380,7 +4380,7 @@
       "isBigTicket": false,
       "itemId": "313438689",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -4993,7 +4993,7 @@
       "isBigTicket": false,
       "itemId": "316616602",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -5131,7 +5131,7 @@
       "isBigTicket": false,
       "itemId": "317061072",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -5180,7 +5180,7 @@
       "isBigTicket": false,
       "itemId": "317442474",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -5212,7 +5212,7 @@
       "isBigTicket": false,
       "itemId": "317713418",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:59:53.881Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -5418,7 +5418,7 @@
       "isBigTicket": false,
       "itemId": "318631225",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -5436,7 +5436,7 @@
       "isBigTicket": false,
       "itemId": "318681412",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "local scan",
@@ -5584,7 +5584,7 @@
       "isBigTicket": true,
       "itemId": "320008897",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -5804,7 +5804,7 @@
       "isBigTicket": false,
       "itemId": "320718134",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -6014,7 +6014,7 @@
       "isBigTicket": false,
       "itemId": "321954650",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6029,7 +6029,7 @@
       "isBigTicket": false,
       "itemId": "322081818",
       "firstSeen": "2026-12-10T23:19:30.571Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan"
       ]
@@ -6103,7 +6103,7 @@
       "isBigTicket": false,
       "itemId": "322625280",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6137,7 +6137,7 @@
       "isBigTicket": false,
       "itemId": "322634775",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -6151,7 +6151,7 @@
       "isBigTicket": false,
       "itemId": "322641714",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -6188,7 +6188,7 @@
       "isBigTicket": false,
       "itemId": "323015158",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:15:44.792Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6285,7 +6285,7 @@
       "isBigTicket": false,
       "itemId": "323795705",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T01:38:04.755Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -6304,7 +6304,7 @@
       "isBigTicket": false,
       "itemId": "323796111",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T01:38:04.755Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "local scan",
@@ -6339,7 +6339,7 @@
       "isBigTicket": false,
       "itemId": "323937527",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "local scan",
@@ -6737,7 +6737,7 @@
       "isBigTicket": false,
       "itemId": "326876755",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6768,7 +6768,7 @@
       "isBigTicket": false,
       "itemId": "327081406",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:59:53.881Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -7015,7 +7015,7 @@
       "isBigTicket": false,
       "itemId": "328718657",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -7038,7 +7038,7 @@
       "isBigTicket": false,
       "itemId": "328916270",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7225,7 +7225,7 @@
       "isBigTicket": false,
       "itemId": "329236398",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "local scan",
@@ -7285,7 +7285,7 @@
       "isBigTicket": false,
       "itemId": "329497645",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "fallback scan",
@@ -7421,7 +7421,7 @@
       "isBigTicket": false,
       "itemId": "330252223",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -7513,7 +7513,7 @@
       "isBigTicket": false,
       "itemId": "330766763",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -7652,7 +7652,7 @@
       "isBigTicket": false,
       "itemId": "331421885",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -7789,7 +7789,7 @@
       "isBigTicket": false,
       "itemId": "332064483",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -8021,7 +8021,7 @@
       "isBigTicket": false,
       "itemId": "335698927",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:59:53.881Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -8057,7 +8057,7 @@
       "isBigTicket": false,
       "itemId": "336030844",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "discovery",
@@ -8183,7 +8183,7 @@
       "isBigTicket": false,
       "itemId": "336427784",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -8223,7 +8223,7 @@
       "isBigTicket": false,
       "itemId": "337384927",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-12T00:25:43.902Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -8243,7 +8243,7 @@
       "isBigTicket": false,
       "itemId": "337623570",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T21:15:44.792Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "local scan",
@@ -8270,7 +8270,7 @@
       "isBigTicket": false,
       "itemId": "338241327",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "discovery",
         "local scan",
@@ -8430,7 +8430,7 @@
       "isBigTicket": false,
       "itemId": "342914255",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T20:42:37.121Z",
+      "lastSeen": "2026-12-12T23:06:36.268Z",
       "sources": [
         "local scan",
         "fallback scan"
