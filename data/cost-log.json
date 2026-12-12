@@ -322,6 +322,13 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-12T01:33:23.168Z",
+      "job": "full-pull",
+      "costUsd": 0.21200000000000008,
+      "storesCovered": 2,
+      "blocked": false
     }
   ]
 }
