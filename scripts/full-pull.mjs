@@ -58,11 +58,13 @@ const STORE_IDS = (process.env.STORE_IDS || '')
   .map((s) => s.trim())
   .filter(Boolean);
 
-// Home Depot's own documented ceiling per search/category query is 744
-// (see the header comment above) -- sent a bit higher than that so a call
-// that actually approaches the real ceiling still visibly hits ITS limit
-// in the logs rather than ours, confirming which one is binding.
-const MAX_PRODUCTS_PER_SEARCH = Number(process.env.MAX_PRODUCTS_PER_SEARCH || 1000);
+// 744 is a HARD ceiling enforced by the actor's own input validation, not
+// just a documented-but-adjustable figure -- confirmed directly 2026-12-12:
+// sending 1000 got "Field input.maxProductsPerSearch must be <= 744" (400
+// Bad Request) from Apify before the run even started, failing the whole
+// store. So this can't be raised; 744 is both the request ceiling and
+// (per the actor's own docs) Home Depot's real per-search limit.
+const MAX_PRODUCTS_PER_SEARCH = Number(process.env.MAX_PRODUCTS_PER_SEARCH || 744);
 const HOMEDEPOT_DOCUMENTED_CAP = 744;
 const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
 const COST_CAP_USD = Number(process.env.COST_CAP_USD || 2.0);
