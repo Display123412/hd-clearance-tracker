@@ -120,12 +120,20 @@ async function main() {
   if (!storesPayload?.stores?.length) {
     throw new Error('data/stores.json is missing or empty -- run build-stores.mjs first.');
   }
-  const targetIds = STORE_IDS.length ? STORE_IDS : DEFAULT_STORE_IDS;
-  const stores = targetIds
-    .map((id) => storesPayload.stores.find((s) => String(s.storeId) === String(id)))
-    .filter(Boolean);
+  // STORE_IDS=ALL_IN (used by the Sunday wide pull) means every IN store in
+  // data/stores.json, not a hardcoded id list -- so it stays correct if
+  // stores.json's IN store set ever changes, with no workflow-file edit.
+  let stores;
+  if (STORE_IDS.length === 1 && STORE_IDS[0].toUpperCase() === 'ALL_IN') {
+    stores = storesPayload.stores.filter((s) => s.state === 'IN');
+  } else {
+    const targetIds = STORE_IDS.length ? STORE_IDS : DEFAULT_STORE_IDS;
+    stores = targetIds
+      .map((id) => storesPayload.stores.find((s) => String(s.storeId) === String(id)))
+      .filter(Boolean);
+  }
   if (!stores.length) {
-    throw new Error(`None of the requested store IDs (${targetIds.join(', ')}) were found in data/stores.json.`);
+    throw new Error(`None of the requested store IDs (${STORE_IDS.join(', ') || 'default'}) were found in data/stores.json.`);
   }
 
   console.log(`Full catalog pull: ${stores.length} store(s): ${stores.map((s) => `${s.storeName} (${s.storeId})`).join(', ')}`);

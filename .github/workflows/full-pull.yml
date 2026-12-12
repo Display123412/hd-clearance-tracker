@@ -1,15 +1,21 @@
 name: Full Catalog Pull
 
-# Pulls the FULL In-Store Clearance listing (no discount floor) at the 8
-# local stores, for the Penny/Ghost-score catalog browser (catalog.html) --
-# entirely separate from the main deals dashboard's scan.yml jobs, which
-# this never touches. Scheduled Monday + Thursday 2am ET only (NOT daily --
-# a full, unfiltered pull is much more expensive per-store than the
-# 60%+-off scan, see scripts/full-pull.mjs). Cron is UTC and doesn't shift
-# for daylight saving, same convention as scan.yml -- 2am EST = 07:00 UTC.
+# Pulls the FULL In-Store Clearance listing (no discount floor), for the
+# Penny/Ghost-score catalog browser (catalog.html) -- entirely separate
+# from the main deals dashboard's scan.yml jobs, which this never touches.
+# Cron is UTC and doesn't shift for daylight saving, same convention as
+# scan.yml -- 2am EST = 07:00 UTC, 3am EST = 08:00 UTC.
+#
+# Two schedules:
+#   Mon + Thu, 2am EST -- the 8 default local stores (scripts/full-pull.mjs's
+#     DEFAULT_STORE_IDS), a cheap, frequent pull (~$0.44-0.64 actual, 2026-12).
+#   Sun, 3am EST -- every IN store (STORE_IDS=ALL_IN, resolved from
+#     data/stores.json at run time), added 2026-12-12 once the 8-store cost
+#     was confirmed well under the ~$1/8-stores threshold for adding it.
 "on":
   schedule:
-    - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST
+    - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST -- 8 default local stores
+    - cron: '0 8 * * 0'   # Sun, 3am EST -- all 24 IN stores
   workflow_dispatch:
     inputs:
       store_ids:
@@ -53,8 +59,13 @@ jobs:
       - name: Run full catalog pull
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          STORE_IDS: ${{ github.event.inputs.store_ids || '' }}
-          COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '2.00' }}
+          # A manual dispatch's own input always wins. Otherwise: the Sunday
+          # schedule (github.event.schedule matches its own cron string, only
+          # set on a schedule-triggered run) pulls every IN store; every
+          # other trigger (Mon/Thu schedule, or a dispatch with no store_ids)
+          # falls through to full-pull.mjs's own DEFAULT_STORE_IDS.
+          STORE_IDS: ${{ github.event.inputs.store_ids || (github.event.schedule == '0 8 * * 0' && 'ALL_IN' || '') }}
+          COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || (github.event.schedule == '0 8 * * 0' && '3.00' || '2.00') }}
         run: node scripts/full-pull.mjs
 
       - name: Commit and push data changes
