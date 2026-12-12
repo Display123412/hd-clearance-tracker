@@ -37,12 +37,7 @@ concurrency:
 jobs:
   full-pull:
     runs-on: ubuntu-latest
-    # Now runs the sitewide call PLUS every department facet call per
-    # store (up to 20 sequential actor calls/store as of 2026-12-12, see
-    # scripts/full-pull.mjs) -- bumped from 90 to 240 to give real headroom
-    # while the per-store/per-call timing of this new always-split
-    # approach is still being measured against real runs.
-    timeout-minutes: 240
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 

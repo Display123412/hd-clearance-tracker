@@ -13,23 +13,30 @@
 // cost cap, entirely separate from scan.yml's existing jobs (never
 // touches those).
 //
-// Per store: runs the sitewide clearance facet call AND every known
-// department facet call, unconditionally, then merges + dedupes.
+// Paginates per store: a single sitewide call almost always covers a
+// store's whole clearance listing, but if it ever comes back AT Home
+// Depot's own 744-per-search ceiling, this falls back to per-department
+// category URLs for that store only, so a deep store doesn't silently
+// lose items past 744.
 //
-// Found 2026-12-12 via a direct count mismatch against an outside source
-// (~1,440 items across these 8 stores vs. 692 from a sitewide-call-only
-// pull): the actor's own listing page (apify.com/s_actors/home-depot-scraper)
-// documents the sitewide facet as "up to 744 products per search (Home
-// Depot's own limit), top sellers first" -- i.e. Home Depot's own listing
-// backend for a broad/undifferentiated facet query is itself relevance-
-// sorted and was cutting off well short of 744 (observed: 66-106 rows/store,
-// nowhere near the cap), not because there weren't more items, but because
-// a narrower per-department query is a DIFFERENT search against HD's catalog
-// index and surfaces items the broad one's relevance ranking buries. "up to
-// 744... per search" also means each department call gets its own fresh
-// 744-row budget, not a shared one. So this now ALWAYS runs the department
-// split (previously only a fallback gated behind hitting the cap, which
-// never triggered since no single call came remotely close to it).
+// Investigated 2026-12-12 after a count mismatch against an outside
+// source (~1,440 items claimed across these 8 stores vs. 692 from this
+// pull). Tried splitting every store by department UNCONDITIONALLY (not
+// just as a 744-cap fallback) to test whether the sitewide call's "top
+// sellers first" relevance ranking (per the actor's own listing page)
+// was burying items a narrower per-department query would surface. On a
+// real 2-store test (Greenfield, Castleton) it recovered exactly ZERO
+// new items -- every department-call row was already in the sitewide
+// result (confirmed: dedupedAway == the department rows' own total, both
+// stores). Checked Home Depot's own live site directly at both stores as
+// a second, independent check: Greenfield showed 73 results, Castleton
+// 96 -- both close to this pull's own 66/86, nowhere near the ~144/~248
+// the outside source claimed for the same two stores. That outside
+// source is very likely counting something else entirely (a different
+// definition of "clearance," a wider radius, or no dedup across
+// categories) rather than this pull actually missing rows, so the
+// unconditional split was reverted back to being a 744-cap fallback only
+// -- it was costing roughly 2x per pull for zero measured benefit.
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
@@ -166,35 +173,38 @@ async function main() {
         `${primary.usageTotalUsd != null ? `, ${formatUsd(primary.usageTotalUsd)}` : ''}`
     );
 
-    // Always run every department facet too (see header comment: the
-    // sitewide call is relevance-sorted and was observed to stop well
-    // short of the 744 cap, not because there's nothing more, but because
-    // HD's "top sellers first" ranking for a broad query buries items a
-    // narrower per-department query still surfaces).
-    for (const category of DEPARTMENT_CATEGORIES) {
-      if (actualCostUsd >= COST_CAP_USD) {
-        console.warn(`  ** Cost cap reached mid-store -- stopping before "${category.department}". **`);
-        break;
-      }
-      let dep;
-      try {
-        dep = await runOneCall(category.url, store.storeId);
-      } catch (err) {
-        if (err.isHomeDepotBlock) {
-          homeDepotBlocked = true;
-          homeDepotBlockMessage = err.message;
-          console.error(`    BLOCKED: ${err.message.slice(0, 300)} -- stopping this run now.`);
-          break outer;
+    // Department split only runs as a fallback when the sitewide call
+    // actually hits Home Depot's 744 ceiling -- confirmed via a real test
+    // (see header comment) that running it unconditionally recovers zero
+    // extra items when the sitewide call isn't capped, so doing it every
+    // time would just double the cost for nothing.
+    if (primary.rows.length >= MAX_PRODUCTS_PER_SEARCH) {
+      console.warn(`  ** Hit the ${MAX_PRODUCTS_PER_SEARCH} cap -- falling back to per-department pulls for this store. **`);
+      for (const category of DEPARTMENT_CATEGORIES) {
+        if (actualCostUsd >= COST_CAP_USD) {
+          console.warn(`  ** Cost cap reached mid-fallback -- stopping before "${category.department}". **`);
+          break;
         }
-        console.error(`    FAILED (${category.department}): ${err.message.slice(0, 200)} -- skipping`);
-        continue;
+        let dep;
+        try {
+          dep = await runOneCall(category.url, store.storeId);
+        } catch (err) {
+          if (err.isHomeDepotBlock) {
+            homeDepotBlocked = true;
+            homeDepotBlockMessage = err.message;
+            console.error(`    BLOCKED: ${err.message.slice(0, 300)} -- stopping this run now.`);
+            break outer;
+          }
+          console.error(`    FAILED (${category.department}): ${err.message.slice(0, 200)} -- skipping`);
+          continue;
+        }
+        runs += 1;
+        productRows += dep.rows.length;
+        if (dep.usageTotalUsd != null) actualCostUsd += dep.usageTotalUsd;
+        else actualCostKnown = false;
+        console.log(`    ${category.department}: ${dep.rows.length} row(s)${atCap(dep.rows.length)}`);
+        storeRows.push(...dep.rows.map((r) => ({ ...r, department: r.department || category.department })));
       }
-      runs += 1;
-      productRows += dep.rows.length;
-      if (dep.usageTotalUsd != null) actualCostUsd += dep.usageTotalUsd;
-      else actualCostKnown = false;
-      console.log(`    ${category.department}: ${dep.rows.length} row(s)${atCap(dep.rows.length)}`);
-      storeRows.push(...dep.rows.map((r) => ({ ...r, department: r.department || category.department })));
     }
 
     const rawTotal = storeRows.length;
