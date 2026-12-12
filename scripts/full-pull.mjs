@@ -13,16 +13,27 @@
 // cost cap, entirely separate from scan.yml's existing jobs (never
 // touches those).
 //
-// Paginates per store: the actor's own per-call cap is 744 rows. A single
-// sitewide call almost always covers a store's whole clearance listing
-// (observed listings are far smaller than that), but if a store's sitewide
-// call comes back AT the cap, this falls back to per-department category
-// URLs for that store only (same escape hatch scan-clearance.mjs already
-// uses), so a deep store doesn't silently lose items past 744.
+// Per store: runs the sitewide clearance facet call AND every known
+// department facet call, unconditionally, then merges + dedupes.
+//
+// Found 2026-12-12 via a direct count mismatch against an outside source
+// (~1,440 items across these 8 stores vs. 692 from a sitewide-call-only
+// pull): the actor's own listing page (apify.com/s_actors/home-depot-scraper)
+// documents the sitewide facet as "up to 744 products per search (Home
+// Depot's own limit), top sellers first" -- i.e. Home Depot's own listing
+// backend for a broad/undifferentiated facet query is itself relevance-
+// sorted and was cutting off well short of 744 (observed: 66-106 rows/store,
+// nowhere near the cap), not because there weren't more items, but because
+// a narrower per-department query is a DIFFERENT search against HD's catalog
+// index and surfaces items the broad one's relevance ranking buries. "up to
+// 744... per search" also means each department call gets its own fresh
+// 744-row budget, not a shared one. So this now ALWAYS runs the department
+// split (previously only a fallback gated behind hitting the cap, which
+// never triggered since no single call came remotely close to it).
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
-import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, getBigTicketCategories } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { loadExcludeMatcher } from './exclude-filter.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
@@ -47,10 +58,27 @@ const STORE_IDS = (process.env.STORE_IDS || '')
   .map((s) => s.trim())
   .filter(Boolean);
 
-const MAX_PRODUCTS_PER_SEARCH = 744; // actor's own hard cap, see scan-clearance.mjs
+// Home Depot's own documented ceiling per search/category query is 744
+// (see the header comment above) -- sent a bit higher than that so a call
+// that actually approaches the real ceiling still visibly hits ITS limit
+// in the logs rather than ours, confirming which one is binding.
+const MAX_PRODUCTS_PER_SEARCH = Number(process.env.MAX_PRODUCTS_PER_SEARCH || 1000);
+const HOMEDEPOT_DOCUMENTED_CAP = 744;
 const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
 const COST_CAP_USD = Number(process.env.COST_CAP_USD || 2.0);
 const HISTORY_KEEP_DAYS = 365;
+
+// Every department facet call this pull makes, beyond the sitewide one --
+// CLEARANCE_CATEGORIES (general-purpose departments) plus whatever Big
+// Ticket categories are active (getBigTicketCategories() turns more on
+// automatically past BIG_TICKET_EXPANSION_DATE, see categories.mjs) --
+// reusing scan-clearance.mjs's already hand-verified facet URLs rather
+// than guessing new ones (a guessed /b/ URL 403s unreliably even for a
+// correct department code, per categories.mjs's own header comment).
+// Deduped by URL since Flooring/Tile and similar pairs can overlap.
+const DEPARTMENT_CATEGORIES = [...CLEARANCE_CATEGORIES, ...getBigTicketCategories()].filter(
+  (cat, i, arr) => arr.findIndex((c) => c.url === cat.url) === i
+);
 
 async function loadJson(file, fallback) {
   try {
@@ -130,43 +158,62 @@ async function main() {
     else actualCostKnown = false;
     coveredStoreIds.add(String(store.storeId));
     let storeRows = [...primary.rows];
-    console.log(`  sitewide: ${primary.rows.length} row(s)${primary.usageTotalUsd != null ? `, ${formatUsd(primary.usageTotalUsd)}` : ''}`);
+    const atCap = (n) => (n >= HOMEDEPOT_DOCUMENTED_CAP ? ' -- AT Home Depot\'s documented 744 cap' : '');
+    console.log(
+      `  sitewide: ${primary.rows.length} row(s)${atCap(primary.rows.length)}` +
+        `${primary.usageTotalUsd != null ? `, ${formatUsd(primary.usageTotalUsd)}` : ''}`
+    );
 
-    if (primary.rows.length >= MAX_PRODUCTS_PER_SEARCH) {
-      console.warn(`  ** Hit the ${MAX_PRODUCTS_PER_SEARCH} cap -- falling back to per-department pulls for this store. **`);
-      for (const category of CLEARANCE_CATEGORIES) {
-        if (actualCostUsd >= COST_CAP_USD) {
-          console.warn(`  ** Cost cap reached mid-fallback -- stopping before "${category.department}". **`);
-          break;
-        }
-        let dep;
-        try {
-          dep = await runOneCall(category.url, store.storeId);
-        } catch (err) {
-          if (err.isHomeDepotBlock) {
-            homeDepotBlocked = true;
-            homeDepotBlockMessage = err.message;
-            console.error(`    BLOCKED: ${err.message.slice(0, 300)} -- stopping this run now.`);
-            break outer;
-          }
-          console.error(`    FAILED (${category.department}): ${err.message.slice(0, 200)} -- skipping`);
-          continue;
-        }
-        runs += 1;
-        productRows += dep.rows.length;
-        if (dep.usageTotalUsd != null) actualCostUsd += dep.usageTotalUsd;
-        else actualCostKnown = false;
-        console.log(`    ${category.department}: ${dep.rows.length} row(s)`);
-        storeRows.push(...dep.rows.map((r) => ({ ...r, department: r.department || category.department })));
+    // Always run every department facet too (see header comment: the
+    // sitewide call is relevance-sorted and was observed to stop well
+    // short of the 744 cap, not because there's nothing more, but because
+    // HD's "top sellers first" ranking for a broad query buries items a
+    // narrower per-department query still surfaces).
+    for (const category of DEPARTMENT_CATEGORIES) {
+      if (actualCostUsd >= COST_CAP_USD) {
+        console.warn(`  ** Cost cap reached mid-store -- stopping before "${category.department}". **`);
+        break;
       }
+      let dep;
+      try {
+        dep = await runOneCall(category.url, store.storeId);
+      } catch (err) {
+        if (err.isHomeDepotBlock) {
+          homeDepotBlocked = true;
+          homeDepotBlockMessage = err.message;
+          console.error(`    BLOCKED: ${err.message.slice(0, 300)} -- stopping this run now.`);
+          break outer;
+        }
+        console.error(`    FAILED (${category.department}): ${err.message.slice(0, 200)} -- skipping`);
+        continue;
+      }
+      runs += 1;
+      productRows += dep.rows.length;
+      if (dep.usageTotalUsd != null) actualCostUsd += dep.usageTotalUsd;
+      else actualCostKnown = false;
+      console.log(`    ${category.department}: ${dep.rows.length} row(s)${atCap(dep.rows.length)}`);
+      storeRows.push(...dep.rows.map((r) => ({ ...r, department: r.department || category.department })));
     }
 
+    const rawTotal = storeRows.length;
     storeRows = [...new Map(storeRows.map((r) => [`${r.itemId}_${r.storeId}`, r])).values()];
+    const dedupedAway = rawTotal - storeRows.length;
     const beforeExclude = storeRows.length;
     storeRows = storeRows.filter((r) => !isExcludedRow(r));
     const excluded = beforeExclude - storeRows.length;
-    perStoreCounts.push({ storeId: store.storeId, storeName: store.storeName, count: storeRows.length, excluded });
-    console.log(`  TOTAL for ${store.storeName}: ${storeRows.length} item(s) (${excluded} excluded)`);
+    perStoreCounts.push({
+      storeId: store.storeId,
+      storeName: store.storeName,
+      rawTotal,
+      dedupedAway,
+      excluded,
+      count: storeRows.length,
+    });
+    console.log(
+      `  TOTAL for ${store.storeName}: ${rawTotal} raw row(s) -> ${dedupedAway} deduped away -> ` +
+        `${excluded} excluded (fasteners) -> ${storeRows.length} final item(s). ` +
+        `Nothing dropped here for qty, price, or discount -- the full catalog keeps every row the facets returned.`
+    );
     allRows.push(...storeRows);
   }
 
@@ -226,8 +273,17 @@ async function main() {
   }
 
   console.log(`\nSUMMARY: ${items.length} total active item(s) across ${stores.length} store(s).`);
-  console.log('SUMMARY: by store:');
-  for (const c of perStoreCounts) console.log(`SUMMARY:   ${c.storeName}: ${c.count}`);
+  console.log('SUMMARY: by store (raw rows -> deduped away -> fastener-excluded -> final):');
+  for (const c of perStoreCounts) {
+    console.log(`SUMMARY:   ${c.storeName}: ${c.rawTotal} -> -${c.dedupedAway} -> -${c.excluded} -> ${c.count}`);
+  }
+  const totalRaw = perStoreCounts.reduce((sum, c) => sum + c.rawTotal, 0);
+  const totalDeduped = perStoreCounts.reduce((sum, c) => sum + c.dedupedAway, 0);
+  const totalExcluded = perStoreCounts.reduce((sum, c) => sum + c.excluded, 0);
+  console.log(
+    `SUMMARY: totals: ${totalRaw} raw -> ${totalDeduped} deduped away -> ${totalExcluded} fastener-excluded -> ` +
+      `${items.length} final. (Nothing is ever dropped for qty 0/null, hidden price, or a discount floor in this pull.)`
+  );
   console.log(`SUMMARY: ${newCount} new (first seen in the last ${3} days).`);
   console.log(`SUMMARY: ${ghostCount} flagged Ghost (qty unchanged 6+ pulls).`);
   console.log(`SUMMARY: ${pennyReadyCount} with Penny Score >= 70.`);
