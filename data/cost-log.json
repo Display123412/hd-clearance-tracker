@@ -354,6 +354,17 @@
       "costUsd": 1.0950000000000002,
       "storesCovered": 24,
       "blocked": false
+    },
+    {
+      "date": "2026-12-12T02:12:40.695Z",
+      "job": "daily-scan",
+      "costUsd": 0.051000000000000004,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }
