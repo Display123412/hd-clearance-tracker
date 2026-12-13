@@ -461,6 +461,14 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-13T00:55:13.019Z",
+      "job": "sku-check",
+      "costUsd": 0.233,
+      "itemsChecked": 83,
+      "storeCount": 3,
+      "itemsQualifying": 24
     }
   ]
 }
