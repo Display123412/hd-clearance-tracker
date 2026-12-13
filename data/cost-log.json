@@ -678,6 +678,17 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-13T23:28:25.105Z",
+      "job": "sunday-scan",
+      "costUsd": 0.0265,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }
