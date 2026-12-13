@@ -469,6 +469,17 @@
       "itemsChecked": 83,
       "storeCount": 3,
       "itemsQualifying": 24
+    },
+    {
+      "date": "2026-12-13T19:53:20.727Z",
+      "job": "sunday-scan",
+      "costUsd": 0.09100000000000001,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }

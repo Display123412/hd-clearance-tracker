@@ -13,5 +13,10 @@
     "blocked": false,
     "message": null,
     "at": "2026-12-12T02:09:45.800Z"
+  },
+  "sunday-scan": {
+    "blocked": false,
+    "message": null,
+    "at": "2026-12-13T19:53:20.729Z"
   }
 }

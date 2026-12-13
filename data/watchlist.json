@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-13T00:53:33.902Z",
-  "skuCount": 454,
+  "lastUpdated": "2026-12-13T19:53:20.717Z",
+  "skuCount": 468,
   "items": [
     {
       "storeIdsSeen": [
@@ -41,7 +41,7 @@
       "isBigTicket": false,
       "itemId": "100013661",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -191,13 +191,14 @@
         "2012",
         "2037",
         "2017",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 9,
       "isBigTicket": false,
       "itemId": "100083257",
       "firstSeen": "2026-12-10T05:07:34.764Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -336,13 +337,14 @@
         "2012",
         "2019",
         "2014",
-        "2037"
+        "2037",
+        "2021"
       ],
       "bestDiscountPercent": 0,
       "isBigTicket": false,
       "itemId": "100177990",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-07T13:10:30.638Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan"
@@ -405,6 +407,19 @@
         "discovery",
         "local scan"
       ]
+    },
+    {
+      "itemId": "100183751",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 75,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [
@@ -1053,6 +1068,19 @@
       ]
     },
     {
+      "itemId": "100646504",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 57,
+      "isBigTicket": false
+    },
+    {
       "storeIdsSeen": [
         "2018",
         "2026",
@@ -1415,13 +1443,14 @@
         "2017",
         "2019",
         "2014",
-        "2037"
+        "2037",
+        "2021"
       ],
       "bestDiscountPercent": 75,
       "isBigTicket": false,
       "itemId": "202281653",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -1573,17 +1602,17 @@
       ]
     },
     {
+      "storeIdsSeen": [
+        "2014"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false,
       "itemId": "202529119",
       "firstSeen": "2026-12-13T00:53:33.897Z",
       "lastSeen": "2026-12-13T00:53:33.897Z",
       "sources": [
         "local scan"
-      ],
-      "storeIdsSeen": [
-        "2014"
-      ],
-      "bestDiscountPercent": 0,
-      "isBigTicket": false
+      ]
     },
     {
       "storeIdsSeen": [
@@ -1861,7 +1890,7 @@
       "isBigTicket": false,
       "itemId": "203405166",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T20:42:37.121Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -2381,7 +2410,7 @@
       "isBigTicket": false,
       "itemId": "205148592",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:53:45.286Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -2575,13 +2604,14 @@
         "2030",
         "2001",
         "2012",
-        "2017"
+        "2017",
+        "2021"
       ],
-      "bestDiscountPercent": 24,
+      "bestDiscountPercent": 37,
       "isBigTicket": false,
       "itemId": "205588024",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -2703,7 +2733,7 @@
       "isBigTicket": false,
       "itemId": "205845566",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -2766,7 +2796,7 @@
       "isBigTicket": false,
       "itemId": "206304036",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -2800,7 +2830,7 @@
       "isBigTicket": false,
       "itemId": "206304052",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -2919,7 +2949,7 @@
       "isBigTicket": false,
       "itemId": "206414838",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -3122,7 +3152,7 @@
       "isBigTicket": false,
       "itemId": "300701619",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -3199,13 +3229,14 @@
         "2017",
         "2014",
         "2019",
-        "2037"
+        "2037",
+        "2021"
       ],
       "bestDiscountPercent": 0,
       "isBigTicket": false,
       "itemId": "300892184",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -3256,7 +3287,7 @@
       "isBigTicket": false,
       "itemId": "301217307",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -3339,13 +3370,14 @@
         "2017",
         "2014",
         "2019",
-        "2037"
+        "2037",
+        "2021"
       ],
       "bestDiscountPercent": 78,
       "isBigTicket": false,
       "itemId": "301610331",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -3369,7 +3401,7 @@
       "isBigTicket": false,
       "itemId": "301610341",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -3403,7 +3435,7 @@
       "isBigTicket": false,
       "itemId": "301878931",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -3667,6 +3699,19 @@
       ]
     },
     {
+      "itemId": "305345662",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 36,
+      "isBigTicket": false
+    },
+    {
       "storeIdsSeen": [
         "2011",
         "2018",
@@ -3675,13 +3720,14 @@
         "2017",
         "2014",
         "2019",
-        "2037"
+        "2037",
+        "2021"
       ],
       "bestDiscountPercent": 79,
       "isBigTicket": false,
       "itemId": "305445327",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -3951,13 +3997,14 @@
     {
       "storeIdsSeen": [
         "2018",
-        "2019"
+        "2019",
+        "2021"
       ],
-      "bestDiscountPercent": 18,
+      "bestDiscountPercent": 30,
       "isBigTicket": false,
       "itemId": "308472645",
       "firstSeen": "2026-12-10T05:36:39.558Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -4059,7 +4106,7 @@
       "isBigTicket": false,
       "itemId": "310507079",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4119,7 +4166,7 @@
       "isBigTicket": false,
       "itemId": "311369938",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4197,7 +4244,7 @@
       "isBigTicket": false,
       "itemId": "311738437",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4416,7 +4463,7 @@
       "isBigTicket": false,
       "itemId": "314009683",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4433,13 +4480,14 @@
         "2018",
         "2012",
         "2017",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 87,
       "isBigTicket": false,
       "itemId": "314009694",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -4463,7 +4511,7 @@
       "isBigTicket": false,
       "itemId": "314009704",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4492,7 +4540,7 @@
       "isBigTicket": false,
       "itemId": "314009795",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4504,13 +4552,14 @@
       "storeIdsSeen": [
         "2011",
         "2018",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 0,
       "isBigTicket": false,
       "itemId": "314009797",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "fallback scan",
@@ -4534,7 +4583,7 @@
       "isBigTicket": false,
       "itemId": "314009802",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4559,7 +4608,7 @@
       "isBigTicket": false,
       "itemId": "314009804",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4583,7 +4632,7 @@
       "isBigTicket": false,
       "itemId": "314009807",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4608,7 +4657,7 @@
       "isBigTicket": false,
       "itemId": "314009812",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4631,13 +4680,14 @@
     },
     {
       "storeIdsSeen": [
-        "2012"
+        "2012",
+        "2021"
       ],
       "bestDiscountPercent": 0,
       "isBigTicket": false,
       "itemId": "314010006",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T22:31:31.225Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "fallback scan",
@@ -4737,13 +4787,14 @@
         "1937",
         "2036",
         "2003",
-        "2010"
+        "2010",
+        "2021"
       ],
       "bestDiscountPercent": 34,
       "isBigTicket": false,
       "itemId": "314266332",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-07T13:10:30.638Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan"
       ]
@@ -4779,7 +4830,7 @@
       "isBigTicket": false,
       "itemId": "314508941",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -4892,7 +4943,7 @@
       "isBigTicket": false,
       "itemId": "315221381",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T20:42:37.121Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -5006,7 +5057,7 @@
       "isBigTicket": false,
       "itemId": "316616602",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -5074,13 +5125,14 @@
         "2003",
         "2010",
         "2017",
-        "2014"
+        "2014",
+        "2021"
       ],
       "bestDiscountPercent": 54,
       "isBigTicket": false,
       "itemId": "316628530",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -5269,13 +5321,14 @@
     {
       "storeIdsSeen": [
         "2017",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 0,
       "isBigTicket": false,
       "itemId": "318064963",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan"
@@ -5347,13 +5400,14 @@
       "storeIdsSeen": [
         "2011",
         "2018",
-        "2017"
+        "2017",
+        "2021"
       ],
       "bestDiscountPercent": 70,
       "isBigTicket": false,
       "itemId": "318149470",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "fallback scan",
@@ -5486,7 +5540,7 @@
       "isBigTicket": false,
       "itemId": "319038850",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -5523,7 +5577,7 @@
       "isBigTicket": false,
       "itemId": "319377948",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -5597,7 +5651,7 @@
       "isBigTicket": true,
       "itemId": "320008897",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -5840,7 +5894,7 @@
       "isBigTicket": false,
       "itemId": "320775123",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6027,7 +6081,7 @@
       "isBigTicket": false,
       "itemId": "321954650",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6060,18 +6114,32 @@
         "2030",
         "2001",
         "2012",
-        "2017"
+        "2017",
+        "2021"
       ],
-      "bestDiscountPercent": 24,
+      "bestDiscountPercent": 37,
       "isBigTicket": false,
       "itemId": "322081822",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
         "fallback scan"
       ]
+    },
+    {
+      "itemId": "322301975",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [
@@ -6292,13 +6360,14 @@
     {
       "storeIdsSeen": [
         "2037",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 42,
       "isBigTicket": false,
       "itemId": "323795705",
       "firstSeen": "2026-12-10T06:03:40.362Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "fallback scan",
         "local scan"
@@ -6311,13 +6380,14 @@
         "2003",
         "2010",
         "2037",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 53,
       "isBigTicket": false,
       "itemId": "323796111",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -6346,13 +6416,14 @@
         "2018",
         "2037",
         "2017",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 16,
       "isBigTicket": false,
       "itemId": "323937527",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -6386,13 +6457,14 @@
     },
     {
       "storeIdsSeen": [
-        "2011"
+        "2011",
+        "2021"
       ],
       "bestDiscountPercent": 74,
       "isBigTicket": false,
       "itemId": "324324048",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T21:15:44.792Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "fallback scan",
@@ -6750,7 +6822,7 @@
       "isBigTicket": false,
       "itemId": "326876755",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6844,7 +6916,7 @@
       "isBigTicket": false,
       "itemId": "327340718",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -6957,14 +7029,17 @@
       ]
     },
     {
-      "storeIdsSeen": [],
-      "bestDiscountPercent": null,
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 71,
       "isBigTicket": false,
       "itemId": "328027064",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-07T09:31:00.908Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
-        "discovery"
+        "discovery",
+        "local scan"
       ]
     },
     {
@@ -6984,7 +7059,7 @@
       "isBigTicket": false,
       "itemId": "328588755",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7035,6 +7110,19 @@
       ]
     },
     {
+      "itemId": "328844478",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
+    },
+    {
       "storeIdsSeen": [
         "2037",
         "2026",
@@ -7051,7 +7139,7 @@
       "isBigTicket": false,
       "itemId": "328916270",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7071,6 +7159,19 @@
       "sources": [
         "local scan"
       ]
+    },
+    {
+      "itemId": "329025101",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [
@@ -7110,6 +7211,32 @@
         "local scan",
         "discovery"
       ]
+    },
+    {
+      "itemId": "329050594",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
+    },
+    {
+      "itemId": "329124223",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [
@@ -7159,7 +7286,7 @@
       "isBigTicket": false,
       "itemId": "329138763",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7179,13 +7306,14 @@
         "2030",
         "2001",
         "2012",
-        "2017"
+        "2017",
+        "2021"
       ],
       "bestDiscountPercent": 24,
       "isBigTicket": false,
       "itemId": "329236394",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -7205,13 +7333,14 @@
         "2030",
         "2001",
         "2012",
-        "2017"
+        "2017",
+        "2021"
       ],
-      "bestDiscountPercent": 17,
+      "bestDiscountPercent": 20,
       "isBigTicket": false,
       "itemId": "329236396",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -7232,13 +7361,14 @@
         "2001",
         "2012",
         "2037",
-        "2017"
+        "2017",
+        "2021"
       ],
-      "bestDiscountPercent": 43,
+      "bestDiscountPercent": 45,
       "isBigTicket": false,
       "itemId": "329236398",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -7251,13 +7381,14 @@
         "2036",
         "2003",
         "2010",
-        "2019"
+        "2019",
+        "2021"
       ],
       "bestDiscountPercent": 50,
       "isBigTicket": false,
       "itemId": "329285330",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -7275,6 +7406,32 @@
       "sources": [
         "fallback scan"
       ]
+    },
+    {
+      "itemId": "329372759",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
+    },
+    {
+      "itemId": "329391668",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [
@@ -7381,7 +7538,7 @@
       "isBigTicket": false,
       "itemId": "329941198",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7406,7 +7563,7 @@
       "isBigTicket": false,
       "itemId": "329941200",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7469,6 +7626,19 @@
       ]
     },
     {
+      "itemId": "330291351",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
+    },
+    {
       "storeIdsSeen": [
         "2011"
       ],
@@ -7526,7 +7696,7 @@
       "isBigTicket": false,
       "itemId": "330766763",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -7729,13 +7899,14 @@
         "2010",
         "2011",
         "2012",
-        "2017"
+        "2017",
+        "2021"
       ],
       "bestDiscountPercent": 62,
       "isBigTicket": false,
       "itemId": "331711502",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -7747,13 +7918,14 @@
         "1937",
         "2036",
         "2003",
-        "2010"
+        "2010",
+        "2021"
       ],
       "bestDiscountPercent": 43,
       "isBigTicket": false,
       "itemId": "332001275",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-07T13:10:30.638Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan"
       ]
@@ -7779,7 +7951,7 @@
       "isBigTicket": true,
       "itemId": "332058345",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-12T21:15:44.792Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7796,13 +7968,14 @@
         "2012",
         "2037",
         "2019",
-        "2014"
+        "2014",
+        "2021"
       ],
       "bestDiscountPercent": 55,
       "isBigTicket": false,
       "itemId": "332064483",
       "firstSeen": "2026-12-07T13:10:30.638Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -7908,7 +8081,7 @@
       "isBigTicket": false,
       "itemId": "333666187",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -7991,7 +8164,7 @@
       "isBigTicket": false,
       "itemId": "335574556",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -8070,7 +8243,7 @@
       "isBigTicket": false,
       "itemId": "336030844",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:17:53.423Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "discovery",
@@ -8105,6 +8278,19 @@
         "fallback scan",
         "local scan"
       ]
+    },
+    {
+      "itemId": "336106081",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [
@@ -8163,7 +8349,7 @@
       "isBigTicket": false,
       "itemId": "336427752",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "local scan",
         "fallback scan"
@@ -8250,13 +8436,14 @@
         "2010",
         "2011",
         "2037",
-        "2017"
+        "2017",
+        "2021"
       ],
       "bestDiscountPercent": 38,
       "isBigTicket": false,
       "itemId": "337623570",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -8277,13 +8464,14 @@
         "2001",
         "2018",
         "2037",
-        "2017"
+        "2017",
+        "2021"
       ],
       "bestDiscountPercent": 70,
       "isBigTicket": false,
       "itemId": "338241327",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-12T23:39:45.760Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
@@ -8316,6 +8504,19 @@
       "sources": [
         "fallback scan"
       ]
+    },
+    {
+      "itemId": "339179310",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 0,
+      "isBigTicket": false
     },
     {
       "storeIdsSeen": [],
@@ -8382,6 +8583,19 @@
       ]
     },
     {
+      "itemId": "341086318",
+      "firstSeen": "2026-12-13T19:53:20.578Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
+      "sources": [
+        "local scan"
+      ],
+      "storeIdsSeen": [
+        "2021"
+      ],
+      "bestDiscountPercent": 38,
+      "isBigTicket": false
+    },
+    {
       "storeIdsSeen": [
         "2012"
       ],
@@ -8413,13 +8627,14 @@
         "2012",
         "2017",
         "2019",
-        "2014"
+        "2014",
+        "2021"
       ],
       "bestDiscountPercent": 20,
       "isBigTicket": false,
       "itemId": "342914254",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T00:53:33.897Z",
+      "lastSeen": "2026-12-13T19:53:20.578Z",
       "sources": [
         "discovery",
         "local scan",
