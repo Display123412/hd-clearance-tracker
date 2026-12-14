@@ -893,6 +893,17 @@
         "204750011"
       ],
       "storesChecked": 4
+    },
+    {
+      "date": "2026-12-14T17:59:40.994Z",
+      "job": "manual-scan",
+      "costUsd": 0.9450000000000001,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 24,
+      "storesTotal": 24,
+      "blocked": false
     }
   ]
 }
