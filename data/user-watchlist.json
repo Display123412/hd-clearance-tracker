@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "key": "204750011",
+      "label": "Vigoro 14.6 lb. Weed & Feed",
+      "storeSku": "1000030950",
+      "storeIds": ["2011", "2019", "2017", "2018"],
+      "priceThreshold": 8.74,
+      "addedAt": "2026-12-14T17:08:56.000Z",
+      "addedVia": "manual request"
+    }
+  ]
+}
