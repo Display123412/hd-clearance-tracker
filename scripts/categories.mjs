@@ -113,6 +113,45 @@ const BIG_TICKET_CATEGORIES_NEW = [
   { department: 'Garage Doors', url: 'https://www.homedepot.com/b/Doors-Windows-Garage-Doors-and-Parts-Garage-Doors/In-Store-Clearance/Special-Values/N-5yc1vZ2fkpfukZ7Zbwo6v?NCNI-5' },
 ];
 
+// Per the owner's explicit request (2026-12-14): always split the full
+// pull by this exact 16-department list (their wording also named
+// "Special Values", but that's a hub/landing page, not a product facet --
+// confirmed live: /b/Special-Values/N-5yc1vZ7 returns a "Deals by
+// Department" directory page, no product results of its own, and its
+// code "7" is already the second half of SITEWIDE_CLEARANCE_URL's own
+// compound code (Z7Zbwo6v) -- so it's already baked into every sitewide
+// call and isn't a separate thing to query). This runs on EVERY store,
+// every pull, unlike DEPARTMENT_CATEGORIES above (which only runs as a
+// 744-cap fallback) -- the owner wants this specific set's new-row yield
+// measured and logged every time, not just as a safety net. 8 of the 16
+// overlap with department facets already hand-verified elsewhere in this
+// file (reused as-is, not re-verified); the other 8 (Outdoors, Garage,
+// Doors & Windows, Building Materials, Smart Home, Paint, Kitchen,
+// Appliances) were newly verified live (Dec 2026, Castleton store
+// context) at their own top-level /b/{Department}/ URL, same
+// In-Store-Clearance + Special-Values facet template as everywhere else
+// in this file: Outdoors 15 results, Paint 2, Garage 1, Doors & Windows
+// 0 (empty but valid, confirmed not a 403/error page), Building Materials
+// 4, Smart Home 4, Kitchen 3, Appliances 6.
+export const FULL_PULL_SPLIT_DEPARTMENTS = [
+  { department: 'Outdoors', url: 'https://www.homedepot.com/b/Outdoors/In-Store-Clearance/Special-Values/N-5yc1vZbx82Z7Zbwo6v?NCNI-5' },
+  { department: 'Flooring', url: 'https://www.homedepot.com/b/Flooring/In-Store-Clearance/Special-Values/N-5yc1vZaq7rZ7Zbwo6v?NCNI-5' },
+  { department: 'Bath', url: 'https://www.homedepot.com/b/Bath-Faucets/In-Store-Clearance/Special-Values/N-5yc1vZbzb3Z7Zbwo6v?NCNI-5' },
+  { department: 'Lighting', url: 'https://www.homedepot.com/b/Lighting/In-Store-Clearance/Special-Values/N-5yc1vZbvn5Z7Zbwo6v?NCNI-5' },
+  { department: 'Tools', url: 'https://www.homedepot.com/b/Tools/In-Store-Clearance/Special-Values/N-5yc1vZc1xyZ7Zbwo6v?NCNI-5' },
+  { department: 'Garage', url: 'https://www.homedepot.com/b/Garage/In-Store-Clearance/Special-Values/N-5yc1vZ2fkpg2oZ7Zbwo6v?NCNI-5' },
+  { department: 'Doors & Windows', url: 'https://www.homedepot.com/b/Doors-Windows/In-Store-Clearance/Special-Values/N-5yc1vZaqihZ7Zbwo6v?NCNI-5' },
+  { department: 'Building Materials', url: 'https://www.homedepot.com/b/Building-Materials/In-Store-Clearance/Special-Values/N-5yc1vZaqnsZ7Zbwo6v?NCNI-5' },
+  { department: 'Smart Home', url: 'https://www.homedepot.com/b/Smart-Home/In-Store-Clearance/Special-Values/N-5yc1vZc1jwZ7Zbwo6v?NCNI-5' },
+  { department: 'Cleaning', url: 'https://www.homedepot.com/b/Cleaning/In-Store-Clearance/Special-Values/N-5yc1vZbqsiZ7Zbwo6v?NCNI-5' },
+  { department: 'Electrical', url: 'https://www.homedepot.com/b/Electrical/In-Store-Clearance/Special-Values/N-5yc1vZarcdZ7Zbwo6v?NCNI-5' },
+  { department: 'Plumbing', url: 'https://www.homedepot.com/b/Plumbing/In-Store-Clearance/Special-Values/N-5yc1vZbqewZ7Zbwo6v?NCNI-5' },
+  { department: 'Hardware', url: 'https://www.homedepot.com/b/Hardware/In-Store-Clearance/Special-Values/N-5yc1vZc21mZ7Zbwo6v?NCNI-5' },
+  { department: 'Paint', url: 'https://www.homedepot.com/b/Paint/In-Store-Clearance/Special-Values/N-5yc1vZar2dZ7Zbwo6v?NCNI-5' },
+  { department: 'Kitchen', url: 'https://www.homedepot.com/b/Kitchen/In-Store-Clearance/Special-Values/N-5yc1vZar4iZ7Zbwo6v?NCNI-5' },
+  { department: 'Appliances', url: 'https://www.homedepot.com/b/Appliances/In-Store-Clearance/Special-Values/N-5yc1vZbv1wZ7Zbwo6v?NCNI-5' },
+];
+
 // Returns the active Big Ticket category list for "right now" -- the
 // original 5 always, plus the 19 new ones automatically once the UTC
 // calendar date reaches BIG_TICKET_EXPANSION_DATE. A function (not a

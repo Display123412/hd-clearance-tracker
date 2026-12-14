@@ -37,10 +37,19 @@
 // categories) rather than this pull actually missing rows, so the
 // unconditional split was reverted back to being a 744-cap fallback only
 // -- it was costing roughly 2x per pull for zero measured benefit.
+//
+// 2026-12-14: per a second, explicit owner request naming a specific
+// 16-department list (see FULL_PULL_SPLIT_DEPARTMENTS in categories.mjs),
+// this now ALSO always runs that exact split on every store, every pull
+// -- unlike the 744-cap fallback above, this one is unconditional by
+// design so its new-row yield gets measured and logged every run, not
+// just when a cap is hit. Counted as "new" per department per store: a
+// row whose itemId wasn't already present from the sitewide call or an
+// earlier department in the same store's split.
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
-import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, getBigTicketCategories } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, FULL_PULL_SPLIT_DEPARTMENTS, getBigTicketCategories } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { loadExcludeMatcher } from './exclude-filter.mjs';
 import { estimateCost, formatUsd } from './pricing.mjs';
@@ -149,6 +158,9 @@ async function main() {
   let homeDepotBlocked = false;
   let homeDepotBlockMessage = null;
   const perStoreCounts = [];
+  // department -> total genuinely-new rows found across all stores, for
+  // the final per-department summary the owner asked for.
+  const splitNewByDept = new Map(FULL_PULL_SPLIT_DEPARTMENTS.map((d) => [d.department, 0]));
 
   outer: for (const store of stores) {
     if (actualCostUsd >= COST_CAP_USD) {
@@ -180,6 +192,43 @@ async function main() {
       `  sitewide: ${primary.rows.length} row(s)${atCap(primary.rows.length)}` +
         `${primary.usageTotalUsd != null ? `, ${formatUsd(primary.usageTotalUsd)}` : ''}`
     );
+
+    // Always-on department split (owner's explicit 2026-12-14 request, a
+    // specific 16-department list -- separate from, and in addition to,
+    // the 744-cap-only fallback below). Tracks genuinely-new rows per
+    // department per store so the yield is measured and logged every run.
+    const seenKeys = new Set(storeRows.map((r) => `${r.itemId}_${r.storeId}`));
+    for (const category of FULL_PULL_SPLIT_DEPARTMENTS) {
+      if (actualCostUsd >= COST_CAP_USD) {
+        console.warn(`  ** Cost cap reached mid-split -- stopping before "${category.department}". **`);
+        break;
+      }
+      let dep;
+      try {
+        dep = await runOneCall(category.url, store.storeId);
+      } catch (err) {
+        if (err.isHomeDepotBlock) {
+          homeDepotBlocked = true;
+          homeDepotBlockMessage = err.message;
+          console.error(`    BLOCKED: ${err.message.slice(0, 300)} -- stopping this run now.`);
+          break outer;
+        }
+        console.error(`    FAILED (split: ${category.department}): ${err.message.slice(0, 200)} -- skipping`);
+        continue;
+      }
+      runs += 1;
+      productRows += dep.rows.length;
+      if (dep.usageTotalUsd != null) actualCostUsd += dep.usageTotalUsd;
+      else actualCostKnown = false;
+      const newRows = dep.rows.filter((r) => !seenKeys.has(`${r.itemId}_${r.storeId}`));
+      for (const r of newRows) seenKeys.add(`${r.itemId}_${r.storeId}`);
+      splitNewByDept.set(category.department, (splitNewByDept.get(category.department) || 0) + newRows.length);
+      console.log(
+        `    split/${category.department}: ${dep.rows.length} row(s), ${newRows.length} new` +
+          `${dep.usageTotalUsd != null ? `, ${formatUsd(dep.usageTotalUsd)}` : ''}`
+      );
+      storeRows.push(...newRows.map((r) => ({ ...r, department: r.department || category.department })));
+    }
 
     // Department split only runs as a fallback when the sitewide call
     // actually hits Home Depot's 744 ceiling -- confirmed via a real test
@@ -304,6 +353,11 @@ async function main() {
     `SUMMARY: totals: ${totalRaw} raw -> ${totalDeduped} deduped away -> ${totalExcluded} fastener-excluded -> ` +
       `${items.length} final. (Nothing is ever dropped for qty 0/null, hidden price, or a discount floor in this pull.)`
   );
+  const totalSplitNew = [...splitNewByDept.values()].reduce((sum, n) => sum + n, 0);
+  console.log(`SUMMARY: department split: ${totalSplitNew} genuinely-new row(s) across all stores, by department:`);
+  for (const [dept, n] of splitNewByDept) {
+    console.log(`SUMMARY:   ${dept}: ${n} new`);
+  }
   console.log(`SUMMARY: ${newCount} new (first seen in the last ${3} days).`);
   console.log(`SUMMARY: ${ghostCount} flagged Ghost (qty unchanged 6+ pulls).`);
   console.log(`SUMMARY: ${pennyReadyCount} with Penny Score >= 70.`);
