@@ -7595,7 +7595,7 @@
       "previousClearancePrice": 81.25,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:04:44+00:00",
+      "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-10T22:41:43+00:00"
     },
     {
