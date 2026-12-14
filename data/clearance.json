@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14T01:37:26.867Z",
+  "lastUpdated": "2026-12-14T02:20:21.243Z",
   "itemCount": 429,
   "storeCoverage": [
     {
@@ -29,10 +29,10 @@
     {
       "storeId": "2012",
       "storeName": "Southport",
-      "itemsPulled": 94,
+      "itemsPulled": 3,
       "cap": 500,
       "possiblyTruncated": false,
-      "checkedAt": "2026-12-13T21:43:00.352Z"
+      "checkedAt": "2026-12-14T02:20:21.061Z"
     },
     {
       "storeId": "2037",

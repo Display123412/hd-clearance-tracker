@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14T01:37:26.860Z",
+  "lastUpdated": "2026-12-14T02:20:21.235Z",
   "skuCount": 580,
   "items": [
     {
@@ -6556,7 +6556,7 @@
       "isBigTicket": true,
       "itemId": "317442474",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-14T01:37:26.851Z",
+      "lastSeen": "2026-12-14T02:20:21.228Z",
       "sources": [
         "fallback scan",
         "local scan",
@@ -7006,7 +7006,7 @@
       "isBigTicket": true,
       "itemId": "320008897",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-14T01:37:26.851Z",
+      "lastSeen": "2026-12-14T02:20:21.228Z",
       "sources": [
         "local scan",
         "discovery",
@@ -9955,14 +9955,15 @@
         "2012"
       ],
       "bestDiscountPercent": 0,
-      "isBigTicket": false,
+      "isBigTicket": true,
       "itemId": "332493258",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-13T21:43:00.561Z",
+      "lastSeen": "2026-12-14T02:20:21.228Z",
       "sources": [
         "discovery",
         "fallback scan",
-        "local scan"
+        "local scan",
+        "big ticket scan"
       ]
     },
     {
