@@ -937,6 +937,15 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-14T23:58:29.552Z",
+      "job": "recheck-items-discover",
+      "costUsd": 0.002,
+      "itemIds": [
+        "342167010"
+      ],
+      "storesChecked": 1
     }
   ]
 }

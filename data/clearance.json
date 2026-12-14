@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-14T23:28:14.654Z",
-  "itemCount": 1997,
+  "lastUpdated": "2026-12-14T23:58:29.573Z",
+  "itemCount": 1998,
   "storeCoverage": [
     {
       "storeId": "2026",
@@ -194,10 +194,6 @@
       "possiblyTruncated": false,
       "checkedAt": "2026-12-14T17:59:40.514Z"
     }
-  ],
-  "testMode": false,
-  "statesScanned": [
-    "IN"
   ],
   "items": [
     {
@@ -92230,6 +92226,51 @@
       "missedScans": 0,
       "qtyCheckedAt": "2026-12-14T17:59:31+00:00",
       "firstSeenClearance": "2026-12-14T17:59:31+00:00"
+    },
+    {
+      "type": "product",
+      "query": null,
+      "queryType": "item",
+      "itemId": "342167010",
+      "title": "Special Edition Scrubber Sponge White Jack 1ct",
+      "brand": "Scrub Daddy",
+      "model": "810196570528",
+      "storeSku": "1015541072",
+      "upc": "810196570528",
+      "price": 0.5,
+      "regularPrice": 4.98,
+      "discountPercent": 90,
+      "isClearance": true,
+      "clearancePrice": 0.5,
+      "isSpecialBuy": false,
+      "promotion": null,
+      "storeQuantity": 1,
+      "inStockAtStore": true,
+      "limitedStockAtStore": false,
+      "pickupAvailable": false,
+      "deliveryAvailable": true,
+      "onlineQuantity": null,
+      "storeId": "2011",
+      "storeName": "Post Road",
+      "storeCity": "Indianapolis",
+      "storeState": "IN",
+      "storeZip": "46219",
+      "storeDistanceMiles": 12.5,
+      "rating": 5,
+      "reviewsCount": 1,
+      "department": null,
+      "image": "https://images.thdstatic.com/productImages/3f72af87-b845-4783-9159-4a89103b7dcc/svn/scrub-daddy-sponges-scouring-pads-810196570528-64_400.jpg",
+      "url": "https://www.homedepot.com/p/Scrub-Daddy-Special-Edition-Scrubber-Sponge-White-Jack-1ct-810196570528/342167010",
+      "checkedAt": "2026-12-14T23:58:29.551Z",
+      "hiddenPrice": false,
+      "markdownFlag": null,
+      "foundVia": "manual recheck (discovery)",
+      "priceDropped": false,
+      "previousClearancePrice": null,
+      "isNewThisWeek": true,
+      "missedScans": 0,
+      "qtyCheckedAt": "2026-12-14T23:58:29.551Z",
+      "firstSeenClearance": "2026-12-14T23:58:29.551Z"
     }
   ]
 }
