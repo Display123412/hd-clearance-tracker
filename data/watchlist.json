@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14T00:12:51.842Z",
+  "lastUpdated": "2026-12-14T00:53:26.794Z",
   "skuCount": 580,
   "items": [
     {
@@ -5456,13 +5456,14 @@
         "2030"
       ],
       "bestDiscountPercent": 69,
-      "isBigTicket": false,
+      "isBigTicket": true,
       "itemId": "312402827",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-13T21:12:24.202Z",
+      "lastSeen": "2026-12-14T00:53:26.785Z",
       "sources": [
         "fallback scan",
-        "local scan"
+        "local scan",
+        "big ticket scan"
       ]
     },
     {
@@ -6550,13 +6551,14 @@
         "2010"
       ],
       "bestDiscountPercent": 0,
-      "isBigTicket": false,
+      "isBigTicket": true,
       "itemId": "317442474",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-14T00:07:42.984Z",
+      "lastSeen": "2026-12-14T00:53:26.785Z",
       "sources": [
         "fallback scan",
-        "local scan"
+        "local scan",
+        "big ticket scan"
       ]
     },
     {
@@ -7002,7 +7004,7 @@
       "isBigTicket": true,
       "itemId": "320008897",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-14T00:12:51.825Z",
+      "lastSeen": "2026-12-14T00:53:26.785Z",
       "sources": [
         "local scan",
         "discovery",
@@ -8522,13 +8524,14 @@
         "8918"
       ],
       "bestDiscountPercent": 0,
-      "isBigTicket": false,
+      "isBigTicket": true,
       "itemId": "327068794",
       "firstSeen": "2026-12-10T05:22:51.468Z",
-      "lastSeen": "2026-12-13T20:28:42.950Z",
+      "lastSeen": "2026-12-14T00:53:26.785Z",
       "sources": [
         "fallback scan",
-        "local scan"
+        "local scan",
+        "big ticket scan"
       ]
     },
     {
@@ -9866,7 +9869,7 @@
       "isBigTicket": true,
       "itemId": "332058345",
       "firstSeen": "2026-12-07T08:55:42.206Z",
-      "lastSeen": "2026-12-14T00:12:51.825Z",
+      "lastSeen": "2026-12-14T00:53:26.785Z",
       "sources": [
         "local scan",
         "discovery",
@@ -10454,14 +10457,15 @@
         "2025"
       ],
       "bestDiscountPercent": 55,
-      "isBigTicket": false,
+      "isBigTicket": true,
       "itemId": "337623570",
       "firstSeen": "2026-12-07T09:31:00.908Z",
-      "lastSeen": "2026-12-14T00:07:42.984Z",
+      "lastSeen": "2026-12-14T00:53:26.785Z",
       "sources": [
         "discovery",
         "local scan",
-        "fallback scan"
+        "fallback scan",
+        "big ticket scan"
       ]
     },
     {
