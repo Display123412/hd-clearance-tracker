@@ -163,8 +163,14 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
       row.limitedStockAtStore = previous.limitedStockAtStore;
       row.qtyCheckedAt = previous.qtyCheckedAt || previous.checkedAt || null;
       qtyRegressionsGuarded += 1;
-    } else {
+    } else if (row.storeQuantity != null) {
+      // A real number came back this time -- genuinely confirmed now.
       row.qtyCheckedAt = row.checkedAt || new Date().toISOString();
+    } else {
+      // Still null and nothing to carry forward (never confirmed, or the
+      // prior row was also null) -- qty was NOT actually checked just
+      // because this row was touched, so qtyCheckedAt must not advance.
+      row.qtyCheckedAt = previous?.qtyCheckedAt ?? null;
     }
     // First time this exact itemId+storeId was ever seen on clearance, for
     // "days on clearance" -- carried forward once set. A row that already
