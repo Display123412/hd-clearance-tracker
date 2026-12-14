@@ -13,6 +13,10 @@ name: Recheck Items (one-off)
         description: 'Stop once this run has spent this much (USD)'
         required: false
         default: '0.05'
+      discover_store_ids:
+        description: 'Optional: comma-separated storeId(s) to directly stock_check an itemId at, for one with zero existing row (e.g. a hidden-price item the facet-browse scan never surfaces)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -38,6 +42,7 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           ITEM_IDS: ${{ github.event.inputs.item_ids }}
           COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '0.05' }}
+          DISCOVER_STORE_IDS: ${{ github.event.inputs.discover_store_ids }}
         run: node scripts/recheck-items.mjs
 
       - name: Commit and push data changes
