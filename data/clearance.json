@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14T04:22:42.071Z",
+  "lastUpdated": "2026-12-14T05:05:53.335Z",
   "itemCount": 433,
   "storeCoverage": [
     {
@@ -61,10 +61,10 @@
     {
       "storeId": "2014",
       "storeName": "Eagle Creek",
-      "itemsPulled": 79,
+      "itemsPulled": 2,
       "cap": 500,
       "possiblyTruncated": false,
-      "checkedAt": "2026-12-13T23:59:50.826Z"
+      "checkedAt": "2026-12-14T05:05:53.153Z"
     },
     {
       "storeId": "2021",

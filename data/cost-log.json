@@ -817,6 +817,17 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-14T05:05:53.345Z",
+      "job": "big-ticket-scan",
+      "costUsd": 0.0105,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }
