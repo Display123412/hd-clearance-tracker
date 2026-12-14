@@ -8,10 +8,18 @@ name: Full Catalog Pull
 #
 # Two schedules:
 #   Mon + Thu, 2am EST -- the 8 default local stores (scripts/full-pull.mjs's
-#     DEFAULT_STORE_IDS), a cheap, frequent pull (~$0.44-0.64 actual, 2026-12).
+#     DEFAULT_STORE_IDS), a cheap, frequent pull. Since 2026-12-14 this also
+#     runs full-pull.mjs's always-on 16-department split (owner's explicit
+#     request) -- ~15-17 min/store, so ~2-2.3hr total; timeout-minutes below
+#     is sized for that.
 #   Sun, 3am EST -- every IN store (STORE_IDS=ALL_IN, resolved from
 #     data/stores.json at run time), added 2026-12-12 once the 8-store cost
 #     was confirmed well under the ~$1/8-stores threshold for adding it.
+#     full-pull.mjs's own MAX_STORES_FOR_SPLIT skips the department split
+#     for a store count this large (would need ~6-7hr, over GitHub Actions'
+#     360-min hard per-job ceiling, and a timeout kill there would lose
+#     every store's results since the data write only happens once at the
+#     very end) -- so this schedule stays sitewide-call-only as before.
 "on":
   schedule:
     - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST -- 8 default local stores
@@ -43,7 +51,7 @@ concurrency:
 jobs:
   full-pull:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
 

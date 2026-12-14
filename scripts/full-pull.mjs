@@ -82,6 +82,21 @@ const STORE_IDS = (process.env.STORE_IDS || '')
 // (per the actor's own docs) Home Depot's real per-search limit.
 const MAX_PRODUCTS_PER_SEARCH = Number(process.env.MAX_PRODUCTS_PER_SEARCH || 744);
 const HOMEDEPOT_DOCUMENTED_CAP = 744;
+
+// Each store in the always-on split costs ~17 sequential actor calls (1
+// sitewide + 16 departments), and each call's own cold-start/poll
+// overhead -- not just scrape time -- measured at ~50-90s apiece in a
+// real run (2026-12-14), so ~15-17 minutes PER STORE. Fine for the 8-store
+// Mon/Thu run (~2.3hr, well under GitHub Actions' 360-min hard per-job
+// ceiling once full-pull.yml's timeout-minutes was raised to match) but
+// the 24-store Sunday ALL_IN sweep would need ~6-7hr -- past that hard
+// ceiling, and since mergeFullCatalog/the data write only happens ONCE
+// after the whole store loop finishes, a timeout kill there would lose
+// EVERY store's results (and their already-spent Apify cost) for nothing.
+// So the split only runs when the store count is small enough to finish
+// safely; ALL_IN-sized runs keep the original sitewide-call-only (plus
+// 744-cap fallback) behavior.
+const MAX_STORES_FOR_SPLIT = 10;
 const ACTOR_TIMEOUT_SECS = Number(process.env.ACTOR_TIMEOUT_SECS || 900);
 const COST_CAP_USD = Number(process.env.COST_CAP_USD || 2.0);
 const HISTORY_KEEP_DAYS = 365;
@@ -197,7 +212,17 @@ async function main() {
     // specific 16-department list -- separate from, and in addition to,
     // the 744-cap-only fallback below). Tracks genuinely-new rows per
     // department per store so the yield is measured and logged every run.
+    // Skipped for large store counts -- see MAX_STORES_FOR_SPLIT above.
     const seenKeys = new Set(storeRows.map((r) => `${r.itemId}_${r.storeId}`));
+    if (stores.length > MAX_STORES_FOR_SPLIT) {
+      if (store === stores[0]) {
+        console.log(
+          `  (skipping the ${FULL_PULL_SPLIT_DEPARTMENTS.length}-department split for this run -- ` +
+            `${stores.length} stores is over MAX_STORES_FOR_SPLIT=${MAX_STORES_FOR_SPLIT}; ` +
+            `at ~15-17 min/store it would risk missing GitHub Actions' timeout with zero data saved.)`
+        );
+      }
+    } else {
     for (const category of FULL_PULL_SPLIT_DEPARTMENTS) {
       if (actualCostUsd >= COST_CAP_USD) {
         console.warn(`  ** Cost cap reached mid-split -- stopping before "${category.department}". **`);
@@ -228,6 +253,7 @@ async function main() {
           `${dep.usageTotalUsd != null ? `, ${formatUsd(dep.usageTotalUsd)}` : ''}`
       );
       storeRows.push(...newRows.map((r) => ({ ...r, department: r.department || category.department })));
+    }
     }
 
     // Department split only runs as a fallback when the sitewide call
