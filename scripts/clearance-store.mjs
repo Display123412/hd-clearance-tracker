@@ -26,8 +26,8 @@ export const PUBLIC_FILE = path.join(DATA_DIR, 'public.json');
 // itself never renders it as text (no more "Backup data" badge).
 const PUBLIC_ROW_FIELDS = [
   'itemId', 'title', 'brand', 'model', 'storeSku', 'upc', 'department',
-  'price', 'regularPrice', 'discountPercent', 'clearancePrice', 'isClearance',
-  'storeQuantity', 'inStockAtStore',
+  'price', 'regularPrice', 'discountPercent', 'clearancePrice', 'isClearance', 'hiddenPrice',
+  'storeQuantity', 'inStockAtStore', 'qtyCheckedAt',
   'storeId', 'storeName', 'storeCity', 'storeState', 'storeZip', 'storeDistanceMiles',
   'image', 'url', 'checkedAt', 'firstSeenClearance',
   'markdownFlag', 'dollarSaved', 'priceDropped', 'previousClearancePrice', 'isNewThisWeek',
@@ -125,6 +125,7 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
   let priceDroppedCount = 0;
   let newThisWeekCount = 0;
   let skippedConfirmed = 0;
+  let qtyRegressionsGuarded = 0;
   const touchedKeys = new Set();
   for (const row of newRows) {
     const key = rowKey(row);
@@ -141,6 +142,30 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
     row.isNewThisWeek = !previous;
     row.missedScans = 0;
     row.foundVia = previous?.foundVia || row.foundVia || 'local scan';
+    // A sitewide/search-mode pass often can't resolve a per-store quantity
+    // (storeQuantity comes back null) even for an item a prior stock_check
+    // call pinned down precisely (a real number, including 0). Overwriting
+    // that known number with null every time a broader scan re-touches the
+    // row threw away real information and could flip a confirmed-OOS item
+    // back to "unconfirmed" for no reason -- confirmed directly 2026-12-14
+    // on itemId 301278214 at Southport (#2012), whose stock_check-verified
+    // storeQuantity: 0 reverted to null after the next sitewide scan. Carry
+    // the prior quantity trio forward in that case, and track its OWN
+    // qtyCheckedAt separately from the row's general checkedAt -- so the
+    // 72h availability gate (assets/app.js) reflects when the quantity
+    // itself was last actually confirmed, not just when the row was last
+    // touched for price/title/etc. Same principle as the image-backfill
+    // rule: a field that wasn't really re-checked must not look freshly
+    // verified.
+    if (row.storeQuantity == null && previous && previous.storeQuantity != null) {
+      row.storeQuantity = previous.storeQuantity;
+      row.inStockAtStore = previous.inStockAtStore;
+      row.limitedStockAtStore = previous.limitedStockAtStore;
+      row.qtyCheckedAt = previous.qtyCheckedAt || previous.checkedAt || null;
+      qtyRegressionsGuarded += 1;
+    } else {
+      row.qtyCheckedAt = row.checkedAt || new Date().toISOString();
+    }
     // First time this exact itemId+storeId was ever seen on clearance, for
     // "days on clearance" -- carried forward once set. A row that already
     // existed before this field was introduced has no real history to
@@ -187,5 +212,15 @@ export async function mergeClearance({ newRows, coverageUpdates = [], prune = nu
   );
   await writePublicData(items, lastUpdated);
 
-  return { items, storeCoverage, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned, touchedKeys, skippedConfirmed };
+  return {
+    items,
+    storeCoverage,
+    priceDroppedCount,
+    newThisWeekCount,
+    staleDropped,
+    staleWarned,
+    touchedKeys,
+    skippedConfirmed,
+    qtyRegressionsGuarded,
+  };
 }

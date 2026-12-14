@@ -158,6 +158,13 @@ async function main() {
   let stoppedOnCostCap = false;
   const allRows = [];
   const batchCapHitStoreIds = new Set();
+  // Per-store page/row counts for the sitewide call specifically (not the
+  // department fallback or Big Ticket categories) -- investigated
+  // 2026-12-14 after a report that Southport #2012 looked far short of its
+  // real clearance count. Logged per store in the final SUMMARY so a
+  // truncated-looking pull is visible without digging through raw job
+  // logs.
+  const sitewidePagesByStore = new Map();
   // Stores a batch was actually attempted for this run -- used for pruning
   // instead of the full target list, so a cost-cap-triggered early stop
   // doesn't make an un-scanned store's previously-listed items look like
@@ -255,6 +262,13 @@ async function main() {
         // backfillDepartments below) -- there's no single category name to
         // fall back to here when the whole site was searched in one call.
         allRows.push(...primary.rows);
+        if (batchStores.length === 1) {
+          sitewidePagesByStore.set(String(batchStores[0].storeId), {
+            storeName: batchStores[0].storeName,
+            rows: primary.rows.length,
+            pages: primary.pages,
+          });
+        }
 
         // Safety net: if this batch's sitewide call came back at/near the
         // actor's per-call cap, some products for this store batch may have
@@ -360,7 +374,9 @@ async function main() {
   // qualifying/by-store/by-category SUMMARY numbers below were inflated
   // (confirmed: a run with fallback triggered double-counted every
   // overlapping item exactly once per duplicate).
+  const rawTotal = allRows.length;
   const dedupedBeforeExclude = [...new Map(allRows.map((row) => [rowKey(row), row])).values()];
+  const dedupedAway = rawTotal - dedupedBeforeExclude.length;
 
   // Exclude list (data/exclude.json) -- fasteners etc. never reach
   // coverage stats, the watchlist, or merged clearance data, so we never
@@ -368,9 +384,10 @@ async function main() {
   const isExcludedRow = await loadExcludeMatcher();
   const dedupedRows = dedupedBeforeExclude.filter((row) => !isExcludedRow(row));
   const excludedCount = dedupedBeforeExclude.length - dedupedRows.length;
-  if (excludedCount > 0) {
-    console.log(`Excluded ${excludedCount} row(s) matching data/exclude.json (fasteners etc.).`);
-  }
+  console.log(
+    `Filter funnel so far: ${rawTotal} raw row(s) -> -${dedupedAway} deduped away -> -${excludedCount} excluded ` +
+      `(fasteners etc.) -> ${dedupedRows.length} remaining before the discount filter.`
+  );
 
   // Coverage, per store: how many raw rows the facet search actually
   // pulled before any discount filtering, and whether that store's batch
@@ -411,11 +428,43 @@ async function main() {
   // for reporting, how many of the kept rows would have been dropped
   // under the old isClearance-required rule -- real clearance-priced
   // items the old filter was silently throwing away.
+  //
+  // Hidden-price rows (Home Depot shows "Price in store" and gives no
+  // online price at all -- clearancePrice AND price both null) used to be
+  // dropped here unconditionally: computeDiscountPercent can't evaluate a
+  // discount with no current price, so discount came back null and the
+  // filter below silently threw the row away before it ever reached
+  // clearance.json/public.json, even for a genuinely deep in-store-only
+  // deal. Investigated 2026-12-14 -- the front end (assets/app.js) already
+  // has a whole "Price only shown in store" rendering path and filter for
+  // these rows, built on the assumption some would exist in the data, but
+  // the pipeline never actually let any through. Fixed: a hidden-price row
+  // is kept regardless of the discount floor (there's no discount to
+  // check), tagged hiddenPrice: true so the filter/UI can single it out.
+  // A row with SOME price info but no computable discount (e.g. a current
+  // price but no regularPrice) is a different, genuine data-quality gap --
+  // that one still gets dropped, counted separately below.
+  let hiddenPriceKept = 0;
+  let noRegularPriceDropped = 0;
+  let belowDiscountFloorDropped = 0;
   const qualifying = bucketedRows
-    .map((row) => ({ row, discount: computeDiscountPercent(row) }))
-    .filter(({ row, discount }) => {
+    .map((row) => {
+      const hiddenPrice = row.clearancePrice == null && row.price == null;
+      return { row: { ...row, hiddenPrice }, discount: computeDiscountPercent(row), hiddenPrice };
+    })
+    .filter(({ row, discount, hiddenPrice }) => {
+      if (hiddenPrice) {
+        hiddenPriceKept += 1;
+        return true;
+      }
+      if (discount == null) {
+        noRegularPriceDropped += 1;
+        return false;
+      }
       const threshold = row.isBigTicket ? MIN_DISCOUNT_PERCENT_BIG_TICKET : MIN_DISCOUNT_PERCENT;
-      return discount != null && discount >= threshold;
+      const keep = discount >= threshold;
+      if (!keep) belowDiscountFloorDropped += 1;
+      return keep;
     });
   const extraFromDroppingIsClearance = qualifying.filter(({ row }) => row.isClearance !== true).length;
   const extraByStore = new Map();
@@ -515,9 +564,17 @@ async function main() {
       ? null
       : { coveredStoreIds: attemptedStoreIds, staleMissThreshold: STALE_MISS_THRESHOLD };
 
-  const { items, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned } = await mergeClearance({
+  // Investigated 2026-12-14: storeCoverage is one entry per store, last
+  // writer wins -- a Big-Ticket-only run (INCLUDE_SITEWIDE false) was
+  // overwriting that store's real sitewide "itemsPulled" number (e.g.
+  // Southport's genuine 94/500 from the sitewide call) with its own much
+  // smaller count (e.g. 3/500, just the 5 narrow Big Ticket categories),
+  // making the dashboard's coverage figure look like a severe truncation
+  // that was never real. Only a sitewide run's coverage reflects the
+  // store's actual clearance-facet total, so only it should update this.
+  const { items, priceDroppedCount, newThisWeekCount, staleDropped, staleWarned, qtyRegressionsGuarded } = await mergeClearance({
     newRows: enriched,
-    coverageUpdates: thisRunCoverage,
+    coverageUpdates: INCLUDE_SITEWIDE ? thisRunCoverage : [],
     prune,
     meta: { testMode: TEST_MODE, statesScanned: [...storesByState.keys()] },
   });
@@ -552,6 +609,19 @@ async function main() {
       `\nSUMMARY: stopped early on the $${SCAN_COST_CAP_USD.toFixed(2)} cost cap -- ` +
         `${attemptedStoreIds.size} of ${testStores.length} store(s) actually scanned this run.`
     );
+  }
+  console.log(
+    `\nSUMMARY: filter funnel: ${rawTotal} raw -> -${dedupedAway} deduped away -> -${excludedCount} fastener-excluded -> ` +
+      `${dedupedRows.length} checked for discount -> -${noRegularPriceDropped} dropped (no regularPrice to compare) -> ` +
+      `-${belowDiscountFloorDropped} dropped (below ${MIN_DISCOUNT_PERCENT}%/${MIN_DISCOUNT_PERCENT_BIG_TICKET}% floor) -> ` +
+      `${qualifying.length} qualified (incl. ${hiddenPriceKept} hidden-price row(s), kept regardless of the floor).`
+  );
+  console.log(`SUMMARY: ${qtyRegressionsGuarded} row(s) had a known storeQuantity preserved against a null re-scan this merge.`);
+  if (sitewidePagesByStore.size) {
+    console.log('SUMMARY: sitewide call pages/rows by store (not department fallback or Big Ticket):');
+    for (const [storeId, c] of sitewidePagesByStore) {
+      console.log(`SUMMARY:   ${c.storeName} (${storeId}): ${c.rows} row(s), ${c.pages ?? '?'} page(s)`);
+    }
   }
   console.log(`\nSUMMARY: ${activeEnriched.length} item(s) qualified at ${MIN_DISCOUNT_PERCENT}%+ off this run.`);
   const bigTicketCount = activeEnriched.filter((r) => r.isBigTicket).length;

@@ -189,15 +189,26 @@
     return Math.max(0, diff / MS_PER_HOUR);
   }
 
+  // The quantity-specific check time, when the backend has one -- a
+  // sitewide/search-mode scan often can't resolve a per-store quantity and
+  // the merge step (scripts/clearance-store.mjs) then carries the last
+  // known quantity forward rather than overwriting it with null, WITHOUT
+  // treating it as freshly reconfirmed. qtyCheckedAt is the real "last
+  // time this row's quantity was actually checked" -- falls back to
+  // checkedAt for older rows written before this field existed.
+  function qtyCheckedAt(it) {
+    return it.qtyCheckedAt || it.checkedAt;
+  }
+
   // No checkedAt at all is treated as stale (never positively reconfirmed),
   // same as a row that's aged past AVAILABILITY_FRESH_HOURS.
   function isStale(it) {
-    const h = hoursAgo(it.checkedAt);
+    const h = hoursAgo(qtyCheckedAt(it));
     return h == null || h >= AVAILABILITY_FRESH_HOURS;
   }
 
   function verifiedLabel(it) {
-    const h = hoursAgo(it.checkedAt);
+    const h = hoursAgo(qtyCheckedAt(it));
     if (h == null) return 'Verified: unknown';
     if (h < 1) return 'Verified <1 hour ago';
     if (h < 24) {
@@ -236,6 +247,7 @@
   // Depot only shows "Price in store" for them) -- never claim a number for
   // these, and never fold them into the main grid's badges/sort by price.
   function hasHiddenPrice(row) {
+    if (typeof row.hiddenPrice === 'boolean') return row.hiddenPrice;
     return row.clearancePrice == null && row.price == null;
   }
 
