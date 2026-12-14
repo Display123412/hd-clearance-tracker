@@ -23,5 +23,10 @@
     "blocked": false,
     "message": null,
     "at": "2026-12-14T05:05:53.348Z"
+  },
+  "manual-scan": {
+    "blocked": false,
+    "message": null,
+    "at": "2026-12-14T17:04:51.263Z"
   }
 }
