@@ -883,6 +883,16 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-14T17:39:27.362Z",
+      "job": "recheck-items-discover",
+      "costUsd": 0.0105,
+      "itemIds": [
+        "204750010",
+        "204750011"
+      ],
+      "storesChecked": 4
     }
   ]
 }
