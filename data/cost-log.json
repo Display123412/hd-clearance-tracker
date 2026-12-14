@@ -836,6 +836,13 @@
       "itemsChecked": 83,
       "storeCount": 3,
       "itemsQualifying": 6
+    },
+    {
+      "date": "2026-12-14T14:45:45.213Z",
+      "job": "full-pull",
+      "costUsd": 0.19250000000000006,
+      "storesCovered": 2,
+      "blocked": false
     }
   ]
 }
