@@ -861,6 +861,17 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-14T17:13:54.540Z",
+      "job": "manual-scan",
+      "costUsd": 0.4685000000000001,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 8,
+      "storesTotal": 8,
+      "blocked": false
     }
   ]
 }
