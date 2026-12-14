@@ -5,7 +5,7 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
-import { SITEWIDE_CLEARANCE_URL, CLEARANCE_CATEGORIES, getBigTicketCategories } from './categories.mjs';
+import { SITEWIDE_CLEARANCE_URL, TOP_DEPARTMENTS, getBigTicketCategories } from './categories.mjs';
 import { backfillDepartments } from './classify-department.mjs';
 import { unitPricingFor } from './unit-pricing.mjs';
 import { STATE_SEEDS, parseStatesArg } from './states.mjs';
@@ -133,7 +133,7 @@ async function main() {
   console.log(
     `Mode: ${TEST_MODE ? 'TEST (cheap)' : 'FULL'}` +
       `${INCLUDE_SITEWIDE ? ' — sitewide In-Store Clearance URL (all departments at once), ' +
-        `${CLEARANCE_CATEGORIES.length} fallback department URL(s) on standby` : ' — sitewide call SKIPPED (big-ticket-only run)'}, ` +
+        `${TOP_DEPARTMENTS.length} fallback department URL(s) on standby` : ' — sitewide call SKIPPED (big-ticket-only run)'}, ` +
       `${INCLUDE_BIG_TICKET
         ? `${bigTicketCategories.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off)`
         : 'Big Ticket categories SKIPPED'}, ` +
@@ -291,7 +291,7 @@ async function main() {
             `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
               `falling back to a per-department scan for this store batch. **`
           );
-          for (const category of CLEARANCE_CATEGORIES) {
+          for (const category of TOP_DEPARTMENTS) {
             if (actualCostUsd >= SCAN_COST_CAP_USD) {
               stoppedOnCostCap = true;
               console.warn(

@@ -152,6 +152,42 @@ export const FULL_PULL_SPLIT_DEPARTMENTS = [
   { department: 'Appliances', url: 'https://www.homedepot.com/b/Appliances/In-Store-Clearance/Special-Values/N-5yc1vZbv1wZ7Zbwo6v?NCNI-5' },
 ];
 
+// Per the owner's explicit 24-IN-store full-scan request (2026-12-14):
+// the cap-triggered department fallback (scan-clearance.mjs, used when a
+// single sitewide call stops at/near the actor's 744-result cap) now
+// draws from this exact 18-named-department list instead of the older,
+// narrower CLEARANCE_CATEGORIES above. "Special Values" is excluded --
+// same reasoning as FULL_PULL_SPLIT_DEPARTMENTS above: it's a hub/
+// directory page with no product results of its own, already folded
+// into every sitewide call's own compound facet code. "Lawn & Garden/
+// Outdoors" is covered by the single "Outdoors" facet (Home Depot's own
+// clearance taxonomy doesn't split them for this purpose). Most of these
+// 17 real facet calls reuse URLs already hand-verified elsewhere in this
+// file; "Heating & Cooling" and "Lumber" were newly verified live
+// (Dec 2026, Southport store context) via the site's own Departments
+// mega-menu (not guessed -- see this file's header comment on why):
+// Heating, Venting & Cooling (0 results, empty but valid) and Lumber &
+// Composites (0 results, empty but valid).
+export const TOP_DEPARTMENTS = [
+  { department: 'Appliances', url: 'https://www.homedepot.com/b/Appliances/In-Store-Clearance/Special-Values/N-5yc1vZbv1wZ7Zbwo6v?NCNI-5' },
+  { department: 'Bath', url: 'https://www.homedepot.com/b/Bath-Faucets/In-Store-Clearance/Special-Values/N-5yc1vZbzb3Z7Zbwo6v?NCNI-5' },
+  { department: 'Building Materials', url: 'https://www.homedepot.com/b/Building-Materials/In-Store-Clearance/Special-Values/N-5yc1vZaqnsZ7Zbwo6v?NCNI-5' },
+  { department: 'Doors & Windows', url: 'https://www.homedepot.com/b/Doors-Windows/In-Store-Clearance/Special-Values/N-5yc1vZaqihZ7Zbwo6v?NCNI-5' },
+  { department: 'Electrical', url: 'https://www.homedepot.com/b/Electrical/In-Store-Clearance/Special-Values/N-5yc1vZarcdZ7Zbwo6v?NCNI-5' },
+  { department: 'Flooring', url: 'https://www.homedepot.com/b/Flooring/In-Store-Clearance/Special-Values/N-5yc1vZaq7rZ7Zbwo6v?NCNI-5' },
+  { department: 'Hardware', url: 'https://www.homedepot.com/b/Hardware/In-Store-Clearance/Special-Values/N-5yc1vZc21mZ7Zbwo6v?NCNI-5' },
+  { department: 'Heating & Cooling', url: 'https://www.homedepot.com/b/Heating-Venting-Cooling/In-Store-Clearance/Special-Values/N-5yc1vZc4k8Z7Zbwo6v?NCNI-5' },
+  { department: 'Kitchen', url: 'https://www.homedepot.com/b/Kitchen/In-Store-Clearance/Special-Values/N-5yc1vZar4iZ7Zbwo6v?NCNI-5' },
+  { department: 'Outdoors', url: 'https://www.homedepot.com/b/Outdoors/In-Store-Clearance/Special-Values/N-5yc1vZbx82Z7Zbwo6v?NCNI-5' },
+  { department: 'Lighting', url: 'https://www.homedepot.com/b/Lighting/In-Store-Clearance/Special-Values/N-5yc1vZbvn5Z7Zbwo6v?NCNI-5' },
+  { department: 'Lumber', url: 'https://www.homedepot.com/b/Lumber-Composites/In-Store-Clearance/Special-Values/N-5yc1vZbqpgZ7Zbwo6v?NCNI-5' },
+  { department: 'Paint', url: 'https://www.homedepot.com/b/Paint/In-Store-Clearance/Special-Values/N-5yc1vZar2dZ7Zbwo6v?NCNI-5' },
+  { department: 'Plumbing', url: 'https://www.homedepot.com/b/Plumbing/In-Store-Clearance/Special-Values/N-5yc1vZbqewZ7Zbwo6v?NCNI-5' },
+  { department: 'Storage', url: 'https://www.homedepot.com/b/Storage-Organization/In-Store-Clearance/Special-Values/N-5yc1vZas7eZ7Zbwo6v?NCNI-5' },
+  { department: 'Tools', url: 'https://www.homedepot.com/b/Tools/In-Store-Clearance/Special-Values/N-5yc1vZc1xyZ7Zbwo6v?NCNI-5' },
+  { department: 'Holiday', url: 'https://www.homedepot.com/b/Holiday-Decorations/In-Store-Clearance/Special-Values/N-5yc1vZbd6eZ7Zbwo6v?NCNI-5' },
+];
+
 // Returns the active Big Ticket category list for "right now" -- the
 // original 5 always, plus the 19 new ones automatically once the UTC
 // calendar date reaches BIG_TICKET_EXPANSION_DATE. A function (not a

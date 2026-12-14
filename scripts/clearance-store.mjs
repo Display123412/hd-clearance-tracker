@@ -44,9 +44,16 @@ function toPublicRow(row) {
 }
 
 async function writePublicData(items, lastUpdated) {
+  // A confirmed qty-0 row stays in clearance.json itself (internal
+  // tracking, staleness pruning, history) but never reaches the public
+  // file -- per the owner's 2026-12-14 request for the 24-state full scan
+  // ("exclude qty 0 from public.json"), the only filter the public file
+  // applies now, alongside keeping hidden-price rows regardless of
+  // discount (see scan-clearance.mjs).
+  const publicItems = items.filter((row) => row.storeQuantity !== 0);
   await writeFile(
     PUBLIC_FILE,
-    JSON.stringify({ lastUpdated, itemCount: items.length, items: items.map(toPublicRow) }, null, 2)
+    JSON.stringify({ lastUpdated, itemCount: publicItems.length, items: publicItems.map(toPublicRow) }, null, 2)
   );
 }
 
