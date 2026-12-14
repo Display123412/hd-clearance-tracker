@@ -1,6 +1,6 @@
 {
-  "lastUpdated": "2026-12-14T00:07:42.997Z",
-  "itemCount": 425,
+  "lastUpdated": "2026-12-14T00:12:51.849Z",
+  "itemCount": 426,
   "items": [
     {
       "itemId": "311369938",
@@ -738,13 +738,14 @@
       "storeDistanceMiles": 0,
       "image": "https://images.thdstatic.com/productImages/413953e0-66e6-4d6b-9106-48090117e4d3/svn/high-gloss-marsh-bruce-solid-hardwood-c1134-64_400.jpg",
       "url": "https://www.homedepot.com/p/Bruce-Plano-Marsh-Oak-3-4-in-T-x-3-1-4-in-W-x-Varying-Length-Solid-Hardwood-Flooring-22-sq-ft-Ctn-C1134/202254700",
-      "checkedAt": "2026-12-13T19:55:41+00:00",
+      "checkedAt": "2026-12-14T00:11:46+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00",
       "markdownFlag": null,
       "dollarSaved": 69.93,
       "priceDropped": false,
       "previousClearancePrice": 37.65,
       "isNewThisWeek": false,
+      "isBigTicket": true,
       "caseCoverageSqFt": 22,
       "pricePerSqFt": 1.71,
       "pricePerCase": 37.65
@@ -13228,6 +13229,38 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true
+    },
+    {
+      "itemId": "332058345",
+      "title": "21 in. 190 cc Briggs and Stratton Gas 3-in-1 Dual Blade RWD Self-Propelled Lawn Mower with Single Lever Deck Adjustment",
+      "brand": "ECHO",
+      "model": "LM-2119SP",
+      "storeSku": "1012504816",
+      "upc": "743184026991",
+      "department": "Outdoor",
+      "price": 274.5,
+      "regularPrice": 549,
+      "discountPercent": 50,
+      "clearancePrice": 274.5,
+      "isClearance": true,
+      "storeQuantity": 5,
+      "inStockAtStore": true,
+      "storeId": "2026",
+      "storeName": "Greenfield",
+      "storeCity": "Greenfield",
+      "storeState": "IN",
+      "storeZip": "46140",
+      "storeDistanceMiles": 0,
+      "image": "https://images.thdstatic.com/productImages/f42c2036-d3c4-4e69-8a09-13eb34238d4b/svn/echo-gas-self-propelled-lawn-mowers-lm-2119sp-64_400.jpg",
+      "url": "https://www.homedepot.com/p/ECHO-21-in-190-cc-Briggs-and-Stratton-Gas-3-in-1-Dual-Blade-RWD-Self-Propelled-Lawn-Mower-with-Single-Lever-Deck-Adjustment-LM-2119SP/332058345",
+      "checkedAt": "2026-12-14T00:08:46+00:00",
+      "firstSeenClearance": "2026-12-14T00:08:46+00:00",
+      "markdownFlag": null,
+      "dollarSaved": 274.5,
+      "priceDropped": false,
+      "previousClearancePrice": null,
+      "isNewThisWeek": true,
+      "isBigTicket": true
     }
   ]
 }

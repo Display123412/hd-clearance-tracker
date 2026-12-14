@@ -18,5 +18,10 @@
     "blocked": false,
     "message": null,
     "at": "2026-12-14T00:07:43.008Z"
+  },
+  "big-ticket-scan": {
+    "blocked": false,
+    "message": null,
+    "at": "2026-12-14T00:12:51.862Z"
   }
 }
