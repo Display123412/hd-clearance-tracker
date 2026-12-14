@@ -1,14 +1,14 @@
 {
-  "lastUpdated": "2026-12-14T17:59:40.966Z",
+  "lastUpdated": "2026-12-14T22:23:04.541Z",
   "itemCount": 2001,
   "storeCoverage": [
     {
       "storeId": "2026",
       "storeName": "Greenfield",
-      "itemsPulled": 63,
-      "cap": 744,
+      "itemsPulled": 64,
+      "cap": 500,
       "possiblyTruncated": false,
-      "checkedAt": "2026-12-14T17:59:40.514Z"
+      "checkedAt": "2026-12-14T22:23:04.261Z"
     },
     {
       "storeId": "2011",
@@ -234,7 +234,7 @@
       "department": "Tools",
       "image": "https://images.thdstatic.com/productImages/723a5646-a4a5-4c9d-9f41-dc7ee7601607/svn/stanley-multi-bit-screwdrivers-stht60082-64_400.jpg",
       "url": "https://www.homedepot.com/p/Stanley-4-Way-Pen-Combination-Screwdriver-STHT60082/311369938",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "local scan",
@@ -243,7 +243,7 @@
       "previousClearancePrice": 1.21,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:56:00+00:00"
     },
     {
@@ -702,7 +702,7 @@
       "priceDropped": false,
       "previousClearancePrice": 6.88,
       "isNewThisWeek": false,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
@@ -728,7 +728,7 @@
       "limitedStockAtStore": false,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 189,
+      "onlineQuantity": 183,
       "storeId": "2026",
       "storeName": "Greenfield",
       "storeCity": "Greenfield",
@@ -740,7 +740,7 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/3ead1dc3-d3e2-4494-ba40-6d2483338a26/svn/black-hampton-bay-landscape-flood-spotlights-l08627-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-Low-Voltage-20-Watt-Bi-Pin-Black-Outdoor-Landscape-Flood-Light-L08627/318068618",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "local scan",
@@ -749,7 +749,7 @@
       "previousClearancePrice": 3.67,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
     {
@@ -786,7 +786,7 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/2ff6c563-777b-44f9-a73e-bea2fbbd42f4/svn/rock-hampton-bay-path-lights-lbm1501lx-02-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-327-Lumen-Low-Voltage-Integrated-LED-Specialty-Weather-Resistant-Outdoor-Rock-Spot-Light-LBM1501LX-02/320930764",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "local scan",
@@ -795,7 +795,7 @@
       "previousClearancePrice": 6.74,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:56:00+00:00"
     },
     {
@@ -1212,7 +1212,7 @@
       "priceDropped": false,
       "previousClearancePrice": 37.65,
       "isNewThisWeek": false,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
@@ -1250,7 +1250,7 @@
       "department": "Outdoor",
       "image": "https://images.thdstatic.com/productImages/34e6d374-027d-4403-9387-017058bf94a9/svn/zevo-bug-spray-081012129017-64_400.jpg",
       "url": "https://www.homedepot.com/p/ZEVO-On-Body-Mosquito-and-Tick-Repellent-Bug-Spray-5-9-oz-Pump-Spray-081012129017/322625280",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "local scan",
@@ -1296,7 +1296,7 @@
       "department": "Paint",
       "image": "https://images.thdstatic.com/productImages/cff29597-ee2a-49bb-aa68-7e487c9122f7/svn/white-zinsser-primers-323154-64_400.jpg",
       "url": "https://www.homedepot.com/p/Zinsser-PrimerCoat2-1-Gallon-White-Water-Based-Interior-Exterior-Multi-Purpose-Primer-Sealer-323154/302019772",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "local scan",
@@ -1305,7 +1305,7 @@
       "previousClearancePrice": 2.6,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:56:00+00:00"
     },
     {
@@ -4460,7 +4460,7 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/335a8039-d984-4ad7-b451-036dda5c53da/svn/square-d-breaker-boxes-hom2040m100pqcvp-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-Homeline-100-Amp-20-Space-40-Circuit-Indoor-Main-Breaker-Qwik-Grip-Plug-On-Neutral-Load-Center-with-Cover-Value-Pack-HOM2040M100PQCVP/301278230",
-      "checkedAt": "2026-12-14T17:06:55+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "fallback scan",
@@ -4468,7 +4468,7 @@
       "priceDropped": false,
       "previousClearancePrice": 45.2,
       "isNewThisWeek": false,
-      "missedScans": 1,
+      "missedScans": 0,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
@@ -4506,7 +4506,7 @@
       "department": "Lighting",
       "image": "https://images.thdstatic.com/productImages/993d582d-187a-4ef7-88c2-9fbb63aa6db9/svn/black-hampton-bay-deck-rail-lights-jao2601lm-2-64_400.jpg",
       "url": "https://www.homedepot.com/p/Hampton-Bay-32-Lumen-Black-Integrated-LED-Outdoor-Landscape-Path-Light-JAO2601LM-2/301610341",
-      "checkedAt": "2026-12-14T17:36:47+00:00",
+      "checkedAt": "2026-12-14T22:23:01+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "fallback scan",
@@ -4515,7 +4515,7 @@
       "previousClearancePrice": 5.99,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:01+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
     {
@@ -4540,7 +4540,7 @@
       "limitedStockAtStore": false,
       "pickupAvailable": false,
       "deliveryAvailable": true,
-      "onlineQuantity": 28,
+      "onlineQuantity": 26,
       "storeId": "2026",
       "storeName": "Greenfield",
       "storeCity": "Greenfield",
@@ -4552,7 +4552,7 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/b9a96d4d-93fc-4918-b65b-d7617c08bb38/svn/square-d-circuit-breakers-qo1515c-64_400.jpg",
       "url": "https://www.homedepot.com/p/Square-D-QO-2-15-Amp-Single-Pole-Tandem-Circuit-Breaker-QO1515C-QO1515C/100013661",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "fallback scan",
@@ -4561,7 +4561,7 @@
       "previousClearancePrice": 26.32,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
     {
@@ -4598,7 +4598,7 @@
       "department": "Electrical",
       "image": "https://images.thdstatic.com/productImages/16b9d223-8982-4eb9-ad88-ee585ab2d1d7/svn/ge-circuit-breakers-thqp130-64_400.jpg",
       "url": "https://www.homedepot.com/p/GE-Q-Line-30-Amp-1-2-in-Single-Pole-Circuit-Breaker-THQP130-THQP130/100356517",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "fallback scan",
@@ -4607,7 +4607,7 @@
       "previousClearancePrice": 1.94,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:56:00+00:00"
     },
     {
@@ -8570,7 +8570,7 @@
       "priceDropped": false,
       "previousClearancePrice": 9.62,
       "isNewThisWeek": false,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-13T19:55:41+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
@@ -8608,7 +8608,7 @@
       "department": "Outdoor",
       "image": "https://images.thdstatic.com/productImages/21c616a6-85ae-4c49-9c6e-fb09c26e8536/svn/universal-grill-covers-700-0112-64_400.jpg",
       "url": "https://www.homedepot.com/p/Universal-Premium-Grill-Cover-82-in-700-0112/206304052",
-      "checkedAt": "2026-12-14T17:36:48+00:00",
+      "checkedAt": "2026-12-14T22:23:02+00:00",
       "hiddenPrice": false,
       "markdownFlag": null,
       "foundVia": "local scan",
@@ -8617,7 +8617,7 @@
       "previousClearancePrice": 14.98,
       "isNewThisWeek": false,
       "missedScans": 0,
-      "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
+      "qtyCheckedAt": "2026-12-14T22:23:02+00:00",
       "firstSeenClearance": "2026-12-11T21:55:59+00:00"
     },
     {
@@ -17254,7 +17254,7 @@
       "priceDropped": false,
       "previousClearancePrice": 274.5,
       "isNewThisWeek": false,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T00:08:46+00:00"
     },
@@ -21967,7 +21967,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22013,7 +22013,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22059,7 +22059,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22105,7 +22105,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22151,7 +22151,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22201,7 +22201,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22247,7 +22247,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22293,7 +22293,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22339,7 +22339,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22385,7 +22385,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22431,7 +22431,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22477,7 +22477,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22523,7 +22523,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22569,7 +22569,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22615,7 +22615,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22661,7 +22661,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22707,7 +22707,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22753,7 +22753,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22799,7 +22799,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:47+00:00",
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22845,7 +22845,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:47+00:00"
     },
@@ -22891,7 +22891,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -22937,7 +22937,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -22983,7 +22983,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23029,7 +23029,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23075,7 +23075,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23121,7 +23121,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23167,7 +23167,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23213,7 +23213,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23259,7 +23259,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23305,7 +23305,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23351,7 +23351,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23397,7 +23397,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23443,7 +23443,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23489,7 +23489,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23535,7 +23535,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23581,7 +23581,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23627,7 +23627,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23673,7 +23673,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23719,7 +23719,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23765,7 +23765,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23811,7 +23811,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23857,7 +23857,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23903,7 +23903,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23949,7 +23949,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -23995,7 +23995,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -24041,7 +24041,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -24087,7 +24087,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -24133,7 +24133,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -24179,7 +24179,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": "2026-12-14T17:36:48+00:00",
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
@@ -24225,7 +24225,7 @@
       "priceDropped": false,
       "previousClearancePrice": null,
       "isNewThisWeek": true,
-      "missedScans": 0,
+      "missedScans": 1,
       "qtyCheckedAt": null,
       "firstSeenClearance": "2026-12-14T17:36:48+00:00"
     },
