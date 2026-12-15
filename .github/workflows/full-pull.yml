@@ -20,10 +20,17 @@ name: Full Catalog Pull
 #     360-min hard per-job ceiling, and a timeout kill there would lose
 #     every store's results since the data write only happens once at the
 #     very end) -- so this schedule stays sitewide-call-only as before.
+# Schedule PAUSED 2026-12-15 (owner's explicit budget cut: real Apify
+# spend hit $41.50/8 days against a $25/month cap). This workflow's own
+# Mon/Thu 8-store 16-department-split pull + Sunday 24-store sitewide
+# pull was a near-duplicate of full-scan-24.yml's own (also
+# department-split) weekly run -- just feeding catalog.html instead of
+# the main dashboard -- and would have blown the new budget on its own
+# even before counting anything else. Left as workflow_dispatch-only so
+# catalog.html's data can still be refreshed manually; re-add a
+# schedule only once the other jobs' real monthly cost is confirmed to
+# leave headroom under $25.
 "on":
-  schedule:
-    - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST -- 8 default local stores
-    - cron: '0 8 * * 0'   # Sun, 3am EST -- all 24 IN stores
   workflow_dispatch:
     inputs:
       store_ids:

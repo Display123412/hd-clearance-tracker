@@ -9,20 +9,25 @@ name: Water Heater Watch (Heat Pump / Hybrid)
 # scan.yml/full-scan-24.yml/full-pull.yml -- writes only
 # data/water-heater-watch.json, never clearance.json or public.json.
 #
-# Also checks 11 extra out-of-state stores (data/water-heater-extra-
-# stores.json: 5x Chicago/Cicero IL, 2x Columbus OH, 2x Cincinnati OH,
-# Dayton OH, Louisville KY), added 2026-12-15 since the ProTerra line in
-# the seed list isn't stocked at any IN store, then expanded the same day
-# (still per owner's request) so coverage per metro doesn't depend on
-# just one store. That file is read by this script only -- never merged
-# into data/stores.json, so no other workflow is affected.
+# Also checks 5 extra out-of-state stores (data/water-heater-extra-
+# stores.json: Chicago IL, Columbus OH, Cincinnati OH, Dayton OH,
+# Louisville KY -- 29 stores total), added 2026-12-15 since the ProTerra
+# line in the seed list isn't stocked at any IN store. Briefly expanded
+# to 11 extra (35 total) the same day, then reverted back to 5 (29
+# total) as part of the Apify budget cut -- see that data file's own
+# note. That file is read by this script only -- never merged into
+# data/stores.json, so no other workflow is affected.
+#
+# Cut from DAILY to Monday-only 2026-12-15 (owner's explicit request,
+# same budget cut: real spend hit $41.50/8 days against a $25/month
+# cap).
 #
 # Cron is UTC and doesn't shift for daylight saving -- 7am EST = 12:00
 # UTC (picked to run after scan.yml's daily-scan watchlist check at 6am
 # EST, same convention as every other scheduled workflow here).
 "on":
   schedule:
-    - cron: '0 12 * * *' # daily, 7am EST
+    - cron: '0 12 * * 1' # Monday ONLY, 7am EST -- was daily until 2026-12-15, cut to once/week as part of the Apify budget fix ($41.50/8 days vs a $25/month cap)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -44,15 +49,12 @@ concurrency:
 jobs:
   water-heater-watch:
     runs-on: ubuntu-latest
-    # Owner asked for "about 35 min" (2026-12-15), but the observed real
-    # worst case for 24 stores was already 45 min (per-call time here runs
-    # well past the ~1 min/store seen on scan-clearance.mjs's sitewide
-    # calls -- not investigated further, just budgeted for), and this job
-    # now checks 35 stores (24 IN + 11 IL/OH/KY, expanded same day), so 35
-    # min would likely time out and lose the whole run's data again, same
-    # as the first dry run did at 45 min. Scaling the observed 45-min/24-
-    # store rate to 35 stores gives ~66 min worst case; set to 90 for
-    # real margin given how much per-call time has varied in practice.
+    # Kept at 90 (not shrunk back down after reverting to 29 stores):
+    # weekly cadence means the timeout doesn't affect Apify spend either
+    # way, and per-call time has varied a lot in practice (Home Depot's
+    # intermittent anti-bot blocking -- see full-scan-24.yml's header for
+    # the same issue), so the wider margin costs nothing and avoids a
+    # repeat of this job's two earlier mid-run timeouts.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4

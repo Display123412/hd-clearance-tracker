@@ -1,5 +1,5 @@
 {
-  "note": "Extra out-of-state stores for water-heater-watch ONLY -- never merged into data/stores.json, never scanned by scan.yml/full-scan-24.yml/watchlist-check.mjs (all of which filter to state === 'IN'). Added 2026-12-15 per owner's request to cover IL/OH/KY cities where ProTerra isn't stocked in Indiana; expanded same day (still per owner's request) to add more stores per metro so coverage doesn't depend on just one store each. Discovered via scripts/discover-extra-stores.mjs (real runActor({mode:'stores'}) lookups, never guessed) except Louisville, which reuses an already-verified entry from data/stores.json. NOTE: owner also asked for 'Seymour #8119' -- no such storeId exists anywhere in this project's data; the only Seymour on record is storeId 2021 (Seymour, IN), already covered as part of the 24 IN stores. Not added here pending clarification -- see chat.",
+  "note": "Extra out-of-state stores for water-heater-watch ONLY -- never merged into data/stores.json, never scanned by scan.yml/full-scan-24.yml/watchlist-check.mjs (all of which filter to state === 'IN'). Added 2026-12-15 per owner's request to cover IL/OH/KY cities where ProTerra isn't stocked in Indiana. Briefly expanded to 11 extra stores (one per metro) the same day, then REVERTED back to this original 5-store list 2026-12-15 as part of the Apify budget cut (real spend hit $41.50/8 days against a $25/month cap) -- owner's explicit request was '29 stores' for the new weekly schedule, i.e. this original list, not the since-reverted 35-store expansion. Discovered via scripts/discover-extra-stores.mjs (real runActor({mode:'stores'}) lookups, never guessed) except Louisville, which reuses an already-verified entry from data/stores.json. NOTE: owner also asked for 'Seymour #8119' -- no such storeId exists anywhere in this project's data; the only Seymour on record is storeId 2021 (Seymour, IN), already covered as part of the 24 IN stores. Not added here pending clarification -- see chat.",
   "generatedAt": "2026-12-15T03:10:00.000Z",
   "stores": [
     {
@@ -13,46 +13,6 @@
       "checkedAt": "2026-12-15T03:00:15.000Z"
     },
     {
-      "storeId": "1911",
-      "storeName": "Cicero",
-      "street": "2803 S Cicero Ave",
-      "city": "Cicero",
-      "state": "IL",
-      "zip": "60804",
-      "url": "https://www.homedepot.com/l/Cicero/IL/Cicero/60804/1911",
-      "checkedAt": "2026-12-15T03:00:15.000Z"
-    },
-    {
-      "storeId": "1912",
-      "storeName": "North Avenue",
-      "street": "1232 W North Ave",
-      "city": "Chicago",
-      "state": "IL",
-      "zip": "60642",
-      "url": "https://www.homedepot.com/l/North-Avenue/IL/Chicago/60642/1912",
-      "checkedAt": "2026-12-15T03:00:15.000Z"
-    },
-    {
-      "storeId": "1976",
-      "storeName": "Lincoln Park",
-      "street": "2665 N Halsted",
-      "city": "Chicago",
-      "state": "IL",
-      "zip": "60614",
-      "url": "https://www.homedepot.com/l/Lincoln-Park/IL/Chicago/60614/1976",
-      "checkedAt": "2026-12-15T03:00:15.000Z"
-    },
-    {
-      "storeId": "1986",
-      "storeName": "47th And Western",
-      "street": "4555 S Western Blvd",
-      "city": "Chicago",
-      "state": "IL",
-      "zip": "60609",
-      "url": "https://www.homedepot.com/l/47th-And-Western/IL/Chicago/60609/1986",
-      "checkedAt": "2026-12-15T03:00:15.000Z"
-    },
-    {
       "storeId": "3819",
       "storeName": "West Broad",
       "street": "100 S Grener Ave",
@@ -63,16 +23,6 @@
       "checkedAt": "2026-12-15T03:02:35.000Z"
     },
     {
-      "storeId": "3816",
-      "storeName": "Brice Road",
-      "street": "2480 Brice Rd",
-      "city": "Reynoldsburg",
-      "state": "OH",
-      "zip": "43068",
-      "url": "https://www.homedepot.com/l/Brice-Road/OH/Reynoldsburg/43068/3816",
-      "checkedAt": "2026-12-15T03:02:35.000Z"
-    },
-    {
       "storeId": "3832",
       "storeName": "Pleasant Ridge",
       "street": "3400 Highland Ave",
@@ -80,16 +30,6 @@
       "state": "OH",
       "zip": "45213",
       "url": "https://www.homedepot.com/l/Pleasant-Ridge/OH/Cincinnati/45213/3832",
-      "checkedAt": "2026-12-15T03:03:27.000Z"
-    },
-    {
-      "storeId": "3814",
-      "storeName": "Cross County (Colerain)",
-      "street": "3461 Joseph Rd",
-      "city": "Cincinnati",
-      "state": "OH",
-      "zip": "45251",
-      "url": "https://www.homedepot.com/l/Cross-County-(Colerain)/OH/Cincinnati/45251/3814",
       "checkedAt": "2026-12-15T03:03:27.000Z"
     },
     {

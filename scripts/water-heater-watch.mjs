@@ -4,7 +4,8 @@
 // (https://www.homedepot.com/b/Plumbing-Water-Heaters-Hybrid-Water-Heaters/N-5yc1vZckra
 // -- found via the live site's own category page, "Water Heaters" ->
 // "Heat Pump Water Heaters" link, 33 results, all brands, confirmed
-// 2026-12-14; NOT a guessed URL) at all 24 IN stores, daily -- a CATEGORY
+// 2026-12-14; NOT a guessed URL) at all 24 IN stores, weekly (cut from
+// daily 2026-12-15 as part of the Apify budget fix) -- a CATEGORY
 // watch, not a brand or itemId watch: whatever Home Depot lists there
 // (currently all Rheem, but any brand that appears is watched the same
 // way) is in scope. This is a different mechanism from clearance.json's

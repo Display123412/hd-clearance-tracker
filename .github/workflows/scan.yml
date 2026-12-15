@@ -52,8 +52,23 @@ name: Clearance Scan
 "on":
   schedule:
     - cron: '0 11 * * *'   # Daily, 6am EST: watchlist-only check (data/watchlist.json), formerly daily-scan's 8-store/60% sitewide scan -- see daily-scan job
-    - cron: '6 5 * * 0'    # Sunday ~midnight EST: loop all 24 Indiana stores (3 parallel groups), then Big Ticket locally
-    - cron: '10 5 * * 3'   # Wednesday ~05:10 UTC: sian.agency fallback check -- only acts if s_actors has been blocked 3+ days (see fallback-scan job)
+    # Sunday all-24-store sitewide chain (sunday-sitewide-1/2/3 +
+    # sunday-big-ticket) retired 2026-12-15 as part of the Apify budget
+    # cut ($41.50/8 days vs a $25/month cap) -- full-scan-24.yml now
+    # covers all 24 stores EVERY department on a weekly cadence, a
+    # strict superset of what this sitewide-only chain did. The job
+    # definitions are left in the file (unreachable, since nothing in
+    # `on.schedule` can ever match their own `if:` conditions again) in
+    # case Big Ticket's non-clearance deep-discount coverage (Lawn
+    # Mowers, Riding Mowers, Flooring, Tile beyond clearance-flagged
+    # rows) is wanted back later within budget.
+    #   - cron: '6 5 * * 0'
+    # Wednesday sian.agency/home-depot-product-scraper fallback check
+    # REMOVED 2026-12-15 (owner's explicit request, part of the same
+    # budget cut) -- see the deleted fallback-scan job below for what it
+    # did. s_actors has been reliable all week; this actor is no longer
+    # called anywhere in this repo's scheduled workflows.
+    #   - cron: '10 5 * * 3'
   workflow_dispatch:
     inputs:
       states:
@@ -383,51 +398,18 @@ jobs:
           SOFT_BUDGET_MIN: '270'
         run: bash scripts/run-store-loop.sh
 
-  # Automatic fallback: added 2026-12-10 while s_actors/home-depot-scraper
-  # stays blocked. Checks data/scan-status.json's git HISTORY (never
-  # writes to that file -- see check-fallback-needed.mjs) and only
-  # spends anything if s_actors has been blocked on every one of the
-  # last 3 calendar days. When it does run, it pulls the sitewide
-  # In-Store Clearance category for the 8 local stores one at a time via
-  # sian.agency/home-depot-product-scraper (a different actor, $0.45
-  # cap/store), and merges rows into clearance.json tagged
-  # source: "fallback" so they're visibly distinct from the primary
-  # scan's rows. Does NOT touch the s_actors jobs above in any way, and
-  # does NOT prune anything -- a partial stand-in shouldn't declare
-  # items "gone". Real per-store cost is logged to data/cost-log.json
-  # (job: "fallback-scan") every time it runs, to check the ~$0.40/store
-  # planning estimate against actual spend over time.
-  fallback-scan:
-    if: ${{ github.event_name == 'schedule' && github.event.schedule == '10 5 * * 3' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 50 # needs real git history to check the last 3 days' block status
-
-      - name: Configure git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Check whether s_actors has been blocked 3+ days running
-        id: check
-        run: node scripts/check-fallback-needed.mjs
-
-      - name: Run sian.agency fallback for the 8 local stores
-        if: ${{ steps.check.outputs.needed == 'true' }}
-        env:
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
-          MAX_TOTAL_CHARGE_USD: '0.45'
-          MIN_PAUSE_MIN: '10'
-          MAX_PAUSE_MIN: '15'
-        run: bash scripts/run-fallback-loop.sh
+  # fallback-scan job REMOVED 2026-12-15 (owner's explicit request, part
+  # of the Apify budget cut -- $41.50 real spend/8 days vs cost-log.json's
+  # $18.64, reconciled against Apify's own billing API: sian.agency/
+  # home-depot-product-scraper alone was $4.44 of that across just 11
+  # runs). It used to check data/scan-status.json's git history (via
+  # check-fallback-needed.mjs, still on disk, now unused) and only spend
+  # anything if s_actors had been blocked 3+ days running, pulling the 8
+  # local stores one at a time via sian.agency (a different actor, $0.45
+  # cap/store) through scripts/run-fallback-loop.sh. s_actors has been
+  # reliable all week, so this is no longer wired into any schedule;
+  # scripts/fallback-scan-store.mjs, check-fallback-needed.mjs and
+  # run-fallback-loop.sh are left on disk, unused, if ever needed again.
 
   # Auto-runs the Scavenger-benchmark decisive test (see
   # scripts/stock-check-benchmark.mjs) exactly once, automatically, on

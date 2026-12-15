@@ -50,12 +50,11 @@ name: Full 24-Store Scan (No Discount Floor)
 # scan-clearance.mjs once per store), not per 8-store group.
 #
 # Cron is UTC and doesn't shift for daylight saving -- 2am EST = 07:00
-# UTC, same convention as scan.yml/full-pull.yml. Runs the SAME nights as
-# full-pull.yml's own Mon/Thu 2am EST catalog pull -- both hit Home Depot
-# around the same time on those two nights (that one is a slower 8-store
-# department-split pull for the separate catalog.html data). Flagged to
-# the owner, not blocking: revisit if this turns out to be too much
-# combined traffic at once.
+# UTC, same convention as scan.yml/full-pull.yml. Cut from Mon+Thu to
+# Monday ONLY 2026-12-15 (owner's explicit request, Apify budget fix --
+# real spend hit $41.50/8 days against a $25/month cap). full-pull.yml's
+# own overlapping Mon/Thu catalog pull was paused the same day (see that
+# file), so there's no longer a same-night traffic concern either.
 #
 # Per-group timeout: owner asked for "about 45 min" (2026-12-15). That
 # fits the ORIGINAL sitewide-only design (~1 call/store), but not this
@@ -70,7 +69,7 @@ name: Full 24-Store Scan (No Discount Floor)
 # ceiling, not an unrealistically tight timeout.
 #
 # Why this and daily-scan can't fight over the data-writer lock going
-# forward: full-scan-24 only runs Mon/Thu 07:00 UTC and is capped at 190
+# forward: full-scan-24 only runs Monday 07:00 UTC and is capped at 190
 # min/group (worst case ends ~10:10 UTC); daily-scan runs every day at
 # 11:00 UTC, capped at 20 min -- a 50-min gap even in the worst case,
 # with both schedules' OWN timeouts (not just "trust it finishes on
@@ -83,7 +82,7 @@ name: Full 24-Store Scan (No Discount Floor)
 # can't block the others for hours -- applies here too.
 "on":
   schedule:
-    - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST
+    - cron: '0 7 * * 1' # Monday ONLY, 2am EST -- was Mon+Thu until 2026-12-15, cut to once/week as part of the Apify budget fix ($41.50/8 days vs a $25/month cap)
   workflow_dispatch:
     inputs:
       cost_cap_usd:

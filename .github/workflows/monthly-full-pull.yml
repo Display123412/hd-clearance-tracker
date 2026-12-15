@@ -14,9 +14,15 @@ name: Monthly Full-Category Pull (Greenfield)
 # else in scan.yml, in any way -- this is a fully separate workflow, its
 # own actor (sian.agency, not s_actors), own schedule, own cost log job
 # name ("monthly-full-pull").
+# Schedule REMOVED 2026-12-15 (owner's explicit request, part of the
+# Apify budget cut): this pulls via sian.agency/home-depot-product-
+# scraper, the same actor removed from scan.yml's fallback-scan job --
+# see that job's comment for the full reconciliation ($4.44 of the
+# $41.50/8-day real spend came from just 11 sian.agency runs). This one
+# hadn't fired yet (next would've been 2027-01-06) but its own
+# TOTAL_CAP_USD default was $10/run, which alone would have blown the
+# new $25/month budget. Left as workflow_dispatch-only.
 "on":
-  schedule:
-    - cron: '0 6 6 * *'  # 6th of every month, ~06:00 UTC (~1-2am Eastern)
   workflow_dispatch:
     inputs:
       max_total_charge_usd_per_category:
