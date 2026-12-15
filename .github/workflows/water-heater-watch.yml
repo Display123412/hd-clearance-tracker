@@ -1,0 +1,80 @@
+name: Water Heater Watch (Heat Pump / Hybrid)
+
+# Added 2026-12-15 per owner's explicit request: a CATEGORY watch (not a
+# brand or itemId watch) of Home Depot's own "Heat Pump Water Heaters"
+# category at all 24 IN stores, daily -- see scripts/water-heater-watch.mjs
+# for the URL, how it was found (live-site navigation, not guessed), and
+# the alert logic (clearance flag, 40%+ price drop vs. a 30-day high,
+# new model version / "changeover watch"). Entirely separate from
+# scan.yml/full-scan-24.yml/full-pull.yml -- writes only
+# data/water-heater-watch.json, never clearance.json or public.json.
+#
+# Cron is UTC and doesn't shift for daylight saving -- 7am EST = 12:00
+# UTC (picked to run after scan.yml's daily-scan watchlist check at 6am
+# EST, same convention as every other scheduled workflow here).
+"on":
+  schedule:
+    - cron: '0 12 * * *' # daily, 7am EST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Log what would be sent to Discord without posting'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+# Its own concurrency group -- writes only data/water-heater-watch.json,
+# never clearance.json/public.json, so it never needs to queue behind
+# scan.yml/watchlist-check.yml/full-scan-24.yml's "data-writer" group.
+concurrency:
+  group: water-heater-watch
+  cancel-in-progress: false
+
+jobs:
+  water-heater-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Heat Pump Water Heaters at all 24 IN stores
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node scripts/water-heater-watch.mjs
+
+      - name: Commit updated watch data
+        run: |
+          git add data/water-heater-watch.json
+          if git diff --cached --quiet; then
+            echo "No watch data changes to commit."
+          else
+            git commit -m "water-heater-watch: update [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push water-heater-watch data after 3 attempts."
+              exit 1
+            fi
+          fi
