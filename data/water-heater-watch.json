@@ -258,6 +258,11 @@
           "date": "2026-12-15",
           "price": 1699,
           "storeId": "3816"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2313"
         }
       ],
       "lastSeen": "2026-12-15T06:12:54.743Z"
@@ -361,6 +366,10 @@
       "wasClearance": false
     },
     "330317316_3816": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2313": {
       "wasBelowThreshold": false,
       "wasClearance": false
     }
