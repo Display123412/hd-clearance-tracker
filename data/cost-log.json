@@ -1016,6 +1016,17 @@
       "itemsChecked": 83,
       "storeCount": 3,
       "itemsQualifying": 22
+    },
+    {
+      "date": "2026-12-15T06:45:53.901Z",
+      "job": "full-scan-24",
+      "costUsd": 0.15650000000000006,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }
