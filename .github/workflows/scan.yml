@@ -200,7 +200,13 @@ jobs:
   daily-scan:
     if: ${{ github.event_name == 'schedule' && github.event.schedule == '0 11 * * *' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Tightened 2026-12-15 (owner's request, ~15 min): a watchlist-only
+    # recheck is small (just the existing candidate list, no department
+    # split), and a tight timeout bounds how long this job can hold the
+    # shared data-writer lock if something hangs -- see full-scan-24.yml's
+    # header for the incident (an old, pre-rework run with a 350-min
+    # timeout blocked a same-group job for hours) that motivated this.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 

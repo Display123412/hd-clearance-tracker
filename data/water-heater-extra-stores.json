@@ -1,0 +1,57 @@
+{
+  "note": "Extra out-of-state stores for water-heater-watch ONLY -- never merged into data/stores.json, never scanned by scan.yml/full-scan-24.yml/watchlist-check.mjs (all of which filter to state === 'IN'). Added 2026-12-15 per owner's request to cover IL/OH/KY cities where ProTerra isn't stocked in Indiana. Discovered via scripts/discover-extra-stores.mjs (real runActor({mode:'stores'}) lookups, never guessed) except Louisville, which reuses an already-verified entry from data/stores.json.",
+  "generatedAt": "2026-12-15T03:10:00.000Z",
+  "stores": [
+    {
+      "storeId": "1950",
+      "storeName": "South Loop",
+      "street": "1300 S Clinton Street",
+      "city": "Chicago",
+      "state": "IL",
+      "zip": "60607",
+      "url": "https://www.homedepot.com/l/South-Loop/IL/Chicago/60607/1950",
+      "checkedAt": "2026-12-15T03:00:15.000Z"
+    },
+    {
+      "storeId": "3819",
+      "storeName": "West Broad",
+      "street": "100 S Grener Ave",
+      "city": "Columbus",
+      "state": "OH",
+      "zip": "43228",
+      "url": "https://www.homedepot.com/l/West-Broad/OH/Columbus/43228/3819",
+      "checkedAt": "2026-12-15T03:02:35.000Z"
+    },
+    {
+      "storeId": "3832",
+      "storeName": "Pleasant Ridge",
+      "street": "3400 Highland Ave",
+      "city": "Cincinnati",
+      "state": "OH",
+      "zip": "45213",
+      "url": "https://www.homedepot.com/l/Pleasant-Ridge/OH/Cincinnati/45213/3832",
+      "checkedAt": "2026-12-15T03:03:27.000Z"
+    },
+    {
+      "storeId": "3856",
+      "storeName": "Trotwood",
+      "street": "5200 Salem Ave",
+      "city": "Dayton",
+      "state": "OH",
+      "zip": "45426",
+      "url": "https://www.homedepot.com/l/Trotwood/OH/Dayton/45426/3856",
+      "checkedAt": "2026-12-15T03:04:18.000Z"
+    },
+    {
+      "storeId": "2313",
+      "storeName": "St Matthews",
+      "street": "964 Breckenridge Ln",
+      "city": "Louisville",
+      "state": "KY",
+      "zip": "40207",
+      "url": "https://www.homedepot.com/l/St-Matthews/KY/Louisville/40207/2313",
+      "checkedAt": "2026-12-07T08:57:32.000Z",
+      "source": "already verified in data/stores.json"
+    }
+  ]
+}

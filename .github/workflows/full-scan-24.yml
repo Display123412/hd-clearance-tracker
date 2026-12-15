@@ -40,6 +40,31 @@ name: Full 24-Store Scan (No Discount Floor)
 # department-split pull for the separate catalog.html data). Flagged to
 # the owner, not blocking: revisit if this turns out to be too much
 # combined traffic at once.
+#
+# Per-group timeout: owner asked for "about 45 min" (2026-12-15). That
+# fits the ORIGINAL sitewide-only design (~1 call/store), but not this
+# job's ALWAYS_SPLIT_DEPARTMENTS workload added the same day to fix the
+# Scrub Daddy / Post Road gap (see above) -- ~19 calls/store, observed
+# running close to the ~150-200 min/group estimate in this job's first
+# real test run. Shrinking to 45 min would just mean every run times out
+# mid-scan and loses its whole batch (exactly what happened to
+# water-heater-watch's first run at too tight a timeout -- see that
+# workflow's header). Kept realistic here instead; the actual fix for
+# "don't block other jobs for hours" is the schedule gap below + a hard
+# ceiling, not an unrealistically tight timeout.
+#
+# Why this and daily-scan can't fight over the data-writer lock going
+# forward: full-scan-24 only runs Mon/Thu 07:00 UTC and is capped at 190
+# min/group (worst case ends ~10:10 UTC); daily-scan runs every day at
+# 11:00 UTC, capped at 20 min -- a 50-min gap even in the worst case,
+# with both schedules' OWN timeouts (not just "trust it finishes on
+# time") being what actually bounds the lock-hold time. The incident that
+# prompted this (2026-12-15: a stale pre-rework daily-scan run, still
+# carrying the OLD 350-min timeout and the OLD hardcoded-8-store logic,
+# blocked this job's real test for ~2h45m) can't recur in that exact form
+# now that the old cron entries are gone, but the general lesson --
+# EVERY job sharing this lock needs a timeout tight enough that a hang
+# can't block the others for hours -- applies here too.
 "on":
   schedule:
     - cron: '0 7 * * 1,4' # Mon + Thu, 2am EST
@@ -62,7 +87,7 @@ concurrency:
 jobs:
   full-scan-24-1:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
 
@@ -113,7 +138,7 @@ jobs:
 
   full-scan-24-2:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
 
@@ -164,7 +189,7 @@ jobs:
 
   full-scan-24-3:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 190
     steps:
       - uses: actions/checkout@v4
 

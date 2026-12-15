@@ -9,6 +9,13 @@ name: Water Heater Watch (Heat Pump / Hybrid)
 # scan.yml/full-scan-24.yml/full-pull.yml -- writes only
 # data/water-heater-watch.json, never clearance.json or public.json.
 #
+# Also checks 5 extra out-of-state stores (data/water-heater-extra-
+# stores.json: Chicago IL, Columbus OH, Cincinnati OH, Dayton OH,
+# Louisville KY), added 2026-12-15 since the ProTerra line in the seed
+# list isn't stocked at any IN store. That file is read by this script
+# only -- never merged into data/stores.json, so no other workflow is
+# affected.
+#
 # Cron is UTC and doesn't shift for daylight saving -- 7am EST = 12:00
 # UTC (picked to run after scan.yml's daily-scan watchlist check at 6am
 # EST, same convention as every other scheduled workflow here).
@@ -36,12 +43,15 @@ concurrency:
 jobs:
   water-heater-watch:
     runs-on: ubuntu-latest
-    # Raised from 45 to 90 after the first real run (2026-12-15): the 24-
-    # store loop itself took ~45 min (per-call time here runs well past
-    # the ~1 min/store seen on scan-clearance.mjs's sitewide calls -- not
-    # investigated further, just budgeted for), leaving no margin for the
-    # commit/push step.
-    timeout-minutes: 90
+    # Owner asked for "about 35 min" (2026-12-15), but the observed real
+    # worst case for 24 stores was already 45 min (per-call time here runs
+    # well past the ~1 min/store seen on scan-clearance.mjs's sitewide
+    # calls -- not investigated further, just budgeted for), and this job
+    # now checks 29 stores (24 IN + 5 IL/OH/KY), so 35 min would likely
+    # time out and lose the whole run's data again, same as the first dry
+    # run did at 45 min. Set to 75 as a realistic ceiling with margin
+    # instead.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 

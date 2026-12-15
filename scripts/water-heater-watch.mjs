@@ -16,6 +16,15 @@
 // category search like everything else, nothing special-cased about
 // them): 330317276, 330317195, 330317291, 330317225, 330317316, 330317248
 // (Rheem Platinum/ProTerra 50/65/80 gal).
+//
+// Also checks a small, separate list of out-of-state stores (IL/OH/KY),
+// added 2026-12-15 per owner's request -- the ProTerra line isn't stocked
+// at any IN store (confirmed: only 2 of 6 seed items showed up at all in
+// the first real run, both Performance Platinum), so these were added to
+// see if ProTerra turns up elsewhere. data/water-heater-extra-stores.json
+// is used ONLY here -- never merged into data/stores.json, so it has no
+// effect on scan.yml/full-scan-24.yml/watchlist-check.mjs (all of which
+// filter to state === 'IN').
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
@@ -26,6 +35,7 @@ import { formatUsd } from './pricing.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const STORES_FILE = path.join(DATA_DIR, 'stores.json');
+const EXTRA_STORES_FILE = path.join(DATA_DIR, 'water-heater-extra-stores.json');
 const WATCH_FILE = path.join(DATA_DIR, 'water-heater-watch.json');
 
 const CATEGORY_URL = 'https://www.homedepot.com/b/Plumbing-Water-Heaters-Hybrid-Water-Heaters/N-5yc1vZckra';
@@ -84,8 +94,10 @@ function rowKey(itemId, storeId) {
 
 async function main() {
   pullLatestData();
-  const stores = (await loadJson(STORES_FILE, { stores: [] })).stores.filter((s) => s.state === 'IN');
-  if (!stores.length) throw new Error('No IN stores found in data/stores.json.');
+  const inStores = (await loadJson(STORES_FILE, { stores: [] })).stores.filter((s) => s.state === 'IN');
+  if (!inStores.length) throw new Error('No IN stores found in data/stores.json.');
+  const extraStores = (await loadJson(EXTRA_STORES_FILE, { stores: [] })).stores;
+  const stores = [...inStores, ...extraStores];
 
   const watch = await loadJson(WATCH_FILE, {
     seedItemIds: SEED_ITEM_IDS,
@@ -96,7 +108,10 @@ async function main() {
   watch.items ||= {};
   watch.alertState ||= {};
 
-  console.log(`Watching category "Heat Pump Water Heaters" at ${stores.length} IN store(s): ${CATEGORY_URL}`);
+  console.log(
+    `Watching category "Heat Pump Water Heaters" at ${inStores.length} IN store(s) + ` +
+      `${extraStores.length} extra store(s) (IL/OH/KY): ${CATEGORY_URL}`
+  );
 
   const allRows = [];
   let runs = 0;
@@ -266,7 +281,7 @@ async function main() {
     const lines = [
       '## Water Heater Watch (Heat Pump / Hybrid category)',
       '',
-      `Checked ${runs}/${stores.length} IN store(s), ${allRows.length} row(s) total, ${Object.keys(watch.items).length} item(s) tracked.`,
+      `Checked ${runs}/${stores.length} store(s) (${inStores.length} IN + ${extraStores.length} IL/OH/KY), ${allRows.length} row(s) total, ${Object.keys(watch.items).length} item(s) tracked.`,
       `Alerts this run: ${clearanceAlerts} clearance, ${priceDropAlerts} price-drop, ${newVersionAlerts} new-version.`,
       `Cost: ${actualCostKnown ? formatUsd(actualCostUsd) : 'unknown'}.`,
       '',

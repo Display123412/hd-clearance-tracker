@@ -34,6 +34,7 @@ const JOB_LABELS = {
   discovery: 'Discovery',
   'fallback-scan': 'sian.agency fallback',
   'sku-check': 'Per-item sku-check',
+  'water-heater-watch': 'Water heater watch',
 };
 const SKU_CHECK_COST_CAP_USD = 0.25; // mirrors scripts/sku-check.mjs's default
 const DAYS_PER_MONTH = 30.44; // 365.25 / 12
