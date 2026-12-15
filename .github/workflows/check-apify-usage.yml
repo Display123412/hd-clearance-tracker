@@ -8,6 +8,11 @@ name: Check Apify Usage (diagnostic)
 # two can differ.
 "on":
   workflow_dispatch:
+    inputs:
+      since:
+        description: 'ISO timestamp to list actor runs from (default: 2026-12-07)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -27,3 +32,9 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: node scripts/check-apify-usage.mjs
+
+      - name: List every actor run in range (reconciliation)
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SINCE: ${{ github.event.inputs.since || '2026-12-07T00:00:00.000Z' }}
+        run: node scripts/list-apify-runs.mjs
