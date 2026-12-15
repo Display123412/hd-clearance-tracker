@@ -16,6 +16,7 @@ import { appendCost } from './cost-log.mjs';
 import { loadJson, rowKey, computeDiscountPercent, markdownFlag, mergeClearance } from './clearance-store.mjs';
 import { setScanStatus } from './scan-status.mjs';
 import { pullLatestData } from './git-sync.mjs';
+import { loadTracker, saveTracker, shouldSkip, recordResult } from './empty-run-tracker.mjs';
 
 const DATA_DIR = path.join(import.meta.dirname, '..', 'data');
 const HISTORY_DIR = path.join(DATA_DIR, 'history');
@@ -250,6 +251,13 @@ async function main() {
   // Zebra gap" request; see runCategoryWithSplit below.
   const cappedDepartments = [];
 
+  // Per (storeId, department) empty-run tracker -- see empty-run-tracker.mjs.
+  // Only consulted/updated under ALWAYS_SPLIT_DEPARTMENTS (full-scan-24's
+  // routine weekly sweep, not a rare cap-hit emergency fallback, which
+  // should always run in full).
+  const emptyRunTracker = ALWAYS_SPLIT_DEPARTMENTS ? await loadTracker() : null;
+  let emptyRunSkips = 0;
+
   // One actor call per store-batch, using the sitewide In-Store Clearance
   // URL (covers every department at once). Batches run one after another
   // (never in parallel) to keep each call's scope small and avoid bursts
@@ -423,9 +431,28 @@ async function main() {
               );
               break outer;
             }
+            // Skip this department for this batch if EVERY store in it has
+            // come up empty here the last 2 checks (and it's been checked
+            // within the last 30 days -- a monthly recheck always runs
+            // regardless of streak, in case something new shows up).
+            if (
+              ALWAYS_SPLIT_DEPARTMENTS &&
+              !capHit &&
+              batchStores.every((s) => shouldSkip(emptyRunTracker, String(s.storeId), category.department))
+            ) {
+              emptyRunSkips += 1;
+              console.log(`  -- fallback: ${category.department} -- SKIPPED (empty last 2 scans for every store in this batch)`);
+              continue;
+            }
             console.log(`  -- fallback: ${category.department} --`);
             const result = await runCategoryWithSplit(category, batchStores, category.department);
             allRows.push(...result.rows);
+            if (ALWAYS_SPLIT_DEPARTMENTS && !capHit && !result.blocked) {
+              for (const s of batchStores) {
+                const storeRowCount = result.rows.filter((r) => String(r.storeId) === String(s.storeId)).length;
+                recordResult(emptyRunTracker, String(s.storeId), category.department, storeRowCount);
+              }
+            }
             if (result.blocked) {
               homeDepotBlocked = true;
               homeDepotBlockMessage = result.blockMessage;
@@ -630,6 +657,8 @@ async function main() {
   pruneStale(watchlist, nowIso);
   await saveWatchlist(watchlist);
 
+  if (emptyRunTracker) await saveTracker(emptyRunTracker);
+
   await mkdir(HISTORY_DIR, { recursive: true });
   const today = new Date().toISOString().slice(0, 10);
   const historyFile = path.join(HISTORY_DIR, `${today}${TEST_MODE ? '-test' : ''}.json`);
@@ -776,6 +805,9 @@ async function main() {
     for (const c of cappedDepartments) {
       console.log(`SUMMARY:   ${c.label}: ${c.rows} row(s) -- needs a hand-verified subcategory URL added to TOP_DEPARTMENTS.`);
     }
+  }
+  if (ALWAYS_SPLIT_DEPARTMENTS) {
+    console.log(`SUMMARY: ${emptyRunSkips} department call(s) skipped (empty for every store in that batch the last 2 scans).`);
   }
   console.log(`SUMMARY: ${pagesScanned} page(s) scanned across ${runs} run(s).`);
   console.log(`SUMMARY: scan wall time (this script only, excludes store rebuild): ${runSeconds}s`);
