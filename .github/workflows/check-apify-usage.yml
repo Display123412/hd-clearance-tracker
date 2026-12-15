@@ -38,3 +38,14 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           SINCE: ${{ github.event.inputs.since || '2026-12-07T00:00:00.000Z' }}
         run: node scripts/list-apify-runs.mjs
+
+      - name: Smoke-test the budget guard (reads usage, sets skip output, may alert)
+        id: budget
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          JOB_NAME: check-apify-usage-smoketest
+        run: node scripts/budget-guard.mjs
+
+      - name: Report budget guard output
+        run: echo "skip output was -> ${{ steps.budget.outputs.skip }}"
