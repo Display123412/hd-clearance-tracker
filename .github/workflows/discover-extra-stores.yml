@@ -1,0 +1,27 @@
+name: Discover Extra Stores (one-off)
+
+# Manual-dispatch-only discovery tool -- finds real store IDs near a zip
+# so they can be hand-picked into a data file (e.g.
+# data/water-heater-extra-stores.json), never guessed. Writes nothing;
+# just logs candidates for a human to read and choose from. No schedule,
+# no concurrency group needed (doesn't touch data/clearance.json or
+# anything else another job writes).
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Discover nearby stores
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/discover-extra-stores.mjs
