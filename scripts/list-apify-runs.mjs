@@ -55,7 +55,17 @@ console.log(`Total runs on account in this window: ${all.length}, in range: ${in
 console.log(`Total usageTotalUsd summed from actor-runs API: $${total.toFixed(4)}`);
 console.log('\nBy actor:');
 for (const [actId, stats] of Object.entries(byActor).sort((a, b) => b[1].total - a[1].total)) {
-  console.log(`  ${actId}: $${stats.total.toFixed(4)} (${stats.count} runs)`);
+  let name = actId;
+  try {
+    const res = await fetch(`${API}/acts/${actId}?token=${encodeURIComponent(TOKEN)}`);
+    if (res.ok) {
+      const j = await res.json();
+      name = `${j.data.username}/${j.data.name}`;
+    }
+  } catch {
+    // leave name as the raw id
+  }
+  console.log(`  ${actId} (${name}): $${stats.total.toFixed(4)} (${stats.count} runs)`);
 }
 
 console.log('\nFull run list (startedAt, status, costUsd, durationSec, runId):');
