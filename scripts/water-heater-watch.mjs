@@ -25,7 +25,16 @@
 // is used ONLY here -- never merged into data/stores.json, so it has no
 // effect on scan.yml/full-scan-24.yml/watchlist-check.mjs (all of which
 // filter to state === 'IN').
+//
+// Commits and pushes after EVERY store, not just once at the end --
+// added 2026-12-15 after this job hit Home Depot's documented
+// intermittent anti-bot block ("comes in waves of a few hours") twice in
+// a row, each time inflating total run time past the job's timeout and
+// losing every store's results (nothing had been saved yet). Same fix as
+// full-scan-24.yml's redesign the same day (scripts/run-store-loop.sh) --
+// a mid-run failure now only loses the one store in flight.
 import { readFile, writeFile } from 'node:fs/promises';
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { appendCost } from './cost-log.mjs';
@@ -52,6 +61,10 @@ const PRICE_DROP_PERCENT = Number(process.env.PRICE_DROP_PERCENT || 40);
 const PRICE_HISTORY_DAYS = 30;
 const PRICE_HISTORY_KEEP = 35; // a few days of slack past the 30-day window
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function loadJson(file, fallback) {
   try {
     return JSON.parse(await readFile(file, 'utf8'));
@@ -77,6 +90,49 @@ async function sendDiscord(title, description, color) {
   }
 }
 
+// Commits and pushes data/ right now (if anything changed) -- called
+// after every store so a later failure only loses the store in flight.
+async function commitAndPush(label) {
+  try {
+    execSync('git add data/', { stdio: 'inherit' });
+  } catch (err) {
+    console.error(`  git add failed for ${label}: ${err.message}`);
+    return;
+  }
+  let staged = '';
+  try {
+    staged = execSync('git diff --cached --name-only').toString().trim();
+  } catch {
+    // treat as nothing staged
+  }
+  if (!staged) {
+    console.log(`  No data changes to commit for ${label}.`);
+    return;
+  }
+  try {
+    execSync(`git commit -m "water-heater-watch: update (${label}) [skip ci]"`, { stdio: 'inherit' });
+  } catch (err) {
+    console.error(`  git commit failed for ${label}: ${err.message}`);
+    return;
+  }
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      execSync('git pull --rebase --no-edit -q', { stdio: 'inherit' });
+      execSync('git push', { stdio: 'inherit' });
+      return;
+    } catch (err) {
+      console.error(`  Push attempt ${attempt}/3 failed for ${label}: ${String(err.message || err).slice(0, 200)}`);
+      try {
+        execSync('git rebase --abort', { stdio: 'ignore' });
+      } catch {
+        // nothing to abort
+      }
+      if (attempt < 3) await sleep(5000);
+    }
+  }
+  console.error(`::error::Failed to push water-heater-watch data for ${label} after 3 attempts.`);
+}
+
 // Every model seen so far has ended in "U" + a digit (XE50T10H45U1,
 // XE50T10HS45U1, ...) -- base model is everything up to and including
 // the "U", the suffix is the trailing digit(s). A model with no such
@@ -90,6 +146,104 @@ function splitModelVersion(model) {
 
 function rowKey(itemId, storeId) {
   return `${itemId}_${storeId}`;
+}
+
+// Processes one row into `watch` + `knownBases` in place, sends any
+// Discord alerts it triggers, and returns which alert types fired.
+async function processRow(row, watch, knownBases, storeCount, today, nowIso) {
+  const itemId = String(row.itemId);
+  const storeId = String(row.storeId);
+  const key = rowKey(itemId, storeId);
+  const { base, suffix } = splitModelVersion(row.model);
+  const price = row.clearancePrice ?? row.price ?? null;
+  const fired = { clearance: false, priceDrop: false, newVersion: false };
+
+  let item = watch.items[itemId];
+  if (!item) {
+    item = {
+      model: row.model || null,
+      base,
+      suffix,
+      brand: row.brand || null,
+      title: row.title || null,
+      status: 'active',
+      firstSeen: nowIso,
+      priceHistory: [],
+    };
+    watch.items[itemId] = item;
+
+    // New model version: a NEW itemId whose base model matches one we
+    // already know, with a higher suffix than any we've seen for that
+    // base -- e.g. base already has U1, this one is U2. Mark every
+    // OTHER known item sharing this base with a lower suffix as
+    // "changeover watch".
+    if (base && suffix != null && knownBases.has(base) && [...knownBases.get(base)].some((s) => s < suffix)) {
+      const oldSuffixes = [...knownBases.get(base)].filter((s) => s < suffix);
+      const oldModels = [];
+      for (const [oldId, oldItem] of Object.entries(watch.items)) {
+        if (oldId !== itemId && oldItem.base === base && oldSuffixes.includes(oldItem.suffix)) {
+          oldItem.status = 'changeover watch';
+          oldModels.push(oldItem.model);
+        }
+      }
+      fired.newVersion = true;
+      console.log(`  NEW VERSION: ${row.model} (base ${base}, suffix ${suffix}) supersedes ${oldModels.join(', ') || '(unknown)'}.`);
+      await sendDiscord(
+        'New Model Version',
+        `${row.title || row.model} -- new model ${row.model} appeared, superseding ${oldModels.join(', ') || 'an earlier version'}. ` +
+          `Old model(s) marked "changeover watch".`,
+        0x3498db
+      );
+    }
+    if (base) {
+      if (!knownBases.has(base)) knownBases.set(base, new Set());
+      if (suffix != null) knownBases.get(base).add(suffix);
+    }
+  } else {
+    item.lastSeen = nowIso;
+    item.model = row.model || item.model;
+    item.brand = row.brand || item.brand;
+    item.title = row.title || item.title;
+  }
+
+  if (price != null) {
+    // Baseline computed from history BEFORE today's own entry is added
+    // -- comparing today against the past, not against itself.
+    const cutoff = Date.now() - PRICE_HISTORY_DAYS * 24 * 60 * 60 * 1000;
+    const relevantBefore = item.priceHistory.filter((h) => h.storeId === storeId);
+    const within30d = relevantBefore.filter((h) => new Date(h.date).getTime() >= cutoff);
+    const baseline = within30d.length ? Math.max(...within30d.map((h) => h.price)) : null;
+
+    item.priceHistory.push({ date: today, price, storeId });
+    item.priceHistory = item.priceHistory.slice(-PRICE_HISTORY_KEEP * storeCount);
+
+    const prevState = watch.alertState[key] || {};
+    const belowThreshold = baseline != null && price <= baseline * (1 - PRICE_DROP_PERCENT / 100);
+    if (belowThreshold && !prevState.wasBelowThreshold) {
+      fired.priceDrop = true;
+      await sendDiscord(
+        'Water Heater Price Drop',
+        `${row.title || row.model} @ ${row.storeName || storeId}: $${baseline.toFixed(2)} (30d high) -> $${price.toFixed(2)} ` +
+          `(${Math.round((1 - price / baseline) * 100)}% off), qty ${row.storeQuantity ?? 'unknown'}, model ${row.model || 'unknown'}.`,
+        0x2ecc71
+      );
+    }
+    watch.alertState[key] = { ...prevState, wasBelowThreshold: belowThreshold };
+  }
+
+  const isClearance = row.isClearance === true;
+  const prevState = watch.alertState[key] || {};
+  if (isClearance && !prevState.wasClearance) {
+    fired.clearance = true;
+    await sendDiscord(
+      'Water Heater On Clearance',
+      `${row.title || row.model} @ ${row.storeName || storeId}: on in-store clearance, $${price ?? 'price in store'}, ` +
+        `qty ${row.storeQuantity ?? 'unknown'}, model ${row.model || 'unknown'}.`,
+      0xe67e22
+    );
+  }
+  watch.alertState[key] = { ...prevState, wasClearance: isClearance };
+  return fired;
 }
 
 async function main() {
@@ -113,12 +267,24 @@ async function main() {
       `${extraStores.length} extra store(s) (IL/OH/KY): ${CATEGORY_URL}`
   );
 
-  const allRows = [];
+  const today = new Date().toISOString().slice(0, 10);
+  const nowIso = new Date().toISOString();
+  const knownBases = new Map(); // base -> Set of suffixes already known (from before this run)
+  for (const item of Object.values(watch.items)) {
+    if (item.base == null) continue;
+    if (!knownBases.has(item.base)) knownBases.set(item.base, new Set());
+    if (item.suffix != null) knownBases.get(item.base).add(item.suffix);
+  }
+
+  let totalRows = 0;
   let runs = 0;
   let actualCostUsd = 0;
   let actualCostKnown = true;
   let homeDepotBlocked = false;
   let homeDepotBlockMessage = null;
+  let clearanceAlerts = 0;
+  let priceDropAlerts = 0;
+  let newVersionAlerts = 0;
 
   for (const store of stores) {
     console.log(`\n[${store.storeId}] ${store.storeName}...`);
@@ -141,6 +307,7 @@ async function main() {
         homeDepotBlocked = true;
         homeDepotBlockMessage = err.message;
         console.error(`  BLOCKED: ${err.message.slice(0, 300)} -- stopping this run now.`);
+        await setScanStatus('water-heater-watch', { blocked: true, message: homeDepotBlockMessage });
         break;
       }
       console.error(`  FAILED: ${err.message.slice(0, 300)} -- skipping this store`);
@@ -151,123 +318,31 @@ async function main() {
     else actualCostKnown = false;
     const rows = Array.isArray(result.items) ? result.items : [];
     console.log(`  ${rows.length} row(s) returned.`);
-    for (const row of rows) allRows.push({ ...row, storeId: String(row.storeId || store.storeId), storeName: store.storeName });
-  }
-  await setScanStatus('water-heater-watch', { blocked: homeDepotBlocked, message: homeDepotBlockMessage });
+    totalRows += rows.length;
 
-  const today = new Date().toISOString().slice(0, 10);
-  const nowIso = new Date().toISOString();
-  const knownBases = new Map(); // base -> Set of suffixes already known (from before this run)
-  for (const item of Object.values(watch.items)) {
-    if (item.base == null) continue;
-    if (!knownBases.has(item.base)) knownBases.set(item.base, new Set());
-    if (item.suffix != null) knownBases.get(item.base).add(item.suffix);
-  }
-
-  let clearanceAlerts = 0;
-  let priceDropAlerts = 0;
-  let newVersionAlerts = 0;
-
-  for (const row of allRows) {
-    const itemId = String(row.itemId);
-    const storeId = String(row.storeId);
-    const key = rowKey(itemId, storeId);
-    const { base, suffix } = splitModelVersion(row.model);
-    const price = row.clearancePrice ?? row.price ?? null;
-
-    let item = watch.items[itemId];
-    if (!item) {
-      item = {
-        model: row.model || null,
-        base,
-        suffix,
-        brand: row.brand || null,
-        title: row.title || null,
-        status: 'active',
-        firstSeen: nowIso,
-        priceHistory: [],
-      };
-      watch.items[itemId] = item;
-
-      // New model version: a NEW itemId whose base model matches one we
-      // already know, with a higher suffix than any we've seen for that
-      // base -- e.g. base already has U1, this one is U2. Mark every
-      // OTHER known item sharing this base with a lower suffix as
-      // "changeover watch".
-      if (base && suffix != null && knownBases.has(base) && [...knownBases.get(base)].some((s) => s < suffix)) {
-        const oldSuffixes = [...knownBases.get(base)].filter((s) => s < suffix);
-        const oldModels = [];
-        for (const [oldId, oldItem] of Object.entries(watch.items)) {
-          if (oldId !== itemId && oldItem.base === base && oldSuffixes.includes(oldItem.suffix)) {
-            oldItem.status = 'changeover watch';
-            oldModels.push(oldItem.model);
-          }
-        }
-        newVersionAlerts += 1;
-        console.log(`  NEW VERSION: ${row.model} (base ${base}, suffix ${suffix}) supersedes ${oldModels.join(', ') || '(unknown)'}.`);
-        await sendDiscord(
-          'New Model Version',
-          `${row.title || row.model} -- new model ${row.model} appeared, superseding ${oldModels.join(', ') || 'an earlier version'}. ` +
-            `Old model(s) marked "changeover watch".`,
-          0x3498db
-        );
-      }
-      if (base) {
-        if (!knownBases.has(base)) knownBases.set(base, new Set());
-        if (suffix != null) knownBases.get(base).add(suffix);
-      }
-    } else {
-      item.lastSeen = nowIso;
-      item.model = row.model || item.model;
-      item.brand = row.brand || item.brand;
-      item.title = row.title || item.title;
-    }
-
-    if (price != null) {
-      // Baseline computed from history BEFORE today's own entry is added
-      // -- comparing today against the past, not against itself.
-      const cutoff = Date.now() - PRICE_HISTORY_DAYS * 24 * 60 * 60 * 1000;
-      const relevantBefore = item.priceHistory.filter((h) => h.storeId === storeId);
-      const within30d = relevantBefore.filter((h) => new Date(h.date).getTime() >= cutoff);
-      const baseline = within30d.length ? Math.max(...within30d.map((h) => h.price)) : null;
-
-      item.priceHistory.push({ date: today, price, storeId });
-      item.priceHistory = item.priceHistory.slice(-PRICE_HISTORY_KEEP * stores.length);
-
-      const alertKey = key;
-      const prevState = watch.alertState[alertKey] || {};
-      const belowThreshold = baseline != null && price <= baseline * (1 - PRICE_DROP_PERCENT / 100);
-      if (belowThreshold && !prevState.wasBelowThreshold) {
-        priceDropAlerts += 1;
-        await sendDiscord(
-          'Water Heater Price Drop',
-          `${row.title || row.model} @ ${row.storeName || storeId}: $${baseline.toFixed(2)} (30d high) -> $${price.toFixed(2)} ` +
-            `(${Math.round((1 - price / baseline) * 100)}% off), qty ${row.storeQuantity ?? 'unknown'}, model ${row.model || 'unknown'}.`,
-          0x2ecc71
-        );
-      }
-      watch.alertState[alertKey] = { ...prevState, wasBelowThreshold: belowThreshold };
-    }
-
-    const isClearance = row.isClearance === true;
-    const alertKey = key;
-    const prevState = watch.alertState[alertKey] || {};
-    if (isClearance && !prevState.wasClearance) {
-      clearanceAlerts += 1;
-      await sendDiscord(
-        'Water Heater On Clearance',
-        `${row.title || row.model} @ ${row.storeName || storeId}: on in-store clearance, $${price ?? 'price in store'}, ` +
-          `qty ${row.storeQuantity ?? 'unknown'}, model ${row.model || 'unknown'}.`,
-        0xe67e22
+    for (const row of rows) {
+      const fired = await processRow(
+        { ...row, storeId: String(row.storeId || store.storeId), storeName: store.storeName },
+        watch,
+        knownBases,
+        stores.length,
+        today,
+        nowIso
       );
+      if (fired.clearance) clearanceAlerts += 1;
+      if (fired.priceDrop) priceDropAlerts += 1;
+      if (fired.newVersion) newVersionAlerts += 1;
     }
-    watch.alertState[alertKey] = { ...prevState, wasClearance: isClearance };
-  }
 
-  await writeFile(WATCH_FILE, JSON.stringify(watch, null, 2));
+    await writeFile(WATCH_FILE, JSON.stringify(watch, null, 2));
+    await commitAndPush(`store ${store.storeId}`);
+  }
+  if (!homeDepotBlocked) {
+    await setScanStatus('water-heater-watch', { blocked: false, message: null });
+  }
 
   console.log(
-    `\nSUMMARY: ${allRows.length} row(s) across ${runs} store(s) checked, ${Object.keys(watch.items).length} item(s) tracked total.`
+    `\nSUMMARY: ${totalRows} row(s) across ${runs} store(s) checked, ${Object.keys(watch.items).length} item(s) tracked total.`
   );
   console.log(`SUMMARY: ${clearanceAlerts} clearance alert(s), ${priceDropAlerts} price-drop alert(s), ${newVersionAlerts} new-version alert(s) this run.`);
   if (actualCostKnown) {
@@ -281,7 +356,7 @@ async function main() {
     const lines = [
       '## Water Heater Watch (Heat Pump / Hybrid category)',
       '',
-      `Checked ${runs}/${stores.length} store(s) (${inStores.length} IN + ${extraStores.length} IL/OH/KY), ${allRows.length} row(s) total, ${Object.keys(watch.items).length} item(s) tracked.`,
+      `Checked ${runs}/${stores.length} store(s) (${inStores.length} IN + ${extraStores.length} IL/OH/KY), ${totalRows} row(s) total, ${Object.keys(watch.items).length} item(s) tracked.`,
       `Alerts this run: ${clearanceAlerts} clearance, ${priceDropAlerts} price-drop, ${newVersionAlerts} new-version.`,
       `Cost: ${actualCostKnown ? formatUsd(actualCostUsd) : 'unknown'}.`,
       '',
