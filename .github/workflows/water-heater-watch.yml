@@ -36,7 +36,12 @@ concurrency:
 jobs:
   water-heater-watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Raised from 45 to 90 after the first real run (2026-12-15): the 24-
+    # store loop itself took ~45 min (per-call time here runs well past
+    # the ~1 min/store seen on scan-clearance.mjs's sitewide calls -- not
+    # investigated further, just budgeted for), leaving no margin for the
+    # commit/push step.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +63,15 @@ jobs:
 
       - name: Commit updated watch data
         run: |
-          git add data/water-heater-watch.json
+          # git add data/ (not just water-heater-watch.json) -- the
+          # script also calls setScanStatus(), which writes
+          # data/scan-status.json. Staging only one file left the other
+          # modified-but-unstaged on disk, which made `git pull --rebase`
+          # refuse outright ("cannot pull with rebase: you have unstaged
+          # changes") -- confirmed the hard way on this job's first real
+          # run (2026-12-15), where the 44-minute scan itself succeeded
+          # but every one of the 3 push retries failed on this.
+          git add data/
           if git diff --cached --quiet; then
             echo "No watch data changes to commit."
           else
