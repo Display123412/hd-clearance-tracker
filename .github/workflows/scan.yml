@@ -530,8 +530,17 @@ jobs:
         id: check
         run: node scripts/check-sku-checker-enabled.mjs
 
-      - name: Run the rolling sku-check batch
+      - name: Apify budget guard
+        id: budget
         if: ${{ steps.check.outputs.enabled == 'true' }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          JOB_NAME: sku-check
+        run: node scripts/budget-guard.mjs
+
+      - name: Run the rolling sku-check batch
+        if: ${{ steps.check.outputs.enabled == 'true' && steps.budget.outputs.skip != 'true' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           ZIP_CODE: '46140'

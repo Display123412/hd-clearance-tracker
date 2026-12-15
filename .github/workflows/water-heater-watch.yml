@@ -68,7 +68,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Apify budget guard
+        id: budget
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          JOB_NAME: water-heater-watch
+        run: node scripts/budget-guard.mjs
+
       - name: Check Heat Pump Water Heaters at all 24 IN stores
+        if: ${{ steps.budget.outputs.skip != 'true' }}
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
