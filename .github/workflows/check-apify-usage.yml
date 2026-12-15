@@ -1,0 +1,29 @@
+name: Check Apify Usage (diagnostic)
+
+# Manual, workflow_dispatch-only. Never scheduled, never touches data/,
+# makes no actor calls (reads Apify's own account billing API only, free).
+# Built 2026-12-15 to reconcile data/cost-log.json against real Apify
+# billing after a reported $41.50/8-day spend didn't match the log's
+# $18.64 for the same window -- see scripts/apify-usage.mjs for why the
+# two can differ.
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read Apify month-to-date usage
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/check-apify-usage.mjs
