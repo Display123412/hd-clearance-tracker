@@ -1,0 +1,227 @@
+{
+  "seedItemIds": [
+    "330317276",
+    "330317195",
+    "330317291",
+    "330317225",
+    "330317316",
+    "330317248"
+  ],
+  "items": {
+    "330317276": {
+      "model": "XE80T10H45U1",
+      "base": "XE80T10H45U",
+      "suffix": 1,
+      "brand": "Rheem",
+      "title": "Performance Platinum 80 Gal. Smart High Efficiency Hybrid Heat Pump Water Heater with 10-Year Warranty",
+      "status": "active",
+      "firstSeen": "2026-12-15T01:20:12.285Z",
+      "priceHistory": [
+        {
+          "date": "2026-12-15",
+          "price": 2235.29,
+          "storeId": "2026"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2235.29,
+          "storeId": "2018"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2235.29,
+          "storeId": "2012"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2235.29,
+          "storeId": "2037"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2499,
+          "storeId": "2017"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2499,
+          "storeId": "2019"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2235.29,
+          "storeId": "2021"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 2235.29,
+          "storeId": "2023"
+        }
+      ],
+      "lastSeen": "2026-12-15T01:20:12.285Z"
+    },
+    "330317316": {
+      "model": "XE50T10H45U1",
+      "base": "XE50T10H45U",
+      "suffix": 1,
+      "brand": "Rheem",
+      "title": "Performance Platinum 50 Gal. Smart High Efficiency Hybrid Heat Pump Water Heater with 10-Year Warranty",
+      "status": "active",
+      "firstSeen": "2026-12-15T01:20:12.285Z",
+      "priceHistory": [
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2026"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2011"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2018"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2012"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2037"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2017"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2019"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2014"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2021"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2002"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2025"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2003"
+        },
+        {
+          "date": "2026-12-15",
+          "price": 1699,
+          "storeId": "2010"
+        }
+      ],
+      "lastSeen": "2026-12-15T01:20:12.285Z"
+    }
+  },
+  "alertState": {
+    "330317276_2026": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2026": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2011": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2018": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2018": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2012": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2012": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2037": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2037": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2017": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2017": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2019": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2019": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2014": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2021": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2021": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317276_2023": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2002": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2025": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2003": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    },
+    "330317316_2010": {
+      "wasBelowThreshold": false,
+      "wasClearance": false
+    }
+  }
+}

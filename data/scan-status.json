@@ -28,5 +28,10 @@
     "blocked": false,
     "message": null,
     "at": "2026-12-14T17:59:40.996Z"
+  },
+  "water-heater-watch": {
+    "blocked": false,
+    "message": null,
+    "at": "2026-12-15T01:20:12.284Z"
   }
 }

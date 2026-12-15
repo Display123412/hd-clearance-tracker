@@ -968,6 +968,13 @@
       "storesAttempted": 1,
       "storesTotal": 1,
       "blocked": false
+    },
+    {
+      "date": "2026-12-15T01:20:12.286Z",
+      "job": "water-heater-watch",
+      "costUsd": 0.05850000000000003,
+      "storesChecked": 24,
+      "blocked": false
     }
   ]
 }
