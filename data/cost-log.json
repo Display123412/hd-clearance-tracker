@@ -946,6 +946,17 @@
         "342167010"
       ],
       "storesChecked": 1
+    },
+    {
+      "date": "2026-12-15T00:06:10.891Z",
+      "job": "daily-scan",
+      "costUsd": 0.002,
+      "testMode": false,
+      "storeBatchSize": 1,
+      "stoppedOnCostCap": false,
+      "storesAttempted": 1,
+      "storesTotal": 1,
+      "blocked": false
     }
   ]
 }
