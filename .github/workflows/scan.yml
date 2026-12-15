@@ -37,9 +37,21 @@ name: Clearance Scan
 # GitHub Actions cron is always UTC and doesn't shift for daylight saving
 # -- these times are Eastern Standard (EST); they'll run an hour earlier
 # by the clock during EDT.
+#
+# Changed 2026-12-14 (owner's explicit request): daily-scan no longer runs
+# the hardcoded 8-store/60%-off sitewide scan described above -- that
+# coverage now comes from full-scan-24.yml (its own file, Mon/Thu 2am ET,
+# all 24 IN stores, no discount floor, every department) plus the Sunday
+# chain below, which is unchanged. daily-scan is now the DAILY (not
+# weekly) watchlist-only check, formerly run once a week by
+# watchlist-check.yml, with Discord alerts added for a price drop or
+# qty-0 transition. auto-benchmark/sku-check below now piggyback on
+# ONLY this job's new daily cron (dropped the old Mon-Sat OR-condition --
+# the new cron already fires all 7 days, so keeping both would double-fire
+# them every Sunday).
 "on":
   schedule:
-    - cron: '7 5 * * 1-6'  # Mon-Sat ~midnight EST: loop the 8 local stores, sitewide only
+    - cron: '0 11 * * *'   # Daily, 6am EST: watchlist-only check (data/watchlist.json), formerly daily-scan's 8-store/60% sitewide scan -- see daily-scan job
     - cron: '6 5 * * 0'    # Sunday ~midnight EST: loop all 24 Indiana stores (3 parallel groups), then Big Ticket locally
     - cron: '10 5 * * 3'   # Wednesday ~05:10 UTC: sian.agency fallback check -- only acts if s_actors has been blocked 3+ days (see fallback-scan job)
   workflow_dispatch:
@@ -186,38 +198,50 @@ jobs:
           fi
 
   daily-scan:
-    if: ${{ github.event_name == 'schedule' && github.event.schedule == '7 5 * * 1-6' }}
+    if: ${{ github.event_name == 'schedule' && github.event.schedule == '0 11 * * *' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 30
     steps:
-      - name: Overnight jitter
-        run: sleep $(( RANDOM % 180 ))
-
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Scan the 8 local stores, one at a time
+      - name: Watchlist check (daily)
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          STATES: IN
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           RADIUS_MILES: '40'
-          TEST_MODE: 'false'
-          MAX_PRODUCTS_PER_SEARCH: '500'
           MIN_DISCOUNT_PERCENT: '60'
-          STORE_BATCH_SIZE: '1'
-          ACTOR_TIMEOUT_SECS: '900'
-          SCAN_JOB_NAME: daily-scan
-          INCLUDE_SITEWIDE: 'true'
-          INCLUDE_BIG_TICKET: 'false'
-          SCAN_COST_CAP_USD: '0.10'
-          STORES: '2026 2011 2018 2012 2037 2017 2019 2014'
-          MIN_PAUSE_MIN: '30'
-          MAX_PAUSE_MIN: '40'
-          SOFT_BUDGET_MIN: '270'
-        run: bash scripts/run-store-loop.sh
+          ZIP_CODE: '46140'
+          COST_CAP_USD: '1.0'
+        run: node scripts/watchlist-check.mjs
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "Update clearance data (daily watchlist check) [skip ci]"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase --no-edit -q && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push attempt $attempt/3 failed, retrying in 5s..."
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 5
+            done
+            if [ "$pushed" != "1" ]; then
+              echo "::error::Failed to push data/ after 3 attempts -- this run's results were not saved."
+              exit 1
+            fi
+          fi
 
   sunday-sitewide-1:
     if: ${{ github.event_name == 'schedule' && github.event.schedule == '6 5 * * 0' }}
@@ -409,7 +433,7 @@ jobs:
   # renderBenchmarkStatus() in assets/app.js for the dashboard notice.
   auto-benchmark:
     needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
-    if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
+    if: ${{ always() && github.event.schedule == '0 11 * * *' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -479,7 +503,7 @@ jobs:
   # checked here.
   sku-check:
     needs: [daily-scan, sunday-sitewide-1, sunday-sitewide-2, sunday-sitewide-3, sunday-big-ticket]
-    if: ${{ always() && (github.event.schedule == '7 5 * * 1-6' || github.event.schedule == '6 5 * * 0') }}
+    if: ${{ always() && github.event.schedule == '0 11 * * *' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

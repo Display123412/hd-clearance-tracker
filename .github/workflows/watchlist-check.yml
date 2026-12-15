@@ -1,12 +1,13 @@
 name: Watchlist Check
 
-# Once a week, Sunday 13:00 UTC -- 2 hours after the Sunday all-Indiana
-# "Clearance Scan" run starts (0 11 * * 0), giving it room to finish
-# first even on a slow day. Started at once-a-week (not twice) until this
-# check proves its value; Wednesday can be added back later.
+# Changed 2026-12-14 (owner's explicit request): the recurring schedule
+# moved into scan.yml's daily-scan job (now watchlist-only, daily 6am ET,
+# with Discord alerts added -- see scan-clearance.mjs's own merge there,
+# scripts/watchlist-check.mjs's Discord alert block below, and scan.yml's
+# header comment). This workflow is now manual-dispatch-only, kept as a
+# standalone tool for an ad-hoc run with different radius/discount/zip
+# than the daily default.
 "on":
-  schedule:
-    - cron: '0 13 * * 0'
   workflow_dispatch:
     inputs:
       radius_miles:
@@ -29,7 +30,8 @@ name: Watchlist Check
 permissions:
   contents: write
 
-# Shared across all 3 data-writing workflows -- see scan.yml for why.
+# Shared across every data-writing workflow (scan.yml, this one,
+# full-scan-24.yml) -- see scan.yml for why.
 concurrency:
   group: data-writer
   cancel-in-progress: false
@@ -42,8 +44,8 @@ jobs:
       # Gentleness rule (added 2026-12-09, see scan.yml): Home Depot only
       # gets the spread-out overnight per-store scans during this window --
       # a manual dispatch would add extra traffic right when the point is
-      # to go easy. This job's own schedule (Sunday 13:00 UTC) already sits
-      # just after the window, so only workflow_dispatch needs the check.
+      # to go easy. This workflow is manual-dispatch-only now (see header
+      # comment), so every run needs this check.
       - name: Block manual dispatch during the overnight scan window
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
@@ -62,6 +64,7 @@ jobs:
       - name: Watchlist check
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           RADIUS_MILES: ${{ github.event.inputs.radius_miles || '40' }}
           MIN_DISCOUNT_PERCENT: ${{ github.event.inputs.min_discount_percent || '60' }}
           ZIP_CODE: ${{ github.event.inputs.zip_code || '46140' }}

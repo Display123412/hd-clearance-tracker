@@ -2,7 +2,7 @@
 // STEP 2: clearance scan — searches the clearance category pages across the
 // store list and merges results into data/clearance.json, plus a dated
 // snapshot in data/history/.
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import { runActor } from './apify-client.mjs';
 import { SITEWIDE_CLEARANCE_URL, TOP_DEPARTMENTS, getBigTicketCategories } from './categories.mjs';
@@ -31,6 +31,35 @@ const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
 // entirely -- find exactly that one store in data/stores.json and scan
 // nothing else, regardless of what those are set to.
 const STORE_ID = (process.env.STORE_ID || '').trim();
+
+// Explicit multi-store list (space/comma-separated), added 2026-12-14 for
+// full-scan-24.yml's 3 parallel 8-store groups -- same spirit as STORE_ID
+// above but for more than one store in a single invocation, so each
+// parallel job can cover its exact 8-store group (the same groupings
+// sunday-sitewide-1/2/3 already use) in one process instead of needing
+// run-store-loop.sh's external bash looping. Takes priority over
+// STATES/RADIUS_MILES, same as STORE_ID; STORE_ID itself still wins if
+// both are somehow set.
+const STORE_IDS = String(process.env.STORE_IDS || '')
+  .split(/[,\s]+/)
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+// Per the owner's explicit "close the Zebra gap" request (2026-12-14):
+// when true, every store's per-department split (TOP_DEPARTMENTS) runs
+// unconditionally alongside the sitewide call, instead of only as a
+// 744-cap fallback -- confirmed necessary, not just belt-and-suspenders:
+// a real item (Scrub Daddy White Jack, itemId 342167010 at Post Road
+// #2011) was isClearance:true with a real price/qty via stock_check, yet
+// absent from Post Road's sitewide facet listing (97 rows, nowhere near
+// the cap) AND absent from public.json until a direct per-store check
+// found it -- the same facet-blind-spot phenomenon discovered earlier for
+// the Vigoro Weed & Feed items, which the cap-only fallback can never
+// catch since it's not a cap problem. Scoped to full-scan-24 only (its
+// own env var there) -- the nightly/Sunday jobs keep the cheaper
+// cap-only behavior, since running every department for every store on
+// every schedule would multiply this project's Apify spend ~18x.
+const ALWAYS_SPLIT_DEPARTMENTS = String(process.env.ALWAYS_SPLIT_DEPARTMENTS || 'false').toLowerCase() === 'true';
 
 // Explicit job name for scan-status.json/cost-log.mjs, set by the
 // workflow based on which cron fired. Falls back to the old
@@ -94,6 +123,34 @@ const TEST_STORE_COUNT = Number(process.env.TEST_STORE_COUNT || 5);
 // fallback-triggered 8-store run cost ~12x a clean one).
 const SCAN_COST_CAP_USD = process.env.SCAN_COST_CAP_USD ? Number(process.env.SCAN_COST_CAP_USD) : Infinity;
 
+// Operational anomaly alert for the full-scan-24 job only (owner's
+// explicit 2026-12-14 request: ">$2 this run" or "any store <20 rows").
+// Not used by the other jobs here, which call this script once PER STORE
+// via run-store-loop.sh -- a single store's row count isn't a meaningful
+// "did this run go wrong" signal the way it is for one job that pulls a
+// whole 8-store group at once (full-scan-24.yml's 3 parallel jobs, via
+// STORE_IDS above).
+const DISCORD_WEBHOOK_URL = (process.env.DISCORD_WEBHOOK_URL || '').trim();
+const RUN_ALERT_COST_USD = 2.0;
+const RUN_ALERT_MIN_ROWS = 20;
+
+async function sendRunAlert(title, description, color) {
+  if (!DISCORD_WEBHOOK_URL) {
+    console.log(`  [no DISCORD_WEBHOOK_URL set] would alert: ${title} -- ${description}`);
+    return;
+  }
+  try {
+    const res = await fetch(DISCORD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ embeds: [{ title, description, color, timestamp: new Date().toISOString() }] }),
+    });
+    if (!res.ok) console.error(`  Discord webhook failed: HTTP ${res.status}`);
+  } catch (err) {
+    console.error(`  Discord webhook error: ${err.message}`);
+  }
+}
+
 function chunk(arr, size) {
   const out = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
@@ -111,6 +168,13 @@ async function main() {
     stores = storesPayload.stores.filter((s) => String(s.storeId) === STORE_ID);
     if (!stores.length) {
       throw new Error(`STORE_ID=${STORE_ID} not found in data/stores.json — nothing to scan.`);
+    }
+  } else if (STORE_IDS.length) {
+    stores = storesPayload.stores.filter((s) => STORE_IDS.includes(String(s.storeId)));
+    const missing = STORE_IDS.filter((id) => !stores.some((s) => String(s.storeId) === id));
+    if (missing.length) console.warn(`STORE_IDS not found in data/stores.json, skipped: ${missing.join(', ')}`);
+    if (!stores.length) {
+      throw new Error(`None of STORE_IDS (${STORE_IDS.join(', ')}) were found in data/stores.json — nothing to scan.`);
     }
   } else {
     const { known: requestedStates } = parseStatesArg(process.env.STATES);
@@ -137,9 +201,10 @@ async function main() {
       `${INCLUDE_BIG_TICKET
         ? `${bigTicketCategories.length} Big Ticket category URL(s) (${MIN_DISCOUNT_PERCENT_BIG_TICKET}%+ off)`
         : 'Big Ticket categories SKIPPED'}, ` +
-      `${testStores.length} store(s)${STORE_ID ? ` (STORE_ID=${STORE_ID})` : ''}, storeBatchSize=${STORE_BATCH_SIZE}, ` +
+      `${testStores.length} store(s)${STORE_ID ? ` (STORE_ID=${STORE_ID})` : ''}${STORE_IDS.length ? ` (STORE_IDS=${STORE_IDS.join(',')})` : ''}, storeBatchSize=${STORE_BATCH_SIZE}, ` +
       `actorTimeoutSecs=${ACTOR_TIMEOUT_SECS}, maxProductsPerSearch=${maxProductsPerSearch}, ` +
-      `minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${STORE_ID ? 'n/a' : RADIUS_MILES ?? 'all'}`
+      `minDiscountPercent=${MIN_DISCOUNT_PERCENT}, radiusMiles=${STORE_ID || STORE_IDS.length ? 'n/a' : RADIUS_MILES ?? 'all'}` +
+      `${ALWAYS_SPLIT_DEPARTMENTS ? ', ALWAYS_SPLIT_DEPARTMENTS=true (every department, every store, not just cap fallback)' : ''}`
   );
 
   // Group stores by state so the console log / history file can label each
@@ -178,6 +243,12 @@ async function main() {
   // (an incomplete, blocked run can't tell "gone" from "never checked").
   let homeDepotBlocked = false;
   let homeDepotBlockMessage = null;
+  // Departments (or subcategories of one) that hit maxProductsPerSearch
+  // with no further subcategory URL to split into -- surfaced in the
+  // SUMMARY and job summary so a real truncation is visible without
+  // digging through raw logs. Added 2026-12-14 per owner's "close the
+  // Zebra gap" request; see runCategoryWithSplit below.
+  const cappedDepartments = [];
 
   // One actor call per store-batch, using the sitewide In-Store Clearance
   // URL (covers every department at once). Batches run one after another
@@ -224,6 +295,50 @@ async function main() {
         (typeof result.usageTotalUsd === 'number' ? `, ${formatUsd(result.usageTotalUsd)}` : '')
     );
     return { rows, pages };
+  }
+
+  // Runs one department (or subcategory) call; if it hits the cap, splits
+  // into category.subcategories (if any are hand-verified URLs -- see
+  // TOP_DEPARTMENTS) and recurses, rather than just flagging it. A
+  // category with no subcategories defined that still hits the cap is
+  // recorded in cappedDepartments instead of silently losing rows.
+  async function runCategoryWithSplit(category, batchStores, label) {
+    let dep;
+    try {
+      dep = await runOneCall(category.url, batchStores);
+    } catch (err) {
+      if (err.isHomeDepotBlock) return { rows: [], blocked: true, blockMessage: err.message };
+      console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping ${label}`);
+      return { rows: [], blocked: false };
+    }
+    const taggedRows = dep.rows.map((row) => ({ ...row, department: row.department || category.department }));
+    if (dep.rows.length < maxProductsPerSearch) {
+      return { rows: taggedRows, blocked: false };
+    }
+    if (Array.isArray(category.subcategories) && category.subcategories.length) {
+      console.warn(
+        `  ** ${label} hit the ${maxProductsPerSearch} cap -- splitting into its ${category.subcategories.length} ` +
+          `known subcategor${category.subcategories.length === 1 ? 'y' : 'ies'}. **`
+      );
+      const subRows = [];
+      for (const sub of category.subcategories) {
+        if (actualCostUsd >= SCAN_COST_CAP_USD) {
+          console.warn(`  ** Cost cap reached mid-subcategory-split for ${label} -- stopping. **`);
+          return { rows: subRows, blocked: false, costCapHit: true };
+        }
+        const subResult = await runCategoryWithSplit(sub, batchStores, `${label} > ${sub.department}`);
+        subRows.push(...subResult.rows);
+        if (subResult.blocked) return { rows: subRows, blocked: true, blockMessage: subResult.blockMessage };
+        if (subResult.costCapHit) return { rows: subRows, blocked: false, costCapHit: true };
+      }
+      return { rows: subRows, blocked: false };
+    }
+    console.warn(
+      `  ** ${label} ALSO hit the ${maxProductsPerSearch} cap -- no subcategory URLs defined for it yet, so items ` +
+        `beyond the cap here may still be missing. Flagging for manual follow-up. **`
+    );
+    cappedDepartments.push({ label, rows: dep.rows.length });
+    return { rows: taggedRows, blocked: false };
   }
 
   outer: for (const [state, stateStores] of storesByState) {
@@ -276,20 +391,28 @@ async function main() {
         // (each department's own result count is far smaller) so nothing
         // gets silently dropped -- unless the cost cap is already exhausted,
         // in which case the 14-call fallback is exactly what it protects
-        // against.
-        if (primary.rows.length >= maxProductsPerSearch) {
-          for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
+        // against. ALSO runs unconditionally when ALWAYS_SPLIT_DEPARTMENTS
+        // is set (full-scan-24 only -- see its definition above): the
+        // sitewide facet listing can miss a genuinely-on-clearance item
+        // even nowhere near the cap (confirmed 2026-12-14, Scrub Daddy
+        // White Jack at Post Road), so for that job every department is
+        // always checked, not just as a cap-triggered safety net.
+        const capHit = primary.rows.length >= maxProductsPerSearch;
+        if (capHit || ALWAYS_SPLIT_DEPARTMENTS) {
+          if (capHit) for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
           if (actualCostUsd >= SCAN_COST_CAP_USD) {
             stoppedOnCostCap = true;
             console.warn(
-              `  ** Sitewide call hit the ${maxProductsPerSearch} cap, but cost cap $${SCAN_COST_CAP_USD.toFixed(2)} ` +
-                `is already reached -- skipping the per-department fallback for this batch. **`
+              `  ** ${capHit ? `Sitewide call hit the ${maxProductsPerSearch} cap` : 'ALWAYS_SPLIT_DEPARTMENTS is set'}, but cost cap ` +
+                `$${SCAN_COST_CAP_USD.toFixed(2)} is already reached -- skipping the per-department pass for this batch. **`
             );
             break outer;
           }
           console.warn(
-            `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
-              `falling back to a per-department scan for this store batch. **`
+            capHit
+              ? `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
+                  `falling back to a per-department scan for this store batch. **`
+              : `  ** ALWAYS_SPLIT_DEPARTMENTS is set -- running every department for this store batch, not just as a cap fallback. **`
           );
           for (const category of TOP_DEPARTMENTS) {
             if (actualCostUsd >= SCAN_COST_CAP_USD) {
@@ -301,27 +424,18 @@ async function main() {
               break outer;
             }
             console.log(`  -- fallback: ${category.department} --`);
-            let dep;
-            try {
-              dep = await runOneCall(category.url, batchStores);
-            } catch (err) {
-              if (err.isHomeDepotBlock) {
-                homeDepotBlocked = true;
-                homeDepotBlockMessage = err.message;
-                console.error(`    BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further categories.`);
-                break outer;
-              }
-              console.error(`    FAILED: ${err.message.slice(0, 300)} — skipping this department`);
-              continue;
+            const result = await runCategoryWithSplit(category, batchStores, category.department);
+            allRows.push(...result.rows);
+            if (result.blocked) {
+              homeDepotBlocked = true;
+              homeDepotBlockMessage = result.blockMessage;
+              console.error(`    BLOCKED: ${result.blockMessage?.slice(0, 300)} — stopping this run now, not retrying further categories.`);
+              break outer;
             }
-            if (dep.rows.length >= maxProductsPerSearch) {
-              console.warn(
-                `  ** ${category.department} ALSO hit the ${maxProductsPerSearch} cap for this store batch -- ` +
-                  `it needs subcategory-level URLs to avoid missing items, which aren't auto-discoverable here. ` +
-                  `Flagging for manual follow-up. **`
-              );
+            if (result.costCapHit) {
+              stoppedOnCostCap = true;
+              break outer;
             }
-            allRows.push(...dep.rows.map((row) => ({ ...row, department: row.department || category.department })));
           }
         }
       }
@@ -657,6 +771,12 @@ async function main() {
   for (const [cat, count] of [...byCategory.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`SUMMARY:   ${cat}: ${count}`);
   }
+  if (cappedDepartments.length) {
+    console.log(`SUMMARY: ${cappedDepartments.length} department/subcategory call(s) STILL hit the ${maxProductsPerSearch} cap with no further subcategory URL to split into:`);
+    for (const c of cappedDepartments) {
+      console.log(`SUMMARY:   ${c.label}: ${c.rows} row(s) -- needs a hand-verified subcategory URL added to TOP_DEPARTMENTS.`);
+    }
+  }
   console.log(`SUMMARY: ${pagesScanned} page(s) scanned across ${runs} run(s).`);
   console.log(`SUMMARY: scan wall time (this script only, excludes store rebuild): ${runSeconds}s`);
 
@@ -677,6 +797,53 @@ async function main() {
   // Apify account, so it still counts against the real monthly budget the
   // dashboard's Budget card tracks.
   const jobName = SCAN_JOB_NAME || (RADIUS_MILES == null ? 'sunday-scan' : 'daily-scan');
+
+  // Per-run rows-by-store + cost job summary, and an anomaly Discord
+  // alert -- full-scan-24 only (see RUN_ALERT_COST_USD/RUN_ALERT_MIN_ROWS
+  // above for why it's scoped to this one job).
+  if (jobName === 'full-scan-24') {
+    const costForAlert = actualCostKnown ? actualCostUsd : null;
+    const lowRowStores = [...sitewidePagesByStore.values()].filter((c) => c.rows < RUN_ALERT_MIN_ROWS);
+
+    const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+    if (summaryFile) {
+      const lines = [
+        '## Full 24-store scan (no discount floor) -- rows and cost by store',
+        '',
+        '| Store | Raw rows | Pages |',
+        '|---|---|---|',
+        ...[...sitewidePagesByStore.values()]
+          .sort((a, b) => b.rows - a.rows)
+          .map((c) => `| ${c.storeName} | ${c.rows}${c.rows < RUN_ALERT_MIN_ROWS ? ' ⚠️' : ''} | ${c.pages ?? '?'} |`),
+        '',
+        '### By department',
+        '',
+        '| Department | Qualified items |',
+        '|---|---|',
+        ...[...byCategory.entries()].sort((a, b) => b[1] - a[1]).map(([cat, count]) => `| ${cat} | ${count} |`),
+        '',
+        `**Total cost this run:** ${costForAlert != null ? formatUsd(costForAlert) : "unknown (Apify didn't report usageTotalUsd)"}` +
+          `${costForAlert != null && costForAlert > RUN_ALERT_COST_USD ? ` ⚠️ OVER $${RUN_ALERT_COST_USD.toFixed(2)}` : ''}`,
+        '',
+      ];
+      await appendFile(summaryFile, lines.join('\n') + '\n');
+    }
+
+    if ((costForAlert != null && costForAlert > RUN_ALERT_COST_USD) || lowRowStores.length) {
+      const parts = [];
+      if (costForAlert != null && costForAlert > RUN_ALERT_COST_USD) {
+        parts.push(`Cost ${formatUsd(costForAlert)} exceeded the $${RUN_ALERT_COST_USD.toFixed(2)} alert threshold.`);
+      }
+      if (lowRowStores.length) {
+        parts.push(
+          `${lowRowStores.length} store(s) returned fewer than ${RUN_ALERT_MIN_ROWS} rows: ` +
+            `${lowRowStores.map((c) => `${c.storeName} (${c.rows})`).join(', ')}.`
+        );
+      }
+      await sendRunAlert('Full Scan Anomaly', parts.join(' '), 0xe67e22);
+    }
+  }
+
   await appendCost(jobName, actualCostKnown ? actualCostUsd : null, {
     testMode: TEST_MODE,
     storeBatchSize: STORE_BATCH_SIZE,

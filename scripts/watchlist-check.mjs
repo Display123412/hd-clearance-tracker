@@ -33,6 +33,33 @@ const CLEARANCE_FILE = path.join(DATA_DIR, 'clearance.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'discovery-history.json');
 const HISTORY_KEEP = 104; // ~2 years at twice a week -- plenty to judge a 2-3 week trend, bounded growth
 
+// Discord alert on a price drop or qty-0 transition, added 2026-12-14
+// (owner's explicit request, this check moving from weekly to daily).
+// Compares each row this run actually checked against clearance.json's
+// PREVIOUS value for that itemId+storeId (loaded fresh right after
+// pullLatestData() below, before the merge updates it) -- fires on every
+// row stock_check returned, not just the ones that clear the discount
+// floor, since going out of stock matters regardless of discount.
+const DISCORD_WEBHOOK_URL = (process.env.DISCORD_WEBHOOK_URL || '').trim();
+const DRY_RUN = String(process.env.DRY_RUN ?? 'false').toLowerCase() === 'true';
+
+async function sendDiscord(title, description, color) {
+  if (DRY_RUN || !DISCORD_WEBHOOK_URL) {
+    console.log(`  [DRY RUN${DISCORD_WEBHOOK_URL ? '' : ', no DISCORD_WEBHOOK_URL set'}] would post: ${title} -- ${description}`);
+    return;
+  }
+  try {
+    const res = await fetch(DISCORD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ embeds: [{ title, description, color, timestamp: new Date().toISOString() }] }),
+    });
+    if (!res.ok) console.error(`  Discord webhook failed: HTTP ${res.status}`);
+  } catch (err) {
+    console.error(`  Discord webhook error: ${err.message}`);
+  }
+}
+
 const MIN_DISCOUNT_PERCENT = Number(process.env.MIN_DISCOUNT_PERCENT || 60);
 // Watchlist entries flagged isBigTicket (seen via the Big Ticket scan --
 // see scan-clearance.mjs) use this lower bar instead, so a cross-store
@@ -207,6 +234,41 @@ async function main() {
   // any other job just committed, not a stale in-memory snapshot.
   pullLatestData();
   const freshWatchlist = await loadWatchlist();
+
+  // Discord alerts: compare every row this run actually checked
+  // (localRows -- not just qualifying, since a qty-0 transition matters
+  // even for a row that no longer clears the discount floor) against the
+  // PREVIOUS clearance.json value for that itemId+storeId, loaded fresh
+  // right after the pull above so it reflects the latest committed state,
+  // not a stale in-memory copy from before this run's stock_check call.
+  const previousClearance = await loadClearanceJson(CLEARANCE_FILE, { items: [] });
+  const previousByKey = new Map((previousClearance.items || []).map((r) => [rowKey(r.itemId, r.storeId), r]));
+  let alertCount = 0;
+  for (const row of localRows) {
+    const prev = previousByKey.get(rowKey(row.itemId, row.storeId));
+    if (!prev) continue; // nothing to compare against -- not previously tracked at this store
+    const store = storeMeta.get(String(row.storeId));
+    const storeLabel = store?.storeName || row.storeId;
+    const label = row.title || watchlist.get(String(row.itemId))?.label || row.itemId;
+    const prevPrice = prev.clearancePrice ?? prev.price ?? null;
+    const newPrice = row.clearancePrice ?? row.price ?? null;
+    const prevQty = prev.storeQuantity ?? null;
+    const newQty = row.storeQuantity ?? null;
+
+    if (prevPrice != null && newPrice != null && newPrice < prevPrice) {
+      alertCount += 1;
+      await sendDiscord(
+        'Price Drop Alert',
+        `${label} @ ${storeLabel}: $${prevPrice.toFixed(2)} -> $${newPrice.toFixed(2)}`,
+        0x2ecc71
+      );
+    }
+    if (prevQty != null && prevQty > 0 && newQty === 0) {
+      alertCount += 1;
+      await sendDiscord('Out of Stock Alert', `${label} @ ${storeLabel}: qty ${prevQty} -> 0`, 0xe74c3c);
+    }
+  }
+  if (alertCount) console.log(`\nSent ${alertCount} Discord alert(s) (price drop / out of stock).`);
 
   // Refresh lastSeen for everything that's still genuinely on clearance
   // somewhere local -- a stock_check reconfirmation is itself a fresh

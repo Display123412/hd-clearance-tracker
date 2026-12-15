@@ -172,6 +172,11 @@ export const TOP_DEPARTMENTS = [
   { department: 'Appliances', url: 'https://www.homedepot.com/b/Appliances/In-Store-Clearance/Special-Values/N-5yc1vZbv1wZ7Zbwo6v?NCNI-5' },
   { department: 'Bath', url: 'https://www.homedepot.com/b/Bath-Faucets/In-Store-Clearance/Special-Values/N-5yc1vZbzb3Z7Zbwo6v?NCNI-5' },
   { department: 'Building Materials', url: 'https://www.homedepot.com/b/Building-Materials/In-Store-Clearance/Special-Values/N-5yc1vZaqnsZ7Zbwo6v?NCNI-5' },
+  // Added 2026-12-14 (owner's explicit request, "close the gap vs.
+  // Zebra"): missing from the original 18-named list. URL reused as-is
+  // from CLEARANCE_CATEGORIES/FULL_PULL_SPLIT_DEPARTMENTS above (already
+  // hand-verified live, not re-verified here).
+  { department: 'Cleaning', url: 'https://www.homedepot.com/b/Cleaning/In-Store-Clearance/Special-Values/N-5yc1vZbqsiZ7Zbwo6v?NCNI-5' },
   { department: 'Doors & Windows', url: 'https://www.homedepot.com/b/Doors-Windows/In-Store-Clearance/Special-Values/N-5yc1vZaqihZ7Zbwo6v?NCNI-5' },
   { department: 'Electrical', url: 'https://www.homedepot.com/b/Electrical/In-Store-Clearance/Special-Values/N-5yc1vZarcdZ7Zbwo6v?NCNI-5' },
   { department: 'Flooring', url: 'https://www.homedepot.com/b/Flooring/In-Store-Clearance/Special-Values/N-5yc1vZaq7rZ7Zbwo6v?NCNI-5' },
