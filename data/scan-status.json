@@ -38,5 +38,10 @@
     "blocked": false,
     "message": null,
     "at": "2026-12-15T09:19:57.650Z"
+  },
+  "holiday-check": {
+    "blocked": false,
+    "message": null,
+    "at": "2026-12-24T00:01:36.638Z"
   }
 }
