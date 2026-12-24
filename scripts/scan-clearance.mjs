@@ -62,6 +62,17 @@ const STORE_IDS = String(process.env.STORE_IDS || '')
 // every schedule would multiply this project's Apify spend ~18x.
 const ALWAYS_SPLIT_DEPARTMENTS = String(process.env.ALWAYS_SPLIT_DEPARTMENTS || 'false').toLowerCase() === 'true';
 
+// Restricts the department fallback loop to just the named department(s)
+// (comma-separated, matching TOP_DEPARTMENTS' `department` field) instead
+// of either the full 18-department sweep (ALWAYS_SPLIT_DEPARTMENTS) or the
+// cap-triggered subset. Added 2026-12-23 for a one-off Holiday Decorations
+// check (owner's request, days before Christmas) -- pair with
+// INCLUDE_SITEWIDE=false so only the named department(s) are ever called.
+const ONLY_DEPARTMENTS = (process.env.ONLY_DEPARTMENTS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 // Explicit job name for scan-status.json/cost-log.mjs, set by the
 // workflow based on which cron fired. Falls back to the old
 // RADIUS_MILES-based inference below for an ad-hoc manual dispatch that
@@ -159,6 +170,15 @@ function chunk(arr, size) {
 }
 
 async function main() {
+  if (ONLY_DEPARTMENTS.length) {
+    const known = new Set(TOP_DEPARTMENTS.map((c) => c.department));
+    const unknown = ONLY_DEPARTMENTS.filter((d) => !known.has(d));
+    if (unknown.length) {
+      throw new Error(
+        `ONLY_DEPARTMENTS has unknown department(s): ${unknown.join(', ')}. Known: ${[...known].join(', ')}.`
+      );
+    }
+  }
   const storesPayload = await loadJson(STORES_FILE, null);
   if (!storesPayload || !storesPayload.stores?.length) {
     throw new Error('data/stores.json is missing or empty — run build-stores.mjs first.');
@@ -363,34 +383,36 @@ async function main() {
       const batchStores = storeChunks[b];
       for (const s of batchStores) attemptedStoreIds.add(String(s.storeId));
 
-      if (INCLUDE_SITEWIDE) {
-        console.log(
-          `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
-            `(${batchStores.length} store(s)) ==`
-        );
-        let primary;
-        try {
-          primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores);
-        } catch (err) {
-          if (err.isHomeDepotBlock) {
-            homeDepotBlocked = true;
-            homeDepotBlockMessage = err.message;
-            console.error(`  BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further batches.`);
-            break outer;
+      if (INCLUDE_SITEWIDE || ONLY_DEPARTMENTS.length) {
+        let primary = { rows: [], pages: 0 };
+        if (INCLUDE_SITEWIDE) {
+          console.log(
+            `\n== ${STATE_SEEDS[state]?.label || state} / sitewide (all departments) / batch ${b + 1}/${storeChunks.length} ` +
+              `(${batchStores.length} store(s)) ==`
+          );
+          try {
+            primary = await runOneCall(SITEWIDE_CLEARANCE_URL, batchStores);
+          } catch (err) {
+            if (err.isHomeDepotBlock) {
+              homeDepotBlocked = true;
+              homeDepotBlockMessage = err.message;
+              console.error(`  BLOCKED: ${err.message.slice(0, 300)} — stopping this run now, not retrying further batches.`);
+              break outer;
+            }
+            console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
+            continue;
           }
-          console.error(`  FAILED: ${err.message.slice(0, 300)} — skipping this batch`);
-          continue;
-        }
-        // department is backfilled/bucketed after the whole scan (see
-        // backfillDepartments below) -- there's no single category name to
-        // fall back to here when the whole site was searched in one call.
-        allRows.push(...primary.rows);
-        if (batchStores.length === 1) {
-          sitewidePagesByStore.set(String(batchStores[0].storeId), {
-            storeName: batchStores[0].storeName,
-            rows: primary.rows.length,
-            pages: primary.pages,
-          });
+          // department is backfilled/bucketed after the whole scan (see
+          // backfillDepartments below) -- there's no single category name to
+          // fall back to here when the whole site was searched in one call.
+          allRows.push(...primary.rows);
+          if (batchStores.length === 1) {
+            sitewidePagesByStore.set(String(batchStores[0].storeId), {
+              storeName: batchStores[0].storeName,
+              rows: primary.rows.length,
+              pages: primary.pages,
+            });
+          }
         }
 
         // Safety net: if this batch's sitewide call came back at/near the
@@ -406,12 +428,12 @@ async function main() {
         // White Jack at Post Road), so for that job every department is
         // always checked, not just as a cap-triggered safety net.
         const capHit = primary.rows.length >= maxProductsPerSearch;
-        if (capHit || ALWAYS_SPLIT_DEPARTMENTS) {
+        if (capHit || ALWAYS_SPLIT_DEPARTMENTS || ONLY_DEPARTMENTS.length) {
           if (capHit) for (const s of batchStores) batchCapHitStoreIds.add(String(s.storeId));
           if (actualCostUsd >= SCAN_COST_CAP_USD) {
             stoppedOnCostCap = true;
             console.warn(
-              `  ** ${capHit ? `Sitewide call hit the ${maxProductsPerSearch} cap` : 'ALWAYS_SPLIT_DEPARTMENTS is set'}, but cost cap ` +
+              `  ** ${capHit ? `Sitewide call hit the ${maxProductsPerSearch} cap` : 'ALWAYS_SPLIT_DEPARTMENTS/ONLY_DEPARTMENTS is set'}, but cost cap ` +
                 `$${SCAN_COST_CAP_USD.toFixed(2)} is already reached -- skipping the per-department pass for this batch. **`
             );
             break outer;
@@ -420,9 +442,14 @@ async function main() {
             capHit
               ? `  ** Sitewide call returned ${primary.rows.length} row(s), at/over the ${maxProductsPerSearch} cap -- ` +
                   `falling back to a per-department scan for this store batch. **`
-              : `  ** ALWAYS_SPLIT_DEPARTMENTS is set -- running every department for this store batch, not just as a cap fallback. **`
+              : ONLY_DEPARTMENTS.length
+                ? `  ** ONLY_DEPARTMENTS is set -- running only ${ONLY_DEPARTMENTS.join(', ')} for this store batch. **`
+                : `  ** ALWAYS_SPLIT_DEPARTMENTS is set -- running every department for this store batch, not just as a cap fallback. **`
           );
-          for (const category of TOP_DEPARTMENTS) {
+          const departmentsThisBatch = ONLY_DEPARTMENTS.length
+            ? TOP_DEPARTMENTS.filter((c) => ONLY_DEPARTMENTS.includes(c.department))
+            : TOP_DEPARTMENTS;
+          for (const category of departmentsThisBatch) {
             if (actualCostUsd >= SCAN_COST_CAP_USD) {
               stoppedOnCostCap = true;
               console.warn(

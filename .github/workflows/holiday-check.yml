@@ -1,0 +1,60 @@
+name: Holiday Decorations Check (one-off)
+
+# Manual, workflow_dispatch-only. Added 2026-12-23 per owner's request,
+# days before Christmas: a one-off check of the "Holiday" department
+# (Home Depot's Holiday Decorations In-Store Clearance facet, already a
+# hand-verified URL in TOP_DEPARTMENTS -- see categories.mjs) across a
+# given store list, using the new ONLY_DEPARTMENTS env var so this run
+# checks ONLY that department, not a full sitewide/18-department sweep.
+# Uses run-store-loop.sh for the same per-store incremental-commit safety
+# net as full-scan-24.yml -- a block or timeout mid-run only loses the
+# store in flight, not the whole run.
+"on":
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: 'Space-separated store IDs to check'
+        required: false
+        default: '2026 2011 2018 2012 2037 2017 2019 2014'
+      cost_cap_usd:
+        description: 'Max USD to spend on this run'
+        required: false
+        default: '0.50'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-writer
+  cancel-in-progress: false
+
+jobs:
+  holiday-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Holiday Decorations clearance, one store at a time
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STORES: ${{ github.event.inputs.stores || '2026 2011 2018 2012 2037 2017 2019 2014' }}
+          STORE_BATCH_SIZE: '1'
+          MAX_PRODUCTS_PER_SEARCH: '744'
+          MIN_DISCOUNT_PERCENT: '0'
+          ACTOR_TIMEOUT_SECS: '900'
+          SCAN_JOB_NAME: holiday-check
+          INCLUDE_SITEWIDE: 'false'
+          INCLUDE_BIG_TICKET: 'false'
+          ALWAYS_SPLIT_DEPARTMENTS: 'false'
+          ONLY_DEPARTMENTS: 'Holiday'
+          SCAN_COST_CAP_USD: ${{ github.event.inputs.cost_cap_usd || '0.50' }}
+          MIN_PAUSE_MIN: '1'
+          MAX_PAUSE_MIN: '2'
+          SOFT_BUDGET_MIN: '50'
+        run: bash scripts/run-store-loop.sh
